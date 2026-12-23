@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight, RotateCcw, Square, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SlideRenderer } from "./SlideRenderer";
-import { currentNote } from "../lib/presentationBuilds";
+import { fitSlide } from "../lib/fitSlide";
+import { layoutFocus } from "../lib/focus";
+import { currentFocus, currentNote } from "../lib/presentationBuilds";
 import type { BlackoutMode, PresenterSnapshot } from "../lib/presenterWindow";
 import type { Slide, Theme } from "../types";
 
@@ -27,13 +29,27 @@ function formatElapsed(startedAt: number, now: number) {
 }
 
 function PresenterPreview({ slide, theme, large = false, revealedBuilds }: { slide?: Slide; theme: Theme; large?: boolean; revealedBuilds?: number }) {
+  const stage = useRef<HTMLDivElement>(null);
+  // The preview shows what the room sees: the same density, and the same focus step.
+  useLayoutEffect(() => {
+    const node = stage.current;
+    if (!node) return;
+    const settle = () => {
+      fitSlide(node);
+      layoutFocus(node, revealedBuilds === undefined ? null : currentFocus(slide, revealedBuilds));
+    };
+    settle();
+    const waiting = Array.from(node.querySelectorAll("img")).filter((img) => !img.complete);
+    waiting.forEach((img) => img.addEventListener("load", settle, { once: true }));
+    return () => waiting.forEach((img) => img.removeEventListener("load", settle));
+  }, [slide, theme, revealedBuilds]);
   if (!slide) {
     return <div className="presenter-empty-preview">End of deck</div>;
   }
   return (
     <div className={large ? "presenter-preview presenter-preview-large" : "presenter-preview"}>
       <div className="presenter-preview-stage">
-        <div className="slide-stage presenter-preview-slide">
+        <div ref={stage} className="slide-stage motion-managed presenter-preview-slide">
           <SlideRenderer slide={slide} theme={theme} revealedBuilds={revealedBuilds} />
         </div>
       </div>

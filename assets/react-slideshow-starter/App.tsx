@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, CSSProperties } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -7,16 +7,17 @@ import {
   Maximize,
   Play,
   Sparkles,
+  StickyNote,
   X,
 } from "lucide-react";
 
 /* ────────────────────────── Types ────────────────────────── */
 
 type Mood = "cinematic" | "editorial" | "gradient-mesh" | "glass" | "warm" | "navy" | "minimal" | "celebration";
-type Layout = "cover" | "split" | "bullets" | "metrics" | "limitations" | "diagram" | "comparison" | "timeline" | "hero-stat" | "table-focus" | "method-overview";
-type Venue = "neurips" | "iclr" | "acl" | "cvpr";
+type Layout = "cover" | "takeaway" | "experiment-headline" | "problem-framing" | "prior-gap" | "contribution" | "objective" | "ablation" | "qualitative-evidence" | "result-table" | "result-table-focus" | "split" | "bullets" | "metrics" | "limitations" | "diagram" | "comparison" | "timeline" | "hero-stat" | "table-focus" | "method-overview";
+type Venue = string;
 
-type Metric = { label: string; value: string; detail: string; delta?: "positive" | "negative" };
+type Metric = { label: string; value: string; detail?: string; delta?: "positive" | "negative" | "neutral" };
 type VisualAsset = { src: string; alt?: string; caption?: string; pageNumber?: number; storyRole?: string; score?: number; cropMode?: string; confidence?: "high" | "medium" | "low" };
 type TableRow = { cells: string[]; best?: boolean };
 
@@ -33,12 +34,15 @@ type Slide = {
   speakerNote: string;
   visualIntent?: string;
   subtitle?: string;
-  bullets?: string[];
+  /* A layout shows the fields it has a place for; the others follow it as blocks (ExtraBlocks), so none is dropped. */
+  bullets?: Array<string | { text: string }>;
   metrics?: Metric[];
   figureLabel?: string;
   visual?: VisualAsset;
   visualBinding?: { label?: string; pageNumber?: number; caption?: string; storyRole?: string };
   visualBindingStatus?: { status?: "bound" | "placeholder"; confidence?: "high" | "medium" | "low"; reason?: string };
+  /** The table in the React project's form; tableHeaders and tableRows say the same. */
+  table?: { headers: string[]; rows: Array<string[] | TableRow>; caption?: string; highlightRow?: number };
   tableHeaders?: string[];
   tableRows?: TableRow[];
   equation?: string;
@@ -49,10 +53,15 @@ type Slide = {
   comparisonLeft?: { label: string; items: string[] };
   comparisonRight?: { label: string; items: string[] };
   appendix?: boolean;
+  label?: string;
   evidenceNote?: string;
-  /** The HTML deck's blocks. This component shows the scene and chart blocks in the figure slot, with the label and heading blocks. */
-  contentBlocks?: SceneBlock[];
-  /** Presenter steps: a target name reveals it, { beat: "contentBlocks.N" } places a scene's next beat. Focus steps run in the HTML deck only. */
+  /** The HTML deck's blocks. They replace the layout, except when the only blocks are scenes and charts: those take its figure slot. */
+  contentBlocks?: BlockData[];
+  gridTemplate?: string;
+  /** Picks the mood of a contentBlocks slide that names none: warm, cool, vibrant, dramatic, or minimal. */
+  atmosphere?: string;
+  customCSS?: Record<string, string | number>;
+  /** Presenter steps: a target name reveals it, { beat: "contentBlocks.N" } places a scene's next beat, { focus, region } dims the rest and can zoom the figure. */
   revealOrder?: Array<string | { reveal?: string; beat?: string; focus?: string; region?: number[]; note?: string }>;
   /** Transition into this slide; overrides the deck default (see Motion graphics below). */
   transition?: string;
@@ -137,7 +146,7 @@ const moodStyles: Record<Mood, MoodStyle> = {
     frame: "#fafaf8",
     color: "#1a1a2e",
     accent: "#2563eb",
-    muted: "#6b7280",
+    muted: "#525a68",
     labelColor: "#2563eb",
     cardBg: "#ffffff",
     cardBorder: "rgba(226,232,240,0.6)",
@@ -148,7 +157,7 @@ const moodStyles: Record<Mood, MoodStyle> = {
     tableBg: "transparent",
     tableHeaderBg: "rgba(37,99,235,0.06)",
     tableBestBg: "rgba(5,150,105,0.07)",
-    bestValueColor: "#059669",
+    bestValueColor: "#065f46",
     metricValueColor: "#2563eb",
     heroNumberColor: "#2563eb",
     timelineStepBg: "rgba(37,99,235,0.06)",
@@ -161,12 +170,12 @@ const moodStyles: Record<Mood, MoodStyle> = {
     toolbarTone: "light",
   },
   "gradient-mesh": {
-    background: "linear-gradient(135deg, #667eea 0%, #764ba2 50%, #667eea 100%)",
-    frame: "#6e64c6",
+    background: "linear-gradient(135deg, #4350b8 0%, #5f3688 50%, #4350b8 100%)",
+    frame: "#5143a0",
     color: "#fff",
     accent: "#c4b5fd",
-    muted: "rgba(255,255,255,0.88)",
-    labelColor: "rgba(255,255,255,0.88)",
+    muted: "rgba(255,255,255,0.93)",
+    labelColor: "rgba(255,255,255,0.93)",
     cardBg: "rgba(255,255,255,0.12)",
     cardBorder: "rgba(255,255,255,0.25)",
     titleColor: "#fff",
@@ -194,27 +203,27 @@ const moodStyles: Record<Mood, MoodStyle> = {
     background: "linear-gradient(160deg, #e0f2fe 0%, #f0fdf4 100%)",
     frame: "#e8f8f7",
     color: "#1e293b",
-    accent: "#10b981",
+    accent: "#047857",
     muted: "#475569",
-    labelColor: "#10b981",
+    labelColor: "#047857",
     cardBg: "rgba(255,255,255,0.6)",
     cardBorder: "rgba(255,255,255,0.3)",
     titleColor: "#1e293b",
     calloutBg: "rgba(16,185,129,0.08)",
-    calloutBorder: "#10b981",
+    calloutBorder: "#047857",
     calloutColor: "#1e293b",
     tableBg: "transparent",
     tableHeaderBg: "rgba(16,185,129,0.08)",
     tableBestBg: "rgba(5,150,105,0.1)",
-    bestValueColor: "#047857",
+    bestValueColor: "#065f46",
     metricValueColor: "#047857",
     heroNumberColor: "#047857",
     heroNumberShadow: "0 0 30px rgba(5,150,105,0.3)",
     timelineStepBg: "rgba(16,185,129,0.08)",
     timelineStepBorder: "rgba(16,185,129,0.15)",
     timelineStepColor: "#1e293b",
-    timelineArrowColor: "#10b981",
-    bulletDotColor: "#10b981",
+    timelineArrowColor: "#047857",
+    bulletDotColor: "#047857",
     limitationBg: "rgba(220,38,38,0.05)",
     limitationBorder: "#dc2626",
     toolbarTone: "light",
@@ -223,27 +232,27 @@ const moodStyles: Record<Mood, MoodStyle> = {
     background: "linear-gradient(135deg, #fef3c7 0%, #fce7f3 100%)",
     frame: "#fdeddd",
     color: "#292524",
-    accent: "#b45309",
+    accent: "#92400e",
     muted: "#57534e",
-    labelColor: "#b45309",
+    labelColor: "#92400e",
     cardBg: "rgba(255,255,255,0.7)",
     cardBorder: "rgba(217,119,6,0.12)",
     titleColor: "#292524",
     calloutBg: "rgba(217,119,6,0.08)",
-    calloutBorder: "#b45309",
+    calloutBorder: "#92400e",
     calloutColor: "#292524",
     tableBg: "transparent",
     tableHeaderBg: "rgba(217,119,6,0.08)",
     tableBestBg: "rgba(5,150,105,0.07)",
-    bestValueColor: "#047857",
-    metricValueColor: "#b45309",
-    heroNumberColor: "#b45309",
+    bestValueColor: "#065f46",
+    metricValueColor: "#92400e",
+    heroNumberColor: "#92400e",
     heroNumberShadow: "0 4px 20px rgba(217,119,6,0.2)",
     timelineStepBg: "rgba(217,119,6,0.1)",
     timelineStepBorder: "rgba(217,119,6,0.2)",
     timelineStepColor: "#57534e",
-    timelineArrowColor: "#b45309",
-    bulletDotColor: "#b45309",
+    timelineArrowColor: "#92400e",
+    bulletDotColor: "#92400e",
     limitationBg: "rgba(220,38,38,0.05)",
     limitationBorder: "#dc2626",
     toolbarTone: "light",
@@ -283,56 +292,56 @@ const moodStyles: Record<Mood, MoodStyle> = {
     frame: "#ffffff",
     color: "#111827",
     accent: "#374151",
-    muted: "#6b7280",
+    muted: "#525a68",
     labelColor: "#374151",
     cardBg: "#ffffff",
     cardBorder: "#e5e7eb",
     titleColor: "#111827",
     calloutBg: "rgba(55,65,81,0.04)",
-    calloutBorder: "#6b7280",
+    calloutBorder: "#525a68",
     calloutColor: "#4b5563",
     tableBg: "transparent",
     tableHeaderBg: "rgba(55,65,81,0.04)",
     tableBestBg: "rgba(5,150,105,0.06)",
-    bestValueColor: "#047857",
+    bestValueColor: "#065f46",
     metricValueColor: "#374151",
     heroNumberColor: "#374151",
     timelineStepBg: "rgba(55,65,81,0.04)",
     timelineStepBorder: "#e5e7eb",
     timelineStepColor: "#111827",
-    timelineArrowColor: "#6b7280",
+    timelineArrowColor: "#525a68",
     bulletDotColor: "#ef4444",
     limitationBg: "rgba(220,38,38,0.04)",
     limitationBorder: "#ef4444",
     toolbarTone: "light",
   },
   celebration: {
-    background: "linear-gradient(135deg, #059669 0%, #2563eb 50%, #7c3aed 100%)",
-    frame: "#2563eb",
+    background: "linear-gradient(135deg, #065f46 0%, #1d4ed8 50%, #6d28d9 100%)",
+    frame: "#1d4ed8",
     noiseOverlay: true,
     color: "#fff",
-    accent: "#fde68a",
+    accent: "#fef3c7",
     muted: "rgba(255,255,255,0.90)",
     labelColor: "rgba(255,255,255,0.90)",
-    cardBg: "rgba(255,255,255,0.18)",
+    cardBg: "rgba(255,255,255,0.12)",
     cardBorder: "rgba(255,255,255,0.25)",
     titleColor: "#fff",
     titleShadow: "0 2px 20px rgba(0,0,0,0.35)",
     calloutBg: "rgba(255,255,255,0.14)",
-    calloutBorder: "#fde68a",
+    calloutBorder: "#fef3c7",
     calloutColor: "#fff",
     tableBg: "transparent",
     tableHeaderBg: "rgba(255,255,255,0.12)",
-    tableBestBg: "rgba(255,255,255,0.18)",
+    tableBestBg: "rgba(255,255,255,0.12)",
     bestValueColor: "#fff",
     metricValueColor: "#fff",
     heroNumberColor: "#fff",
     heroNumberShadow: "0 0 40px rgba(255,255,255,0.4)",
-    timelineStepBg: "rgba(255,255,255,0.18)",
+    timelineStepBg: "rgba(255,255,255,0.12)",
     timelineStepBorder: "rgba(255,255,255,0.25)",
     timelineStepColor: "#fff",
     timelineArrowColor: "rgba(255,255,255,0.6)",
-    bulletDotColor: "#fde68a",
+    bulletDotColor: "#fef3c7",
     limitationBg: "rgba(255,255,255,0.12)",
     limitationBorder: "rgba(255,255,255,0.5)",
     toolbarTone: "dark",
@@ -363,7 +372,7 @@ const toolbarPalettes = {
 /* ────────────────────────── Venue config ────────────────────────── */
 
 const venuePreset: Venue = "iclr"; // @render-venue
-const venueLabels: Record<Venue, string> = { neurips: "NeurIPS", iclr: "ICLR", acl: "ACL", cvpr: "CVPR" };
+const deckLanguage: string = "en"; // @render-language
 const deckMotion: DeckMotion = {"preset":"editorial"}; // @render-motion
 
 /* ────────────────────────── Slide data (18-slide Pro-Max starter) ────────────────────────── */
@@ -450,7 +459,9 @@ body {
 .progress-shimmer { background: var(--accent, #2563eb); }
 
 /* The 1200x675 stage math assumes border-box; do not rely on the host app to set it. */
-.app-shell, .app-shell *, .app-shell *::before, .app-shell *::after { box-sizing: border-box; }
+:is(.app-shell, .print-deck), :is(.app-shell, .print-deck) *, :is(.app-shell, .print-deck) *::before, :is(.app-shell, .print-deck) *::after { box-sizing: border-box; }
+body:has(> * > .app-shell) { margin: 0; } /* the shell is as high as the window */
+:where(.app-shell, .print-deck) :where(h1, h2, h3, p, ul, ol, figure, blockquote) { margin: 0; } /* each class sets its own distance */
 
 .app-shell {
   min-height: 100vh;
@@ -502,6 +513,574 @@ body {
 .scene-unit { transform-box: fill-box; transform-origin: 50% 50%; }
 .scene-caption { flex-shrink: 0; color: var(--deck-muted); font-size: 14px; line-height: 1.4; overflow-wrap: break-word; text-wrap: pretty; }
 
+/* ── block styles: start ── */
+/* Blocks, equations, and focus steps (ContentBlocks.tsx, math.tsx, focus.ts), painted with the color names both React decks define. */
+.block-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 18px;
+}
+
+.build-block {
+  display: contents;
+}
+
+/* The slide fields a layout has no place for (ExtraBlocks). */
+.block-extras {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 20px;
+  text-align: left;
+}
+
+.block-extras[data-figure] {
+  flex: 1 1 auto;
+}
+
+.block-extras > .build-block > * {
+  min-width: 0;
+  min-height: 0;
+  margin-block: 0 !important;
+}
+
+.hero-stat {
+  margin-top: 22px;
+}
+
+.hero-stat .hero-number {
+  margin: 0 0 10px;
+  font-size: 112px;
+}
+
+/* The gap spaces the blocks, so the hosts' own margins are off here. */
+.block-layout > .build-block > * {
+  min-width: 0;
+  min-height: 0;
+  margin-block: 0 !important;
+}
+
+.block-layout > .build-block > .slide-title {
+  max-width: none;
+}
+.block-layout > .build-block:not(:first-child) > .slide-title {
+  margin-top: -6px !important;
+}
+
+.block-layout > .build-block > p {
+  max-width: 62ch;
+}
+
+.block-layout > .build-block[data-place="full"] > *,
+.block-layout > .build-block[data-place="center"] > * {
+  grid-column: 1 / -1;
+}
+
+.block-layout > .build-block[data-place="center"] > * {
+  justify-self: center;
+}
+
+.block-layout > .build-block[data-place="left"] > * {
+  grid-column: 1;
+}
+
+.block-layout > .build-block[data-place="right"] > * {
+  grid-column: -2;
+}
+
+.block-bleed {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--text);
+}
+
+.block-html {
+  display: contents;
+}
+
+.block-html .row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.block-html .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.block-html .grid-2,
+.block-html .grid-3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.block-html .grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.label.positive,
+.metric-value.positive,
+.hero-number.positive {
+  color: var(--positive);
+}
+
+.label.negative,
+.metric-value.negative,
+.hero-number.negative {
+  color: var(--negative);
+}
+
+.hero-text {
+  color: var(--text);
+  font-size: 48px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.hero-number {
+  color: var(--accent);
+  font-size: 76px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+:is(.block-layout, .block-extras) .figure-frame {
+  overflow: hidden;
+  margin-inline: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--panel));
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  max-height: 100%;
+}
+
+.figure-media {
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+:is(.block-layout, .block-extras) .figure-media {
+  flex: 1 1 0;
+  min-height: 120px;
+}
+
+:is(.block-layout, .block-extras) .figure-media img {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.block-layout .figure-placeholder {
+  flex: 1 1 auto;
+  min-height: 160px;
+}
+
+.block-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.block-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--panel));
+}
+
+.block-card .metric-value {
+  overflow-wrap: break-word;
+}
+
+.block-table {
+  min-width: 0;
+}
+
+.block-table table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.block-table th {
+  padding: 11px 16px;
+  border-bottom: 2px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-weight: 650;
+  text-align: left;
+}
+
+.block-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: break-word;
+}
+
+.block-table tbody tr > :not(:first-child),
+.block-table thead tr > :not(:first-child) {
+  text-align: left;
+}
+
+.block-table thead tr > .num,
+.block-table tbody tr > .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.block-table tr.highlight td {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-weight: 650;
+}
+
+.block-table tr.best td {
+  background: color-mix(in srgb, var(--positive) 12%, transparent);
+  color: var(--positive);
+  font-weight: 800;
+}
+
+.table-caption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.equation-block {
+  overflow: hidden;
+  width: 100%;
+  margin: 24px auto;
+  padding: 20px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text);
+  font-family: "Times New Roman", "Latin Modern Math", serif;
+  font-size: 26px;
+  text-align: center;
+}
+
+.equation-block.equation-compact {
+  padding: 14px 16px;
+  font-size: 20px;
+}
+
+.equation-block.equation-tight {
+  padding: 10px 12px;
+  font-size: 17px;
+}
+
+.equation-explain {
+  color: var(--muted);
+  font-size: 18.4px;
+  text-align: center;
+}
+
+.math .katex-display {
+  margin: 0;
+}
+
+.callout-box {
+  padding: 18px 22px;
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text);
+  font-size: 20.8px;
+  line-height: 1.5;
+}
+
+.callout-box.positive {
+  border-left-color: var(--positive);
+  background: color-mix(in srgb, var(--positive) 8%, transparent);
+}
+
+.callout-box.negative {
+  border-left-color: var(--negative);
+  background: color-mix(in srgb, var(--negative) 8%, transparent);
+}
+
+.quote-block {
+  max-width: 52ch;
+  margin: 0;
+  padding-left: 20px;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* Han, kana, and hangul have no italic; browsers slant them by force. */
+/* Korean breaks between words and Japanese titles between phrases, never inside one. */
+:is(.slide-stage, .app-shell, .print-deck):lang(ko) {
+  word-break: keep-all;
+}
+
+:is(.slide-title, .hero-text):lang(ja) {
+  word-break: auto-phrase;
+}
+
+:is(:lang(zh), :lang(ja), :lang(ko)) .quote-block {
+  font-style: normal;
+}
+
+.quote-attr {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.comparison-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.comparison-side {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--panel));
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.comparison-side .comparison-label {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.comparison-side .comparison-accent {
+  color: var(--accent);
+}
+
+.comparison-items {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.timeline-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.timeline-step {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.timeline-flow .timeline-arrow {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 18px;
+  transform-origin: 0 50%;
+}
+
+.emphasis-secondary {
+  opacity: 0.75;
+}
+
+.emphasis-background {
+  opacity: 0.55;
+}
+
+.atmosphere-warm {
+  background: radial-gradient(circle at top right, rgba(251, 146, 60, 0.12), transparent 50%), radial-gradient(circle at bottom left, rgba(251, 191, 36, 0.12), transparent 50%), var(--frame);
+}
+
+.atmosphere-cool {
+  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15), transparent 50%), radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.15), transparent 50%), var(--frame);
+}
+
+.atmosphere-vibrant {
+  background: radial-gradient(circle at 10% 20%, rgba(236, 72, 153, 0.1), transparent 40%), radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.12), transparent 40%), var(--frame);
+}
+
+:has(> .atmosphere-dramatic) {
+  --frame: #1a1a2e;
+  --text: #f0f0f5;
+  --muted: #b9bccb;
+  --border: #45465c;
+  --panel: #26273d;
+  --accent: #8ab4ff;
+  --positive: #34d399;
+  --negative: #f87171;
+}
+
+.atmosphere-dramatic {
+  background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.2), transparent 50%), radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.15), transparent 50%), var(--frame);
+}
+
+[data-density] .block-layout {
+  gap: 13px;
+}
+
+[data-density] .block-extras {
+  gap: 12px;
+  margin-top: 14px;
+}
+
+[data-density] .hero-stat .hero-number {
+  font-size: 84px;
+}
+
+[data-density] .hero-text {
+  font-size: 40px;
+}
+
+[data-density] .hero-number {
+  font-size: 58px;
+}
+
+[data-density] .equation-block {
+  padding: 12px;
+}
+
+[data-density] .callout-box {
+  padding: 13px 18px;
+  font-size: 18px;
+  line-height: 1.42;
+}
+
+[data-density] .quote-block {
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+[data-density] .comparison-side {
+  padding: 12px 15px;
+  font-size: 16.5px;
+  line-height: 1.42;
+}
+
+[data-density] .block-table table {
+  font-size: 16.5px;
+}
+
+[data-density] .block-table th,
+[data-density] .block-table td {
+  padding: 7px 13px;
+}
+
+[data-density] .block-card {
+  padding: 13px 16px;
+}
+
+[data-density] :is(.block-layout, .block-extras) .figure-media {
+  min-height: 90px;
+}
+
+[data-density="tight"] .block-layout {
+  gap: 9px;
+}
+
+[data-density="tight"] .block-extras {
+  gap: 9px;
+  margin-top: 10px;
+}
+
+[data-density="tight"] .hero-text {
+  font-size: 34px;
+}
+
+[data-density="tight"] .callout-box {
+  padding: 10px 15px;
+  font-size: 16.5px;
+}
+
+[data-density="tight"] .quote-block {
+  font-size: 18px;
+}
+
+[data-density="tight"] .comparison-side {
+  padding: 10px 13px;
+  font-size: 15.5px;
+}
+
+[data-density="tight"] .block-table table {
+  font-size: 15px;
+}
+
+[data-density="tight"] .block-table th,
+[data-density="tight"] .block-table td {
+  padding: 4px 11px;
+}
+
+[data-density="tight"] .block-card {
+  padding: 9px 13px;
+}
+
+[data-density="tight"] .timeline-step {
+  padding: 9px 11px;
+  font-size: 15px;
+}
+
+/* Focus steps: a veil with a hole over the target, and a figure that zooms into one region. */
+.focus-spot {
+  position: absolute;
+  z-index: 6;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2400px color-mix(in srgb, var(--frame) 70%, transparent), 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, left 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.focus-spot.on {
+  opacity: 1;
+}
+
+.figure-media img[data-focus-zoom] {
+  transform-origin: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-spot {
+    transition: none;
+  }
+}
+/* ── block styles: end ── */
+
 /* Fitting (fitStage): compact, then tight density, before a slide is flagged with data-overflow. */
 [data-density] .slide-title { margin-top: 8px; font-size: 39.2px; line-height: 1.12; }
 [data-density] .slide-title-hero { font-size: 42px; }
@@ -531,7 +1110,6 @@ body {
   text-shadow: var(--deck-title-shadow, none);
   text-wrap: balance;
   overflow-wrap: break-word;
-  word-break: break-word;
   hyphens: auto;
 }
 
@@ -553,13 +1131,13 @@ body {
 
 .slide-body-wide { max-width: none; }
 .slide-body-tight { margin-top: 12px; }
-.slide-body-center { text-align: center; }
+.slide-body-center { text-align: center; text-wrap: balance; }
 
 .slide-hero-number {
   margin-top: 20px;
   font-size: 72px;
   font-weight: 900;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.03em;
   color: var(--deck-hero-number, var(--deck-accent, #2563eb));
   text-shadow: var(--deck-hero-number-shadow, none);
 }
@@ -814,6 +1392,34 @@ body {
   color: var(--toolbar-muted, #52525b);
 }
 
+/* Speaker notes (N) stay on this screen: they sit below the deck and never inside it. */
+.notes-panel { position: fixed; z-index: 60; right: 0; bottom: 0; left: 0; max-height: 34vh; display: flex; flex-direction: column; gap: 8px; padding: 14px 24px 16px; background: #15171c; color: #f4f4f5; font-size: 18px; line-height: 1.5; box-shadow: 0 -12px 32px rgba(0,0,0,0.18); }
+.notes-head { display: flex; align-items: center; gap: 16px; color: #a1a1aa; font-size: 14px; font-variant-numeric: tabular-nums; }
+.notes-head span { flex: 1; }
+.notes-clock { border: none; background: transparent; color: #ffffff; font-size: 20px; font-weight: 700; font-family: inherit; cursor: pointer; padding: 4px 0; }
+.notes-button { border: 1px solid #3f3f46; border-radius: 8px; background: transparent; color: #e4e4e7; font-size: 13px; font-weight: 600; font-family: inherit; padding: 7px 10px; cursor: pointer; }
+.notes-body { overflow-y: auto; min-height: 0; }
+.notes-panel p { margin: 0; }
+.notes-now { color: #fde68a; font-size: 22px; line-height: 1.4; }
+.notes-text { white-space: pre-wrap; color: #e4e4e7; }
+.notes-next { color: #a1a1aa; font-size: 15px; overflow-wrap: break-word; }
+.deck-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.deck-blank { position: absolute; inset: 0; z-index: 50; border: none; cursor: pointer; }
+
+.metrics-with-visual { display: grid; flex: 0 1 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 28px; min-height: 0; margin-top: 14px; }
+
+/* Printed pages. They are laid out off screen first, so fitting can measure them. */
+.print-deck { position: absolute; top: 0; left: 0; z-index: -1; width: 1200px; visibility: hidden; }
+.print-page { border-radius: 0 !important; box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+@media print {
+  html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+  .app-shell { display: none !important; }
+  .print-deck { visibility: visible; z-index: auto; }
+  .print-page { break-after: page; break-inside: avoid; }
+  .print-page:last-child { break-after: auto; }
+  .print-page [data-build-state] { transition: none !important; }
+}
+
 .deck-container { position: relative; width: 1200px; height: 675px; overflow: hidden; border-radius: 16px; box-shadow: 0 16px 48px rgba(0,0,0,0.1); transform-origin: center center; }
 
 /* Fullscreen: wrapper fills screen, deck stays 1200×675 inside it */
@@ -826,6 +1432,9 @@ body {
 .deck-wrapper:fullscreen .controls-bar:hover, .deck-wrapper:-webkit-full-screen .controls-bar:hover,
 .deck-wrapper:fullscreen .controls-bar:focus-within, .deck-wrapper:-webkit-full-screen .controls-bar:focus-within { opacity: 1; }
 .deck-container:hover .controls-bar, .deck-container:focus-within .controls-bar { opacity: 1; }
+/* A resting pointer and its toolbar leave the slide (usePointerRest). */
+:root[data-pointer="rest"] .deck-container { cursor: none; }
+:root[data-pointer="rest"] .controls-bar:not(:hover):not(:has(:focus-visible)) { opacity: 0 !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .slide-enter, .stagger-1, .stagger-2, .stagger-3, .stagger-4 { animation: none; }
@@ -850,7 +1459,7 @@ body {
 .mo-pixels i { position: absolute; width: calc(100% / 16 + 1px); height: calc(100% / 9 + 1px); background: var(--deck-text, #111827); }
 .mo-pixels i.hot { background: var(--accent); }
 .mo-w, .mo-c, .mo-m { display: inline-block; }
-.mo-w { white-space: nowrap; }
+.mo-w, :has(> .mo-br) { white-space: nowrap; }
 .mo-m { clip-path: inset(-0.22em -0.12em -0.3em -0.12em); }
 .mo-l, .mo-li, .mo-half { display: block; }
 .mo-lm { clip-path: inset(-0.25em -1em -0.35em -1em); }
@@ -894,55 +1503,96 @@ body {
 
 /* ────────────────────────── Helper: get mood for slide ────────────────────────── */
 
+const atmosphereMoods: Record<string, Mood> = { warm: "warm", cool: "glass", vibrant: "gradient-mesh", dramatic: "cinematic", minimal: "minimal", editorial: "editorial" };
+
 function getMood(slide: Slide): MoodStyle {
-  return moodStyles[slide.mood || defaultMood];
+  return moodStyles[slide.mood || atmosphereMoods[slide.atmosphere ?? ""] || defaultMood];
 }
 
 const sceneIndexes = (slide: Slide) => (slide.contentBlocks ?? []).flatMap((block, index) => (Motion.scenes.isBlock(block) ? [index] : []));
 
+/* Whether contentBlocks compose the slide. Scenes with at most a label and a heading use the slide's layout instead. */
+function drawsBlocks(slide: Slide) {
+  const blocks = slide.contentBlocks ?? [];
+  return blocks.length > 0 && (!sceneIndexes(slide).length || blocks.some((block) => !["scene", "chart", "label", "heading"].includes(block?.type ?? "")));
+}
+
+function isSplitLayout(layout: string) {
+  return ["split", "diagram", "method-overview", "ablation", "qualitative-evidence"].includes(layout);
+}
+
 /* What stands beside the slide's scenes: whatever the same layout shows without a scene. Nothing gives them the full width. */
 function besideScene(slide: Slide): "copy" | "metrics" | "table" | null {
-  if (slide.layout === "metrics" || slide.layout === "hero-stat") return slide.metrics?.length ? "metrics" : null;
-  if (slide.layout === "table-focus") return slide.tableHeaders && slide.tableRows?.length ? "table" : null;
-  return ["split", "diagram", "method-overview"].includes(slide.layout) || slide.bullets?.length ? "copy" : null;
+  if (["metrics", "hero-stat", "result-table", "result-table-focus"].includes(slide.layout)) return slide.metrics?.length ? "metrics" : null;
+  if (slide.layout === "table-focus") return tableOf(slide) ? "table" : null;
+  return isSplitLayout(slide.layout) || slide.bullets?.length ? "copy" : null;
 }
 
 function sceneAt(slide: Slide, index: number) {
   const block = slide.contentBlocks?.[index];
-  return block ? Motion.scenes.compile(block, besideScene(slide) !== null || sceneIndexes(slide).length > 1) : null;
+  const narrow = drawsBlocks(slide) ? ["left", "right"].includes(block?.placement ?? "") : besideScene(slide) !== null || sceneIndexes(slide).length > 1;
+  return block ? Motion.scenes.compile(block, narrow) : null;
 }
 
-/* The slide's presses in order: reveal a target, or play the next beat of the scene at that target. A scene plays its first
-   beat when it appears; later beats go where revealOrder places them, and the rest follow at the end. */
-function getSteps(slide: Slide): { target: string; beat?: number }[] {
+/* The slide's presses in order: reveal a target, play the next beat of the scene at that target, look at one place, or show the
+   whole slide again. A scene plays its first beat when it appears; later beats go where revealOrder places them, and the rest
+   follow at the end. A slide that ends on a focus step gets a last press that shows it whole. */
+type Step = { kind: "reveal" | "beat" | "focus" | "clear"; target: string; beat?: number; region?: number[]; note: string };
+
+function getSteps(slide: Slide): Step[] {
   const available = new Set<string>();
-  const beats = new Map<string, { next: number; count: number }>();
+  const beats = new Map<string, { next: number; notes: string[] }>();
   for (const index of sceneIndexes(slide)) {
     available.add(`contentBlocks.${index}`);
-    beats.set(`contentBlocks.${index}`, { next: 1, count: sceneAt(slide, index)?.beats.length ?? 0 });
+    beats.set(`contentBlocks.${index}`, { next: 1, notes: sceneAt(slide, index)?.beats.map((beat) => beat.note) ?? [] });
   }
-  if (slide.keyMessage) available.add("keyMessage");
-  slide.bullets?.forEach((_, index) => available.add(`bullets.${index}`));
-  slide.metrics?.forEach((_, index) => available.add(`metrics.${index}`));
-  slide.tableRows?.forEach((_, index) => available.add(`table.rows.${index}`));
-  if (!beats.size && (slide.visual?.src || slide.figureLabel)) available.add("visual");
-  const steps: { target: string; beat?: number }[] = [];
-  const pushBeat = (target: string) => {
+  if (drawsBlocks(slide)) slide.contentBlocks?.forEach((_, index) => available.add(`contentBlocks.${index}`));
+  else {
+    if (slide.keyMessage) available.add("keyMessage");
+    const beside = beats.size ? { copy: "bullets.", metrics: "metrics.", table: "table." }[besideScene(slide) ?? "copy"] : "";
+    fieldTargets(slide).forEach((target) => target.startsWith(beside) && available.add(target));
+    if (!beats.size && slide.figureLabel) available.add("visual");
+  }
+  const steps: Step[] = [];
+  const pushBeat = (target: string, note: string) => {
     const scene = beats.get(target);
-    if (!scene || scene.next >= scene.count) return false;
-    return steps.push({ target, beat: scene.next++ }) > 0;
+    if (!scene || scene.next >= scene.notes.length) return false;
+    steps.push({ kind: "beat", target, beat: scene.next, note: note || scene.notes[scene.next] });
+    scene.next++;
+    return true;
   };
   for (const entry of slide.revealOrder ?? []) {
-    const item = typeof entry === "string" ? { reveal: entry, beat: undefined } : entry ?? {};
-    if (typeof item.beat === "string") pushBeat(item.beat.trim());
-    else if (typeof item.reveal === "string" && available.has(item.reveal) && !steps.some((step) => step.beat === undefined && step.target === item.reveal)) steps.push({ target: item.reveal });
+    const item: { reveal?: string; beat?: string; focus?: string; region?: number[]; note?: string } = typeof entry === "string" ? { reveal: entry } : entry ?? {};
+    const note = typeof item.note === "string" ? item.note.trim() : "";
+    if (typeof item.beat === "string") pushBeat(item.beat.trim(), note);
+    else if (typeof item.focus === "string" && item.focus.trim()) steps.push({ kind: "focus", target: item.focus.trim(), region: readRegion(item.region), note });
+    else if (typeof item.reveal === "string" && available.has(item.reveal) && !steps.some((step) => step.kind === "reveal" && step.target === item.reveal)) steps.push({ kind: "reveal", target: item.reveal, note: note || beats.get(item.reveal)?.notes[0] || "" });
   }
-  for (const target of beats.keys()) while (pushBeat(target));
+  for (const target of beats.keys()) while (pushBeat(target, ""));
+  if (steps[steps.length - 1]?.kind === "focus") steps.push({ kind: "clear", target: "", note: "" });
   return steps;
 }
 
+/* Where the slide looks after `revealed` presses, or null when it shows whole. */
+function currentFocus(slide: Slide, revealed: number): FocusTarget | null {
+  const step = revealed > 0 ? getSteps(slide)[revealed - 1] : undefined;
+  return step?.kind === "focus" ? step : null;
+}
+
+/* What to say now: the note of the last press, or of the opening beat of a scene the slide starts with. */
+function currentNote(slide: Slide, revealed: number) {
+  const steps = getSteps(slide);
+  if (revealed > 0) return steps[Math.min(revealed, steps.length) - 1]?.note ?? "";
+  const later = new Set(steps.filter((step) => step.kind === "reveal").map((step) => step.target));
+  for (const index of sceneIndexes(slide)) {
+    const note = later.has(`contentBlocks.${index}`) ? "" : sceneAt(slide, index)?.beats[0]?.note;
+    if (note) return note;
+  }
+  return "";
+}
+
 function buildProps(slide: Slide, target: string, revealed?: number) {
-  const index = getSteps(slide).findIndex((step) => step.beat === undefined && step.target === target);
+  const index = getSteps(slide).findIndex((step) => step.kind === "reveal" && step.target === target);
   const visible = revealed === undefined || index < 0 || index < revealed;
   return {
     "data-build-target": target,
@@ -1475,6 +2125,8 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
     };
     return { length: S, at };
   }
+  const zoomTime = (length: number) => Math.max(620, Math.min(1500, 520 + length * 430));
+  const zoomFrames = (path: { at: (p: number) => number[] }) => Array.from({ length: 29 }, (_, i) => path.at(0.5 - Math.cos((Math.PI * i) / 28) / 2));
   /* Plays beat b on a stage that already shows its result. Returns when the last cue ends. */
   function playBeat(stage: Element, scene: Scene, b: number, t: number, ctx: C) {
     type Segment = { t0: number; t1: number; to?: string | number; path?: string[]; ease?: string };
@@ -1560,8 +2212,8 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
       const step = cue.stagger ?? (cue.effect === "spotlight" || cue.effect === "dim" ? 0 : 70);
       if (cue.effect === "camera") {
         const path = zoomPath(centred(scene, now.cam), centred(scene, next.cam));
-        const duration = cue.dur || Math.max(620, Math.min(1500, 520 + path.length * 430));
-        const views = Array.from({ length: 29 }, (_, i) => cameraTransform(scene, path.at(0.5 - Math.cos((Math.PI * i) / 28) / 2)));
+        const duration = cue.dur || zoomTime(path.length);
+        const views = zoomFrames(path).map((view) => cameraTransform(scene, view));
         if (path.length > 0.001) segment(stage.querySelector(".scene-cam"), "transform", cameraTransform(scene, centred(scene, before.cam)), { t0: start, t1: start + duration, path: views });
         end = start + duration;
       } else if (["dim", "undim", "spotlight", "out"].includes(cue.effect)) {
@@ -1656,7 +2308,7 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
   }
   function wrapLabel(text: string, size: number, room: number) {
     const lines = [""];
-    for (const word of kit.cjk.test(text) ? kit.graphemes(text) : text.split(/(?<=\s)/)) {
+    for (const word of kit.cjk.test(text) && !/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(text) ? kit.graphemes(text) : text.split(/(?<=\s)/)) {
       if (lines[lines.length - 1] && widthOf(lines[lines.length - 1] + word.trimEnd(), size) > room && lines.length < 2) lines.push(word);
       else lines[lines.length - 1] += word;
     }
@@ -2046,24 +2698,509 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
   /* Ids in the markup carry a placeholder: every copy on the page needs its own. */
   const nextId = () => `sc${++serial}-`;
   const markupFor = (scene: Scene, id: string) => scene.markup.split(SCENE_ID).join(id);
-  return { isBlock, compile, apply, play, arrive, summary, sourceLine, nextId, markupFor };
+  return { isBlock, compile, apply, play, arrive, summary, sourceLine, nextId, markupFor, zoomPath, zoomFrames, zoomTime };
 }
 /* ── scene engine: end ── */
+
+/* ── focus steps: start ── */
+/* A focus step ({ focus, region, note } in revealOrder) keeps the layout and moves attention: a veil dims everything but the
+   target, and a figure can zoom into region [x, y, w, h], given as fractions of the image. The veil and the zoom are laid
+   out on the committed slide, so they run after fitting. Port of layoutFocus and playFocusMotion in the HTML deck. */
+type FocusTarget = { target: string; region?: number[] };
+type FocusCamera = { img: HTMLElement; matrix: DOMMatrix } | null;
+type FocusKit = {
+  animate: (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) => Animation | null;
+  zoomPath: (from: number[], to: number[]) => { length: number; at: (p: number) => number[] };
+  zoomFrames: (path: { at: (p: number) => number[] }) => number[][];
+  zoomTime: (length: number) => number;
+};
+
+function readRegion(region: unknown): number[] | undefined {
+  const values = Array.isArray(region) ? region.map(Number) : [];
+  return values.length === 4 && values.every(Number.isFinite) ? values : undefined;
+}
+
+function focusElements(stage: Element, target: string): HTMLElement[] {
+  const key = CSS.escape(target);
+  let found = Array.from(stage.querySelectorAll<HTMLElement>(`[data-build-target="${key}"],[data-bind="${key}"]`));
+  if (!found.length) found = Array.from(stage.querySelectorAll<HTMLElement>("[data-bind]")).filter((el) => el.dataset.bind?.startsWith(`${target}.`)); // a table row: its cells
+  return found.flatMap((el) => (getComputedStyle(el).display === "contents" ? (Array.from(el.children) as HTMLElement[]) : [el])).filter((el) => el.getClientRects().length);
+}
+
+/* The picture inside the image box: object-fit: contain can leave bands around it. */
+function pictureBox(img: HTMLImageElement) {
+  const { offsetWidth: w, offsetHeight: h, naturalWidth: nw, naturalHeight: nh } = img;
+  const fit = nw && nh ? Math.min(w / nw, h / nh) : 0;
+  return fit ? { x: (w - nw * fit) / 2, y: (h - nh * fit) / 2, w: nw * fit, h: nh * fit } : { x: 0, y: 0, w, h };
+}
+
+function clearFocus(stage: Element) {
+  stage.querySelectorAll<HTMLElement>("img[data-focus-zoom]").forEach((img) => {
+    img.style.transform = "";
+    img.removeAttribute("data-focus-zoom");
+  });
+}
+
+/* Draws the veil and the zoom for the step the slide shows now, or removes them. `live` fades the veil in. */
+function layoutFocus(stage: HTMLElement, focus: FocusTarget | null, live = false) {
+  clearFocus(stage);
+  let spot = stage.querySelector<HTMLElement>(":scope > .focus-spot");
+  const found = focus ? focusElements(stage, focus.target) : [];
+  if (!focus || !found.length) {
+    spot?.classList.remove("on");
+    return;
+  }
+  const box = stage.getBoundingClientRect();
+  const scale = box.width / (stage.offsetWidth || 1) || 1;
+  const img = focus.region ? found[0].querySelector<HTMLImageElement>(".figure-media img") : null;
+  if (img && focus.region && img.offsetWidth && img.parentElement) {
+    const media = img.parentElement.getBoundingClientRect();
+    const own = img.getBoundingClientRect();
+    const [x, y, w, h] = focus.region.map((v) => Math.max(0, Math.min(1, v)));
+    const picture = pictureBox(img);
+    const mw = media.width / scale;
+    const mh = media.height / scale;
+    const zoom = Math.max(1, Math.min(4, mw / Math.max(1, w * picture.w), mh / Math.max(1, h * picture.h)));
+    const tx = mw / 2 - (own.left - media.left) / scale - zoom * (picture.x + (x + w / 2) * picture.w);
+    const ty = mh / 2 - (own.top - media.top) / scale - zoom * (picture.y + (y + h / 2) * picture.h);
+    img.dataset.focusZoom = "1";
+    img.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})`;
+  }
+  const rects = found.map((el) => el.getBoundingClientRect());
+  const left = Math.max(4, (Math.min(...rects.map((r) => r.left)) - box.left) / scale - 10);
+  const top = Math.max(4, (Math.min(...rects.map((r) => r.top)) - box.top) / scale - 10);
+  const right = Math.min(stage.offsetWidth - 4, (Math.max(...rects.map((r) => r.right)) - box.left) / scale + 10);
+  const bottom = Math.min(stage.offsetHeight - 4, (Math.max(...rects.map((r) => r.bottom)) - box.top) / scale + 10);
+  const fresh = !spot;
+  if (!spot) {
+    spot = document.createElement("div");
+    spot.className = "focus-spot";
+    spot.setAttribute("aria-hidden", "true");
+    stage.appendChild(spot);
+  }
+  Object.assign(spot.style, { left: `${left.toFixed(1)}px`, top: `${top.toFixed(1)}px`, width: `${(right - left).toFixed(1)}px`, height: `${(bottom - top).toFixed(1)}px` });
+  if (fresh && live) void spot.offsetWidth; // commit the transparent veil first, so it fades in
+  spot.classList.add("on");
+}
+
+/* Where the camera is now. Read it before the next step changes the page. */
+function focusCamera(stage: Element | null | undefined): FocusCamera {
+  const img = stage?.querySelector<HTMLElement>("img[data-focus-zoom]");
+  return img ? { img, matrix: new DOMMatrix(getComputedStyle(img).transform) } : null;
+}
+
+/* The figure travels between focus regions, and back to the whole, along one camera path. A focused number answers with a pulse. */
+function playFocus(stage: HTMLElement, from: FocusCamera, focus: FocusTarget | null, ctx: { S: (ms: number) => number }, kit: FocusKit) {
+  for (const img of new Set([from?.img, stage.querySelector<HTMLElement>("img[data-focus-zoom]")])) {
+    const media = img?.parentElement;
+    if (!img?.isConnected || !img.offsetWidth || !media) continue;
+    const mw = media.clientWidth;
+    const mh = media.clientHeight;
+    const inside = img.offsetParent === media;
+    const left = img.offsetLeft - (inside ? 0 : media.offsetLeft);
+    const top = img.offsetTop - (inside ? 0 : media.offsetTop);
+    const view = (m: DOMMatrix) => [(mw / 2 - left - m.e) / m.a, (mh / 2 - top - m.f) / m.a, mw / m.a];
+    const path = kit.zoomPath(view(from?.img === img ? from.matrix : new DOMMatrix()), view(new DOMMatrix(img.style.transform || "none")));
+    if (!(path.length > 0.001)) continue;
+    const frames = kit.zoomFrames(path).map(([cx, cy, w]) => ({ transformOrigin: "0 0", transform: `translate(${(mw / 2 - left - (mw / w) * cx).toFixed(2)}px,${(mh / 2 - top - (mw / w) * cy).toFixed(2)}px) scale(${(mw / w).toFixed(4)})` }));
+    kit.animate(img, frames, { duration: ctx.S(kit.zoomTime(path.length)), easing: "linear" });
+  }
+  if (!focus) return;
+  for (const el of focusElements(stage, focus.target)) {
+    el.querySelectorAll(".metric-value,.hero-number,.slide-hero-number").forEach((value) => kit.animate(value, [1, 1.12, 1].map((v) => ({ transformOrigin: "0% 60%", scale: String(v) })), { duration: ctx.S(620), delay: ctx.S(160), easing: "ease-in-out", fill: "none" }));
+  }
+}
+/* ── focus steps: end ── */
+
+/* KaTeX comes from the same CDN as in the HTML deck, and only for a deck that contains math. Until it is there, or without a
+   network, equations show their LaTeX. A host that bundles KaTeX can set window.katex instead. */
+type Typesetter = { renderToString: (tex: string, options: { displayMode: boolean; throwOnError: boolean }) => string };
+const KATEX_CDN = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/";
+const typesetter = () => (typeof window === "undefined" ? undefined : (window as { katex?: Typesetter }).katex);
+let mathLoading: Promise<void> | null = null;
+
+function loadMath() {
+  mathLoading ??= new Promise((resolve) => {
+    if (typesetter()) return resolve();
+    let waiting = 2;
+    const done = () => { if (--waiting === 0) resolve(); };
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${KATEX_CDN}katex.min.css`, onload: done, onerror: done });
+    const js = Object.assign(document.createElement("script"), { src: `${KATEX_CDN}katex.min.js`, onload: done, onerror: done });
+    document.head.append(css, js);
+  });
+  return mathLoading;
+}
+
+/* ── math: start ── */
+/* Text can hold LaTeX between $…$, $$…$$, \(…\), or \[…\], as in the HTML deck. A single $ opens math only before ink, and the
+   next $ closes it only after ink and not before a digit, so "$5M to $10M" stays text. \$ is always a plain dollar sign. */
+type MathPart = { tex: string; display: boolean; source: string };
+const MATH_CLOSE: Record<string, string> = { $$: "$$", $: "$", "\\(": "\\)", "\\[": "\\]" };
+
+function splitMath(text: string): (string | MathPart)[] {
+  const parts: (string | MathPart)[] = [];
+  let plain = "";
+  const closeAt = (from: number, close: string) => {
+    let depth = 0;
+    for (let i = from; i < text.length; i++) {
+      if (depth <= 0 && text.startsWith(close, i)) return i;
+      if (text[i] === "\\") i++;
+      else if (text[i] === "{") depth++;
+      else if (text[i] === "}") depth--;
+    }
+    return -1;
+  };
+  for (let i = 0; i < text.length; ) {
+    if (text.startsWith("\\$", i)) {
+      plain += "$";
+      i += 2;
+      continue;
+    }
+    const open = ["$$", "$", "\\(", "\\["].find((mark) => text.startsWith(mark, i));
+    const from = i + (open?.length ?? 0);
+    const end = open ? closeAt(from, MATH_CLOSE[open]) : -1;
+    const tex = end < 0 ? "" : text.slice(from, end);
+    const spaced = /^\s/.test(tex) && /\s$/.test(tex);
+    const math = open === "$" ? (spaced ? /[\\^_]/.test(tex) : !/^\s|\s$/.test(tex) && !/\d/.test(text[end + 1] ?? "")) : true;
+    if (!open || !tex.trim() || !math) {
+      plain += text[i++];
+      continue;
+    }
+    if (plain) parts.push(plain);
+    plain = "";
+    i = end + MATH_CLOSE[open].length;
+    parts.push({ tex, display: open === "$$" || open === "\\[", source: text.slice(from - open.length, i) });
+  }
+  if (plain) parts.push(plain);
+  return parts;
+}
+
+/* An equation may leave the delimiters out: a LaTeX command tells it from a plain-text equation, and so does a script such as
+   x_t or mc^2 when no word stands beside it (loss_total = task_loss + 1 stays text). */
+function equationSource(value: unknown) {
+  const text = String(value ?? "").trim();
+  const bare = /[\w)\]}][\^_][\w{(+-]/.test(text) && !/[A-Za-z]{3}/.test(text);
+  return (bare || /\\[a-zA-Z]+/.test(text)) && splitMath(text).every((part) => typeof part === "string") ? `$$${text}$$` : text;
+}
+
+function hasMath(value: unknown, equation = false): boolean {
+  if (typeof value === "string") return splitMath(equation ? equationSource(value) : value).some((part) => typeof part !== "string");
+  if (!value || typeof value !== "object") return false;
+  const isEquation = (key: string) => key === "equation" || (key === "content" && (value as { type?: unknown }).type === "equation");
+  return Object.entries(value).some(([key, item]) => hasMath(item, isEquation(key)));
+}
+
+/* A browser loads a font when it is first shown. Loaded ahead, equations are fitted and printed with their own glyphs.
+   A slow connection does not hold the deck for more than a second. */
+function loadMathFonts(): Promise<unknown> {
+  const faces = Array.from(document.fonts ?? []).filter((face) => /KaTeX_(Main|Math|AMS|Size|Caligraphic)/.test(face.family));
+  return Promise.race([Promise.allSettled(faces.map((face) => face.load())), new Promise((done) => window.setTimeout(done, 1000))]);
+}
+
+/* Slide text: a plain string stays one, and math becomes KaTeX output, or its source until KaTeX is there. */
+function rich(value: unknown): ReactNode {
+  const text = String(value ?? "");
+  if (!/[$\\]/.test(text)) return text;
+  const parts = splitMath(text);
+  if (parts.every((part) => typeof part === "string")) return parts.join("");
+  return parts.map((part, index) => {
+    if (typeof part === "string") return part;
+    const html = typeset(part);
+    return html ? <span key={index} className="math" dangerouslySetInnerHTML={{ __html: html }} /> : <span key={index} className="math">{part.source}</span>;
+  });
+}
+/* ── math: end ── */
+
+function typeset(part: MathPart): string | null {
+  return typesetter()?.renderToString(part.tex, { displayMode: part.display, throwOnError: false }) ?? null;
+}
+
+/* ── content blocks: start ── */
+/* The HTML deck's blocks (references/slide-data-generation.md), one for one: `classes` names what the host already styles, and
+   the rest is styled by the "block styles" section of the stylesheet. Text is bound to its data path, so focus steps and
+   comments can point at it. A block's path is contentBlocks.N, or the name of the slide field it draws (see ExtraBlocks). */
+type BlockData = { type?: string; content?: unknown; placement?: string; style?: string; emphasis?: string; explanation?: string; attribution?: string; size?: number };
+type BlockSlide = { contentBlocks?: BlockData[]; gridTemplate?: string; customCSS?: Record<string, string | number> };
+type SideField = { label?: string; items?: string[] };
+type FieldSlide = {
+  bullets?: unknown[];
+  metrics?: unknown[];
+  table?: { headers?: unknown[]; rows?: unknown[]; caption?: string; highlightRow?: number };
+  tableHeaders?: unknown[];
+  tableRows?: unknown[];
+  comparisonLeft?: SideField;
+  comparisonRight?: SideField;
+  timelineSteps?: string[];
+  equation?: string;
+  equationExplain?: string;
+  visual?: { src?: string; alt?: string; caption?: string };
+  figureLabel?: string;
+  callout?: string;
+  calloutStyle?: string;
+};
+type BlockHost = {
+  classes: Record<"root" | "label" | "text" | "bullet" | "card" | "table" | "caption", string>;
+  build: (target: string) => Record<string, unknown>;
+  bind: (path: string, label: string) => Record<string, unknown>;
+  scene: (index: number) => ReactNode;
+};
+type Fields = Record<string, unknown>;
+
+const fields = (value: unknown) => (value && typeof value === "object" ? value : {}) as Fields;
+const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : value == null || value === "" ? [] : [value]);
+/* A bullet is a string or { text }. */
+const bulletText = (value: unknown) => (value && typeof value === "object" ? fields(value).text : value);
+const toneOf = (value: unknown) => (value === "positive" || value === "negative" ? ` ${value}` : "");
+/* A cell that reads as a number: 28.4, +4,000, 2.3e19, 3.3·10^18, 81.2 ± 0.3, 12.5%, ×2. A column of them is set flush right, header included;
+   the first column names the rows. */
+const NUMERIC = /^[~≈<>≤≥+\-−–±$]*\d[\d.,\s]*(?:[eE][+-]?\d+|\s*[·×x]\s*10\^?\{?[-−]?\d+\}?)?(?:\s*(?:±|\+\/-)\s*[\d.]+)?\s*[%×xKMBTkmst$]?\*?$/;
+function numericColumns(rows: unknown[][]) {
+  const width = Math.max(0, ...rows.map((row) => row.length));
+  return Array.from({ length: width }, (_, column) => {
+    const cells = rows.map((row) => String(row[column] ?? "").trim()).filter((cell) => !/^(?:[-–—]|n\/?a)?$/i.test(cell));
+    return column > 0 && cells.length > 0 && cells.every((cell) => NUMERIC.test(cell));
+  });
+}
+
+/* Rows are lists of cells, or { cells, best, highlight }; highlightRow marks the best one by its index. */
+function tableRows(table: unknown) {
+  const own = fields(table);
+  return asList(own.rows).map((entry, index) => {
+    const row = fields(entry);
+    return { cells: asList(Array.isArray(entry) ? entry : row.cells), best: Boolean(row.best) || own.highlightRow === index, highlight: Boolean(row.highlight) };
+  });
+}
+/* The slide's table, written as table: { headers, rows } or as tableHeaders and tableRows. */
+function tableOf(slide: FieldSlide) {
+  const table = slide.table ?? { headers: slide.tableHeaders, rows: slide.tableRows };
+  return table.rows?.length ? { headers: asList(table.headers), rows: tableRows(table), caption: table.caption } : null;
+}
+
+/* Type size follows what is printed: \mathrm{Attention} counts as nine letters, not eighteen. */
+function equationSize(tex: string) {
+  const printed = tex.replace(/\\(?:mathrm|mathbf|mathcal|mathbb|mathit|text|textbf|operatorname|left|right|d?frac|sqrt|[,;:!])(?![a-zA-Z])/g, "").replace(/\\[a-zA-Z]+/g, "x").replace(/[\s{}$^_\\]/g, "").length;
+  return printed > 90 ? " equation-tight" : printed > 46 ? " equation-compact" : "";
+}
+
+/* Percent tracks plus the gap would overrun the slide; they are read as shares of the free space. Quoted area names are kept.
+   A template with fewer rows than the full-width blocks on top (`lead`) plus one gets auto rows in front, so its last row stays
+   the content's. */
+function gridTracks(template: string, lead: number) {
+  const [rows, columns] = template.split("/");
+  const count = /["(]/.test(rows) || columns === undefined ? Infinity : rows.trim().split(/\s+/).length;
+  return `${"auto ".repeat(Math.max(0, lead + 1 - count))}${template}`.split(/("[^"]*")/).map((part, index) => (index % 2 ? part : part.replace(/(\d+(?:\.\d+)?)%/g, "minmax(0,$1fr)"))).join("");
+}
+
+function inlineStyle(css: BlockSlide["customCSS"]) {
+  return Object.fromEntries(Object.entries(css ?? {}).map(([name, value]) => [name.startsWith("--") ? name : name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), value]));
+}
+
+function drawEquation(value: unknown, explanation: unknown, extra = "") {
+  const source = equationSource(value);
+  const className = `equation-block${equationSize(source)}${extra}`;
+  return (
+    <>
+      {/^\s*<[a-z!]/i.test(source) ? <div className={className} dangerouslySetInnerHTML={{ __html: source }} /> : <div className={className}>{rich(source)}</div>}
+      {explanation ? <div className="equation-explain">{rich(explanation)}</div> : null}
+    </>
+  );
+}
+
+function drawCard(value: unknown, base: string, host: BlockHost, extra = "", big = false, step: Record<string, unknown> = {}) {
+  const card = fields(value);
+  return (
+    <div key={base} className={`${host.classes.card} block-card${extra}`} {...step}>
+      <div className="metric-label" {...host.bind(`${base}.label`, "Metric label")}>{rich(card.label)}</div>
+      <div className={`${big ? "hero-number" : "metric-value"}${toneOf(card.delta)}`} {...host.bind(`${base}.value`, "Metric value")}>{rich(card.value)}</div>
+      {card.detail ? <div className="metric-detail" {...host.bind(`${base}.detail`, "Metric detail")}>{rich(card.detail)}</div> : null}
+    </div>
+  );
+}
+
+function drawSide(value: unknown, label: unknown, base: string, side: "left" | "right", host: BlockHost, accent: boolean) {
+  const items = asList(value);
+  return (
+    <div className="comparison-side">
+      <div className={`comparison-label${accent ? " comparison-accent" : ""}`} {...host.bind(`${base}.${side}Label`, "Comparison label")}>{rich(label)}</div>
+      {items.length > 1 ? <ul className="comparison-items">{items.map((item, index) => <li key={index}>{rich(item)}</li>)}</ul> : <div {...host.bind(`${base}.${side}`, "Comparison text")}>{rich(items[0])}</div>}
+    </div>
+  );
+}
+
+function drawBlock(block: BlockData, base: string, host: BlockHost): ReactNode {
+  const { classes, bind } = host;
+  const { content } = block;
+  const field = !base.startsWith("contentBlocks.");
+  const at = field ? base : `${base}.content`;
+  /* A block appears as a whole. The items of a slide field are presenter steps of their own, as in every layout. */
+  const step = (path: string) => (field ? host.build(path) : {});
+  const emphasis = block.emphasis ? ` emphasis-${block.emphasis}` : "";
+  const tone = toneOf(block.style);
+  const c = fields(content);
+  switch (block.type) {
+    case "label":
+      return <p className={`${classes.label}${tone && ` label${tone}`}`} {...bind(`${at}`, "Label")}>{rich(content)}</p>;
+    case "heading":
+      return <h2 className={`slide-title${emphasis}`} {...bind(`${at}`, "Title")}>{rich(content)}</h2>;
+    case "hero-text":
+      return <div className={`hero-text${emphasis}`} {...bind(`${at}`, "Headline")}>{rich(content)}</div>;
+    case "bullets":
+      return (
+        <ul className={`bullet-list${emphasis}`}>
+          {asList(content).map((item, index) => {
+            const object = Boolean(item) && typeof item === "object";
+            return (
+              <li key={index} className={classes.bullet || undefined} {...step(`${at}.${index}`)}>
+                <span className="bullet-dot" aria-hidden="true" />
+                <span {...bind(`${at}.${index}${object ? ".text" : ""}`, `Bullet ${index + 1}`)}>{rich(bulletText(item))}</span>
+              </li>
+            );
+          })}
+        </ul>
+      );
+    case "figure":
+      if (!c.src) return <div className={`figure-placeholder${emphasis}`} {...bind(`${at}.placeholder`, "Figure placeholder")}>{rich(c.placeholder || "Insert figure")}</div>;
+      return (
+        <figure className={`figure-frame${emphasis}`}>
+          <div className="figure-media"><img src={String(c.src)} alt={String(c.alt || c.caption || "Paper figure")} /></div>
+          {c.caption ? <figcaption className={classes.caption || undefined} {...bind(`${at}.caption`, "Figure caption")}>{rich(c.caption)}</figcaption> : null}
+        </figure>
+      );
+    case "metric":
+      return drawCard(content, `${at}`, host, emphasis, block.emphasis === "dramatic");
+    case "metric-grid":
+      return <div className={`metric-grid block-cards${emphasis}`}>{asList(content).map((item, index) => drawCard(item, `${at}.${index}`, host, "", false, step(`${at}.${index}`)))}</div>;
+    case "table": {
+      const rows = tableRows(c);
+      const numeric = numericColumns(rows.map((row) => row.cells));
+      return (
+        <div className={`block-table${emphasis}`}>
+          <table className={classes.table}>
+            <thead><tr>{asList(c.headers).map((head, index) => <th key={index} scope="col" className={numeric[index] ? "num" : undefined} {...bind(`${at}.headers.${index}`, "Column header")}>{rich(head)}</th>)}</tr></thead>
+            <tbody>
+              {rows.map(({ cells, best, highlight }, row) => (
+                <tr key={row} className={best ? "best" : highlight ? "highlight" : undefined} {...step(`${at}.rows.${row}`)}>
+                  {cells.map((cell, index) => <td key={index} className={numeric[index] ? "num" : undefined} {...bind(`${at}.rows.${row}.cells.${index}`, `Row ${row + 1} cell ${index + 1}`)}>{rich(cell)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {c.caption ? <div className="table-caption" {...bind(`${at}.caption`, "Table caption")}>{rich(c.caption)}</div> : null}
+        </div>
+      );
+    }
+    case "equation":
+      return drawEquation(content, block.explanation, emphasis);
+    case "callout":
+      return <div className={`callout-box${tone}${emphasis}`} {...bind(`${at}`, "Callout")}>{rich(content)}</div>;
+    case "quote":
+      return (
+        <blockquote className={`quote-block${emphasis}`}>
+          <span {...bind(`${at}`, "Quote")}>{rich(content)}</span>
+          {block.attribution ? <div className="quote-attr" {...bind(`${base}.attribution`, "Attribution")}>— {rich(block.attribution)}</div> : null}
+        </blockquote>
+      );
+    case "comparison":
+      return (
+        <div className={`comparison-panel${emphasis}`}>
+          {drawSide(c.left, c.leftLabel || "Ours", at, "left", host, c.accent !== "right")}
+          {drawSide(c.right, c.rightLabel || "Baseline", at, "right", host, c.accent === "right")}
+        </div>
+      );
+    case "timeline":
+      return (
+        <div className={`timeline-flow${emphasis}`}>
+          {asList(content).flatMap((step, index) => [
+            ...(index ? [<div key={`arrow-${index}`} className="timeline-arrow" aria-hidden="true">→</div>] : []),
+            <div key={index} className="timeline-step" {...bind(`${at}.${index}`, `Step ${index + 1}`)}>{rich(step)}</div>,
+          ])}
+        </div>
+      );
+    case "spacer":
+      return <div style={{ flex: block.size || 1 }} />;
+    case "custom-html":
+      return <div className="block-html" dangerouslySetInnerHTML={{ __html: String(content ?? "") }} />;
+    default:
+      return <p className={`${classes.text}${emphasis}`} {...bind(`${at}`, "Text")}>{rich(content)}</p>;
+  }
+}
+
+/* Nothing a plan fills in is dropped: the fields a layout has no place for (all but the `drawn` ones) follow it as blocks. */
+function extraFields(slide: FieldSlide, drawn: string[]): [string, BlockData][] {
+  const table = tableOf(slide);
+  const { comparisonLeft: left, comparisonRight: right, visual } = slide;
+  const found: [string, BlockData | false | null | undefined | "" | 0][] = [
+    ["metrics", slide.metrics?.length && { type: "metric-grid", content: slide.metrics }],
+    ["table", table && { type: "table", content: table }],
+    ["comparison", (left || right) && { type: "comparison", content: { leftLabel: left?.label, left: left?.items, rightLabel: right?.label, right: right?.items, accent: "right" } }],
+    ["timeline", slide.timelineSteps?.length && { type: "timeline", content: slide.timelineSteps }],
+    ["equation", slide.equation && { type: "equation", content: slide.equation, explanation: slide.equationExplain }],
+    ["visual", visual?.src && { type: "figure", content: { src: visual.src, alt: visual.alt, caption: visual.caption || slide.figureLabel } }],
+    ["bullets", slide.bullets?.length && { type: "bullets", content: slide.bullets }],
+    ["callout", slide.callout && { type: "callout", content: slide.callout, style: slide.calloutStyle }],
+  ];
+  return found.filter((entry): entry is [string, BlockData] => Boolean(entry[1]) && !drawn.includes(entry[0]));
+}
+/* The presenter steps those fields offer: one per bullet, card, and table row, and one for each of the others. */
+function fieldTargets(slide: FieldSlide) {
+  return extraFields(slide, []).flatMap(([name, block]) =>
+    name === "bullets" || name === "metrics" ? asList(block.content).map((_, index) => `${name}.${index}`) : name === "table" ? asList(fields(block.content).rows).map((_, index) => `table.rows.${index}`) : [name],
+  );
+}
+function ExtraBlocks({ slide, host, drawn }: { slide: FieldSlide; host: BlockHost; drawn: string[] }) {
+  const extras = extraFields(slide, drawn);
+  if (!extras.length) return null;
+  return (
+    <div className="block-extras" data-figure={extras.some(([name]) => name === "visual") || undefined}>
+      {extras.map(([name, block]) => (
+        <div key={name} className="build-block" {...(["metrics", "table", "bullets"].includes(name) ? {} : host.build(name))}>
+          {drawBlock(block, name, host)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* A slide made of blocks. `atmosphere` and customCSS reach the edges of the stage, as they do in the HTML deck. */
+function ContentBlocks({ slide, host, atmosphere }: { slide: BlockSlide; host: BlockHost; atmosphere?: string }) {
+  const placeOf = (block?: BlockData) => {
+    const asked = ["left", "right", "full", "center"].includes(block?.placement ?? "") ? block?.placement : undefined;
+    return asked ?? (slide.gridTemplate && ["label", "heading"].includes(block?.type ?? "") ? "full" : undefined);
+  };
+  const narrow = (slide.contentBlocks ?? []).findIndex((block) => !["full", "center"].includes(placeOf(block) ?? ""));
+  const grid: CSSProperties = slide.gridTemplate ? { display: "grid", gridTemplate: gridTracks(slide.gridTemplate, Math.max(0, narrow)), gap: 24 } : {};
+  const bleed = atmosphere ? ` block-bleed atmosphere-${atmosphere}` : slide.customCSS ? " block-bleed" : "";
+  return (
+    <div className={`${host.classes.root} block-layout${bleed}`} data-slide-layout="blocks" style={{ ...grid, ...inlineStyle(slide.customCSS) }}>
+      {slide.contentBlocks?.map((block, index) => {
+        if (!block || typeof block !== "object") return null;
+        const target = `contentBlocks.${index}`;
+        const scene = block.type === "scene" || block.type === "chart";
+        return (
+          <div key={index} className="build-block" data-place={placeOf(block)} {...(scene ? {} : host.build(target))}>
+            {scene ? host.scene(index) : drawBlock(block, target, host)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+/* ── content blocks: end ── */
 
 const Motion = (() => {
   /* This component's markup (SlideRenderer below). */
   const SEL = {
-    targets: ".slide-label,.slide-title,.slide-body,.bullet-item,.callout-box,.limitation-panel,.slide-hero-number,figure,.figure-placeholder,.equation-block,.metric-card-anim,.comparison-grid>div,.timeline-step-card,.timeline-arrow,.result-table-base tr",
-    owners: ".metric-card-anim,figure,.figure-placeholder,.equation-block,.comparison-grid>div,.timeline-step-card,.callout-box",
+    targets: ".slide-label,.slide-title,.hero-text,.slide-body,.bullet-item,.quote-block,.callout-box,.limitation-panel,.slide-hero-number,figure,.figure-placeholder,.equation-block,.equation-explain,.metric-card-anim,.comparison-grid>div,.comparison-side,.timeline-step-card,.timeline-step,.timeline-arrow,.result-table-base tr,.table-caption",
+    owners: ".metric-card-anim,figure,.figure-placeholder,.equation-block,.comparison-grid>div,.comparison-side,.timeline-step-card,.timeline-step,.quote-block,.callout-box",
     kicker: ".slide-label",
-    hero: ".slide-title-hero",
+    hero: ".slide-title-hero,.hero-text",
     title: ".slide-title",
     media: "figure,.figure-placeholder,.equation-block",
-    group: ".metric-card-anim,.comparison-grid>div,.timeline-step-card,.timeline-arrow,.result-table-base tr,.slide-hero-number",
+    group: ".metric-card-anim,.comparison-grid>div,.comparison-side,.timeline-step-card,.timeline-step,.timeline-arrow,.result-table-base tr,.slide-hero-number",
     emphasis: ".callout-box,.limitation-panel",
     bullet: ".bullet-item",
-    data: ".metric-value,.slide-hero-number",
-    best: "tr:has(.table-cell-best)",
+    data: ".metric-value,.hero-number,.slide-hero-number",
+    best: "tr:has(.table-cell-best),tr.best,tr.highlight",
   };
   const KEYS = ["transition", "accent", ...Object.keys(MOTION_CHANNELS)] as (keyof MotionProfile)[];
   /* Spring curves as CSS linear() easings; zeta is the damping ratio (1 = no overshoot). Browsers without linear() get the closest bezier. */
@@ -2078,7 +3215,8 @@ const Motion = (() => {
   const easeOf = (name?: string): string | undefined => (name ? (EASE as Record<string, string>)[name] : undefined);
   type PlayChannel = MotionChannel | "scene"; // a scene follows the media setting, but directs itself
   const GAPS: Record<PlayChannel, number> = { kicker: 70, title: 120, hero: 150, text: 110, media: 150, group: 95, emphasis: 110, data: 0, scene: 200 };
-  const BLOCKERS = "img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
+  const BLOCKERS = ".katex,img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
+  const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/; // Korean is set in words, as Latin is
   const CJK = /[\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef\uac00-\ud7af]/;
   const CLOSE = /^[、。，．・：；？！ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ」』）】〉》〕｝〗〙〛’”…‥,.;:!?)\]}%％]$/;
   const OPEN = /^[「『（【〈《〔｛〖〘〚‘“(\[{]$/;
@@ -2231,7 +3369,7 @@ const Motion = (() => {
       const units: string[] = [];
       let latin = "";
       for (const g of graphemes(part)) {
-        if (CJK.test(g)) {
+        if (CJK.test(g) && !HANGUL.test(g)) {
           if (latin) units.push(latin);
           latin = "";
           units.push(g);
@@ -2302,6 +3440,7 @@ const Motion = (() => {
     if (!tops) return null;
     const height = el.offsetHeight;
     const width = el.offsetWidth;
+    const rows = lineIndices(tops);
     const nodes: Node[] = [srOnly(text)];
     const units: HTMLElement[] = [];
     const words: HTMLElement[] = [];
@@ -2325,6 +3464,12 @@ const Motion = (() => {
         } else word.appendChild(unit);
         units.push(unit);
       }
+      // Loose words would wrap by their own rules, so the lines of the plain text are kept.
+      if (words.length && rows[words.length] !== rows[words.length - 1]) {
+        const row = document.createElement("br");
+        row.className = "mo-br";
+        nodes.push(row);
+      }
       nodes.push(word);
       words.push(word);
     }
@@ -2333,7 +3478,7 @@ const Motion = (() => {
     const same =
       Math.abs(el.offsetHeight - height) <= 1 &&
       Math.abs(el.offsetWidth - width) <= 1 &&
-      lineIndices(tops).join() === lineIndices(words.map((word) => word.getBoundingClientRect().top)).join();
+      rows.join() === lineIndices(words.map((word) => word.getBoundingClientRect().top)).join();
     if (!same) {
       restore();
       return null;
@@ -2605,6 +3750,30 @@ const Motion = (() => {
     };
     timer = window.setTimeout(tick, ctx.S(t));
   }
+  /* Equations are written left to right: glyphs arrive in the accent color and dry to the text color, bars and roots are drawn. */
+  const fxWrite: Fx = (el, t, ctx) => {
+    const math = el.querySelector(".katex-html");
+    fxFadeUp(el, t, ctx, 12);
+    if (!math) return t + 640;
+    const terms: { node: Element; rule: boolean; x: number; y: number }[] = [];
+    math.querySelectorAll("*").forEach((node) => {
+      const rule = node.matches(".frac-line,.overline-line,.underline-line,svg");
+      if (!rule && (node.children.length || !node.textContent?.trim() || node.closest("svg"))) return;
+      const target = node.localName === "svg" ? node.parentElement : node;
+      if (!target) return;
+      const box = target.getBoundingClientRect();
+      terms.push({ node: target, rule, x: box.left + (rule ? 0 : box.width / 2), y: box.top });
+    });
+    if (!terms.length || terms.length > 260) return t + 640;
+    terms.sort((a, b) => (Math.abs(a.x - b.x) > 2 ? a.x - b.x : a.y - b.y));
+    const span = Math.min(1300, terms.length * 48);
+    terms.forEach(({ node, rule }, i) => {
+      const delay = ctx.S(t + 160 + span * (terms.length > 1 ? i / (terms.length - 1) : 0));
+      if (rule) animate(node, [{ clipPath: "inset(-10% 100% -10% 0%)" }, { clipPath: "inset(-10% 0% -10% 0%)" }], { duration: ctx.S(520), delay, easing: EASE.out });
+      else animate(node, [{ opacity: 0, color: ctx.accent }, { opacity: 1, color: ctx.accent, offset: 0.35 }, { opacity: 1, color: getComputedStyle(node).color }], { duration: ctx.S(620), delay, easing: "ease-out" });
+    });
+    return t + 160 + span + 620;
+  };
   const fxDraw: Fx = (el, t, ctx) => {
     if (!el.querySelector("img")) return fxMask(el, t, ctx);
     defer(el, t, ctx, () => {
@@ -2946,7 +4115,7 @@ const Motion = (() => {
       animate(el, [{ opacity: 0, transform: "translateX(-14px) scaleX(.2)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: ctx.S(420), delay: ctx.S(t), easing: EASE.expo });
       return t + 420;
     }
-    if (el.matches(".timeline-step-card")) {
+    if (el.matches(".timeline-step-card,.timeline-step")) {
       animate(el, [{ opacity: 0, transform: "translateX(-20px) scale(.9)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: ctx.S(680), delay: ctx.S(t), easing: EASE.pop });
       animate(el, [{ boxShadow: `0 0 0 0 ${ctx.accent}` }, { boxShadow: `0 0 0 3px ${ctx.accent}`, offset: 0.3 }, { boxShadow: "0 0 0 3px transparent" }], { duration: ctx.S(760), delay: ctx.S(t + 60), easing: "ease-out", fill: "none" });
       return t + 820;
@@ -2959,7 +4128,7 @@ const Motion = (() => {
       );
       return t + 1240 + el.children.length * 70;
     }
-    const from = el.parentElement?.matches(".comparison-grid") ? `translateX(${el.previousElementSibling ? 52 : -52}px)` : "translateY(34px) scale(.94)";
+    const from = el.matches(".comparison-grid>div,.comparison-side") ? `translateX(${el.previousElementSibling ? 52 : -52}px)` : "translateY(34px) scale(.94)";
     animate(el, [{ opacity: 0, transform: from }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: "none" }], { duration: ctx.S(860), delay: ctx.S(t), easing: EASE.spring });
     return t + 860;
   };
@@ -3089,6 +4258,11 @@ const Motion = (() => {
       const text = el.lastElementChild as HTMLElement | null;
       if (dot) animate(dot, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(620), delay: ctx.S(t), easing: EASE.pop });
       return text && text !== dot ? fx(text, t + 40, ctx) : t;
+    }
+    if (el.matches(".quote-block")) {
+      const [quote, source] = Array.from(el.children) as HTMLElement[];
+      if (source) fxFadeUp(source, t + 240, ctx, 10);
+      return quote ? fx(quote, t, ctx) : fxFadeUp(el, t, ctx);
     }
     return fx(el, t, ctx);
   }
@@ -3528,7 +4702,11 @@ const Motion = (() => {
     }
     if (list.length) playEntrance(stage, profile, 0, list);
   }
-  return { normalize, resolve, finish, playSlide, playBuild, reduced, scenes };
+  /** Moves the camera and the pulse of a focus step that layoutFocus has just laid out. */
+  function playFocusStep(stage: HTMLElement, from: FocusCamera, focus: FocusTarget | null, profile: ResolvedMotion) {
+    if (profile.media !== "none") playFocus(stage, from, focus, context(profile, stage), { animate, zoomPath: scenes.zoomPath, zoomFrames: scenes.zoomFrames, zoomTime: scenes.zoomTime });
+  }
+  return { normalize, resolve, finish, playSlide, playBuild, playFocusStep, reduced, scenes };
 })();
 
 type MotionStageProps = {
@@ -3540,9 +4718,11 @@ type MotionStageProps = {
   replayToken: number;
   className: string;
   style: CSSProperties;
+  /** Changes when math arrives after the slide was drawn, so the slide is fitted again. */
+  layoutToken: unknown;
   children: React.ReactNode;
 };
-type MotionSnapshot = { kind: "slide"; ghost: HTMLElement; from: number } | { kind: "replay"; ghost: HTMLElement } | { kind: "build"; previous: number } | null;
+type MotionSnapshot = { kind: "slide"; ghost: HTMLElement; from: number } | { kind: "replay"; ghost: HTMLElement } | { kind: "build"; previous: number; camera: FocusCamera } | { kind: "refit" } | null;
 
 /* The outgoing slide keeps its own mood: copy the deck's CSS variables onto the clone before they switch. */
 /* Fit the slide to the 1200x675 stage: normal, compact, then tight density (data-density). Every box must hold
@@ -3554,10 +4734,11 @@ function stageOverflow(root: HTMLElement) {
   let worst = 0;
   for (const el of [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))]) {
     const display = getComputedStyle(el).display;
-    if ((el.closest("svg") && el.tagName.toLowerCase() !== "svg") || el.closest(".scene-stage > svg, .katex") || display === "inline" || display === "contents" || display === "none" || (!el.clientWidth && !el.clientHeight)) continue;
+    if ((el.closest("svg") && el.tagName.toLowerCase() !== "svg") || el.closest(".scene-stage > svg, .katex, .katex-display, img") || display === "inline" || display === "contents" || display === "none" || (!el.clientWidth && !el.clientHeight)) continue;
     const box = el.getBoundingClientRect(), left = box.left + el.clientLeft * scale, top = box.top + el.clientTop * scale, right = left + el.clientWidth * scale, bottom = top + el.clientHeight * scale;
     worst = Math.max(worst, el.scrollWidth - el.clientWidth);
-    for (const node of Array.from(el.childNodes)) {
+    const inside = (parent: Node): Node[] => Array.from(parent.childNodes).flatMap((node) => (node instanceof HTMLElement && getComputedStyle(node).display === "contents" ? inside(node) : [node]));
+    for (const node of inside(el)) {
       let rects: { left: number; right: number; top: number; bottom: number }[] = [];
       if (node.nodeType === 3) { if (node.nodeValue?.trim()) rects = lines(node, lh(el)); }
       else if (node instanceof HTMLElement || node instanceof SVGElement) {
@@ -3571,28 +4752,48 @@ function stageOverflow(root: HTMLElement) {
   return worst;
 }
 
-function fitStage(stage: HTMLElement | null) {
+/* An equation wider than its box shrinks to it, down to 55%. */
+function fitEquations(root: HTMLElement) {
+  return Array.from(root.querySelectorAll<HTMLElement>(".equation-block")).map((el) => {
+    el.style.fontSize = "";
+    const style = getComputedStyle(el), padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const room = el.clientWidth - padding, need = el.scrollWidth - padding, size = parseFloat(style.fontSize);
+    if (need > room + 1) el.style.fontSize = `${Math.max(size * 0.55, ((size * room) / need) * 0.98).toFixed(2)}px`;
+    return el.style.fontSize;
+  });
+}
+
+function fitStage(stage: HTMLElement | null, settled?: () => void) {
   if (!stage?.parentElement) return;
   const probe = stage.cloneNode(true) as HTMLElement;
   probe.style.visibility = "hidden";
   probe.style.position = "absolute";
   probe.style.inset = "0";
   probe.querySelectorAll(".mo-vector,.mo-tile").forEach((node) => node.remove());
+  probe.querySelectorAll(".mo-sr").forEach((twin) => twin.parentElement && (twin.parentElement.textContent = twin.textContent)); // a title may be split into letters
+  probe.classList.add("motion-managed"); // a copy would restart the CSS entrances and be measured mid-way
   probe.setAttribute("aria-hidden", "true");
   stage.parentElement.appendChild(probe);
-  let density = "", wide = false, overflow = true;
+  clearFocus(probe); // a zoomed figure is not overflow
+  let density = "", wide = false, overflow = true, equations: string[] = [];
   const steps: [string, boolean][] = [["", false], ["compact", false], ["tight", false]];
   if (probe.querySelector(".slide-split")) steps.push(["tight", true]); // last step: a wider text column
   for ([density, wide] of steps) {
     if (density) probe.dataset.density = density; else delete probe.dataset.density;
     if (wide) probe.dataset.fitWide = "true"; else delete probe.dataset.fitWide;
+    equations = fitEquations(probe);
     if (stageOverflow(probe) <= 1) { overflow = false; break; }
   }
   probe.remove();
+  stage.querySelectorAll<HTMLElement>(".equation-block").forEach((el, i) => { el.style.fontSize = equations[i] ?? ""; });
   if (density) stage.dataset.density = density; else delete stage.dataset.density;
   if (wide) stage.dataset.fitWide = "true"; else delete stage.dataset.fitWide;
-  if (overflow) stage.dataset.overflow = "true"; else delete stage.dataset.overflow;
-  stage.querySelectorAll("img").forEach((img) => { if (!img.dataset.fitBound) { img.dataset.fitBound = "1"; img.addEventListener("load", () => fitStage(stage), { once: true }); } });
+  if (overflow) {
+    stage.dataset.overflow = "true";
+    console.warn(`Slide "${stage.querySelector("h1, h2")?.textContent?.trim() ?? ""}" does not fit even at tight density; shorten it or split it.`);
+  } else delete stage.dataset.overflow;
+  stage.querySelectorAll("img").forEach((img) => { if (!img.dataset.fitBound) { img.dataset.fitBound = "1"; img.addEventListener("load", () => fitStage(stage, settled), { once: true }); } });
+  settled?.();
 }
 
 function cloneStage(stage: HTMLElement) {
@@ -3612,8 +4813,18 @@ class MotionStage extends React.Component<MotionStageProps> {
   private under = React.createRef<HTMLDivElement>();
   private over = React.createRef<HTMLDivElement>();
 
+  private focus() {
+    const slide = this.props.slides[this.props.index];
+    return slide ? currentFocus(slide, this.props.revealed) : null;
+  }
+
+  private refit() {
+    const stage = this.stage.current;
+    fitStage(stage, () => stage && layoutFocus(stage, this.focus()));
+  }
+
   componentDidMount() {
-    fitStage(this.stage.current);
+    this.refit();
     this.play(null, 1, true, true);
   }
 
@@ -3621,21 +4832,29 @@ class MotionStage extends React.Component<MotionStageProps> {
     const stage = this.stage.current;
     const slideChanged = prev.index !== this.props.index;
     const replay = prev.replayToken !== this.props.replayToken;
-    if (!stage || !(slideChanged || replay || prev.revealed !== this.props.revealed)) return null;
+    const relaid = prev.layoutToken !== this.props.layoutToken;
+    if (!stage || !(slideChanged || replay || relaid || prev.revealed !== this.props.revealed)) return null;
+    const camera = focusCamera(stage);
     Motion.finish();
     if (slideChanged) return { kind: "slide", ghost: cloneStage(stage), from: prev.index };
     if (replay) return { kind: "replay", ghost: cloneStage(stage) };
-    return { kind: "build", previous: prev.revealed };
+    if (relaid) return { kind: "refit" };
+    return { kind: "build", previous: prev.revealed, camera };
   }
 
   componentDidUpdate(_prev: MotionStageProps, _state: unknown, snapshot: MotionSnapshot) {
     if (!snapshot) return;
-    if (snapshot.kind !== "build") fitStage(this.stage.current);
+    if (snapshot.kind !== "build") this.refit();
+    if (snapshot.kind === "refit") return;
     if (snapshot.kind === "build") {
       const stage = this.stage.current;
-      if (!stage || this.props.revealed <= snapshot.previous) return;
+      if (!stage) return;
+      const profile = Motion.resolve(this.props.motion, this.props.slides, this.props.index);
+      layoutFocus(stage, this.focus(), true);
+      Motion.playFocusStep(stage, snapshot.camera, this.focus(), profile);
+      if (this.props.revealed <= snapshot.previous) return;
       const steps = getSteps(this.props.slides[this.props.index]).slice(snapshot.previous, this.props.revealed);
-      Motion.playBuild(stage, steps, Motion.resolve(this.props.motion, this.props.slides, this.props.index));
+      Motion.playBuild(stage, steps.filter((step) => step.kind === "reveal" || step.kind === "beat"), profile);
       return;
     }
     if (snapshot.kind === "replay") {
@@ -3731,9 +4950,11 @@ function FigureFrame({ slide, label, visual, mood, revealed }: { slide: Slide; l
   if (visual?.src) {
     return (
       <figure {...buildProps(slide, "visual", revealed)} className="figure-frame" style={{ overflow: "hidden", borderRadius: 12, border: `1px solid ${mood.cardBorder}`, background: mood.cardBg, backdropFilter: "blur(16px)" }}>
-        <img src={visual.src} alt={visual.alt || label || "Paper visual"} style={{ display: "block", width: "100%", height: "auto", maxHeight: 480, minHeight: 0, objectFit: "contain", background: "transparent" }} />
+        <div className="figure-media">
+          <img src={visual.src} alt={visual.alt || label || "Paper visual"} style={{ display: "block", width: "100%", height: "auto", maxHeight: 480, minHeight: 0, objectFit: "contain", background: "transparent" }} />
+        </div>
         <figcaption className="figure-caption fs-caption">
-          {visual.caption || label || "Paper visual"}{visual.confidence ? ` · ${visual.confidence} confidence` : ""}
+          {rich(visual.caption || label || "Paper visual")}{visual.confidence ? ` · ${visual.confidence} confidence` : ""}
         </figcaption>
       </figure>
     );
@@ -3741,107 +4962,74 @@ function FigureFrame({ slide, label, visual, mood, revealed }: { slide: Slide; l
   return (
     <div {...buildProps(slide, "visual", revealed)} className="figure-placeholder" style={{ minHeight: 240, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, borderRadius: 12, border: `2px dashed ${mood.cardBorder}`, background: mood.cardBg, padding: 24, textAlign: "center", backdropFilter: "blur(8px)" }}>
       <ImageIcon style={{ width: 40, height: 40 }} />
-      <span className="placeholder-label fs-placeholder">{label || "Insert paper figure"}</span>
+      <span className="placeholder-label fs-placeholder">{rich(label || "Insert paper figure")}</span>
     </div>
   );
 }
 
-function BulletList({ slide, bullets, mood, staggerBase = 1, revealed }: { slide: Slide; bullets?: string[]; mood: MoodStyle; staggerBase?: number; revealed?: number }) {
+function BulletList({ slide, bullets, mood, staggerBase = 1, revealed }: { slide: Slide; bullets?: Slide["bullets"]; mood: MoodStyle; staggerBase?: number; revealed?: number }) {
   if (!bullets?.length) return null;
   return (
     <ul className="bullet-list" style={{ ["--bullet-dot-color" as any]: mood.bulletDotColor }}>
       {bullets.map((bullet, i) => (
         <li key={i} {...buildProps(slide, `bullets.${i}`, revealed)} className={`bullet-item stagger-${Math.min(staggerBase + i, 4)} fs-bullet`}>
           <span className="bullet-dot" />
-          <span>{bullet}</span>
+          <span data-bind={`bullets.${i}`}>{rich(bulletText(bullet))}</span>
         </li>
       ))}
     </ul>
   );
 }
 
-function CalloutBox({ text, style, mood }: { text: string; style?: "accent" | "positive" | "negative"; mood: MoodStyle }) {
-  const bgMap = { accent: mood.calloutBg, positive: "rgba(5,150,105,0.07)", negative: "rgba(220,38,38,0.07)" };
-  const borderMap = { accent: mood.calloutBorder, positive: "#059669", negative: "#dc2626" };
+/* The slide's metrics as cards, from the one at `from` on. */
+function MetricGrid({ slide, mood, from = 0, revealed }: { slide: Slide; mood: MoodStyle; from?: number; revealed?: number }) {
+  if (!slide.metrics?.length) return null;
   return (
-    <div className="stagger-3 fs-callout callout-box" style={{ background: bgMap[style || "accent"], borderLeft: `4px solid ${borderMap[style || "accent"]}`, borderRadius: 12, padding: "18px 22px", backdropFilter: "blur(12px)" }}>
-      {text}
-    </div>
-  );
-}
-
-function MetricGrid({ slide, metrics, mood, revealed }: { slide: Slide; metrics: Metric[]; mood: MoodStyle; revealed?: number }) {
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(150px, 1fr))`, gap: 14, marginTop: 14 }}>
-      {metrics.map((m, i) => (
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(150px, 1fr))`, gap: 14, width: "100%", marginTop: 14 }}>
+      {slide.metrics.map((m, i) => i < from ? null : (
         <div key={i} {...buildProps(slide, `metrics.${i}`, revealed)} className={`metric-card-anim stagger-${Math.min(i + 1, 4)} fs-metric-label`} style={{ border: `1px solid ${mood.cardBorder}`, borderRadius: 12, padding: 16, background: mood.cardBg, backdropFilter: "blur(12px)", boxShadow: "0 4px 16px rgba(0,0,0,0.03)" }}>
-          <p className="metric-label">{m.label}</p>
-          <p className="metric-value fs-metric-value">{m.value}</p>
-          <p className="metric-detail fs-metric-detail">{m.detail}</p>
+          <p className="metric-label" data-bind={`metrics.${i}.label`}>{rich(m.label)}</p>
+          <p className={`metric-value fs-metric-value${m.delta === "positive" || m.delta === "negative" ? ` ${m.delta}` : ""}`} data-bind={`metrics.${i}.value`}>{rich(m.value)}</p>
+          {m.detail ? <p className="metric-detail fs-metric-detail" data-bind={`metrics.${i}.detail`}>{rich(m.detail)}</p> : null}
         </div>
       ))}
     </div>
   );
 }
 
-function TimelineFlow({ steps, mood }: { steps: string[]; mood: MoodStyle }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0", flexWrap: "wrap" }}>
-      {steps.map((step, i) => (
-        <React.Fragment key={i}>
-          <div className="timeline-step-anim fs-timeline-step timeline-step-card" style={{ background: mood.timelineStepBg, border: `1px solid ${mood.timelineStepBorder}`, borderRadius: 10, padding: "12px 16px", flex: 1, minWidth: 0, overflowWrap: "break-word", backdropFilter: "blur(8px)" }}>
-            {step}
-          </div>
-          {i < steps.length - 1 && <span className="timeline-arrow fs-timeline-arrow" style={{ flexShrink: 0 }}>→</span>}
-        </React.Fragment>
-      ))}
-    </div>
-  );
-}
-
-function ResultTable({ slide, headers, rows, mood, revealed }: { slide: Slide; headers: string[]; rows: TableRow[]; mood: MoodStyle; revealed?: number }) {
+/* The slide's table. Without one, its metrics are set as a table. */
+function ResultTable({ slide, mood, revealed }: { slide: Slide; mood: MoodStyle; revealed?: number }) {
+  const own = tableOf(slide);
+  const table = own ?? (slide.metrics?.length ? { headers: ["Metric", "Value", "Detail"], rows: slide.metrics.map((m) => ({ cells: [m.label, m.value, m.detail], best: false })), caption: undefined } : null);
+  if (!table) return null;
+  const { headers, rows } = table;
   return (
     <div style={{ overflowX: "auto", marginTop: 14 }}>
       <table className="fs-table result-table-base">
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th key={i} className="result-table-head" style={{ background: mood.tableHeaderBg, padding: "12px 16px", textAlign: "left", borderBottom: `2px solid ${mood.cardBorder}`, whiteSpace: "nowrap" as const }}>{h}</th>
+              <th key={i} className="result-table-head" style={{ background: mood.tableHeaderBg, padding: "12px 16px", textAlign: i > 0 ? "right" as const : "left" as const, borderBottom: `2px solid ${mood.cardBorder}`, whiteSpace: "nowrap" as const }}>{rich(h)}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, ri) => (
-            <tr key={ri} {...buildProps(slide, `table.rows.${ri}`, revealed)} style={{ background: row.best ? mood.tableBestBg : "transparent", fontWeight: row.best ? 700 : 400 }}>
+            <tr key={ri} {...buildProps(slide, own ? `table.rows.${ri}` : `metrics.${ri}`, revealed)} style={{ background: row.best ? mood.tableBestBg : "transparent", fontWeight: row.best ? 700 : 400 }}>
               {row.cells.map((cell, ci) => (
                 <td
                   key={ci}
                   className={`table-cell${ci > 0 ? " table-cell-num" : ""}${row.best && ci > 0 ? " table-cell-best" : ""}`}
                   style={{ padding: "10px 16px", borderBottom: `1px solid ${mood.cardBorder}`, overflowWrap: "break-word", fontVariantNumeric: ci > 0 ? "tabular-nums" : undefined, textAlign: ci > 0 ? "right" as const : "left" as const }}
                 >
-                  {cell}
+                  {rich(cell)}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-function ComparisonPanel({ left, right, mood }: { left: { label: string; items: string[] }; right: { label: string; items: string[] }; mood: MoodStyle }) {
-  const panelStyle: CSSProperties = { border: `1px solid ${mood.cardBorder}`, borderRadius: 12, padding: 16, background: mood.cardBg, backdropFilter: "blur(12px)", boxShadow: "0 4px 16px rgba(0,0,0,0.03)" };
-  return (
-    <div className="comparison-grid comparison-panel-anim stagger-2">
-      <div style={panelStyle}>
-        <p className="comparison-label comparison-label-muted fs-comparison-label">{left.label}</p>
-        <ul className="comparison-list">{left.items.map((item, i) => <li key={i} className="comparison-item fs-comparison-body">• {item}</li>)}</ul>
-      </div>
-      <div style={panelStyle}>
-        <p className="comparison-label comparison-label-accent fs-comparison-label">{right.label}</p>
-        <ul className="comparison-list">{right.items.map((item, i) => <li key={i} className="comparison-item fs-comparison-body">• {item}</li>)}</ul>
-      </div>
+      {table.caption ? <p className="table-caption">{rich(table.caption)}</p> : null}
     </div>
   );
 }
@@ -3856,7 +5044,7 @@ function SceneFrame({ slide, index, revealed }: { slide: Slide; index: number; r
   const [id] = useState(scenes.nextId);
   const markup = useMemo(() => ({ __html: scene ? scenes.markupFor(scene, id) : "" }), [scene, id]);
   const target = `contentBlocks.${index}`;
-  const beat = scene?.beats.length ? getSteps(slide).slice(0, revealed).filter((step) => step.beat !== undefined && step.target === target).length : -1;
+  const beat = scene?.beats.length ? getSteps(slide).slice(0, revealed).filter((step) => step.kind === "beat" && step.target === target).length : -1;
   useLayoutEffect(() => {
     if (stage.current && scene) scenes.apply(stage.current, scene, beat);
   }, [beat, scene]);
@@ -3873,7 +5061,34 @@ function SceneFrame({ slide, index, revealed }: { slide: Slide; index: number; r
   );
 }
 
-const sceneEyebrows: Partial<Record<Layout, string>> = { "hero-stat": "Result", split: "Key point", diagram: "Key point", "method-overview": "Key point", metrics: "Main result", "table-focus": "Data", comparison: "Comparison", timeline: "Pipeline", limitations: "Limitations" };
+/* ── slide labels: start ── */
+/* The small label above a title. A slide's own `label` wins; otherwise its layout names it, in the language of the deck. */
+const LAYOUT_LABELS: Record<string, string> = { split: "Key point", diagram: "Key point", "method-overview": "Method", ablation: "Analysis", "qualitative-evidence": "Qualitative", objective: "Objective", metrics: "Result", "hero-stat": "Result", "result-table": "Result", "result-table-focus": "Result", comparison: "Comparison", "table-focus": "Comparison", timeline: "Pipeline", "problem-framing": "Problem", "prior-gap": "Gap", contribution: "Contribution", "experiment-headline": "Experiments", limitations: "Limitations", takeaway: "Takeaway" };
+const LABEL_WORDS: Record<string, string[]> = {
+  en: ["Key point", "Method", "Analysis", "Qualitative", "Objective", "Result", "Comparison", "Pipeline", "Problem", "Gap", "Contribution", "Experiments", "Limitations", "Takeaway", "Appendix", "Core idea"],
+  "zh-Hant": ["重點", "方法", "分析", "質性分析", "目標", "結果", "比較", "流程", "問題", "研究缺口", "貢獻", "實驗", "限制", "結論", "附錄", "核心想法"],
+  "zh-Hans": ["要点", "方法", "分析", "定性分析", "目标", "结果", "比较", "流程", "问题", "研究空白", "贡献", "实验", "局限", "结论", "附录", "核心思想"],
+  ja: ["ポイント", "手法", "分析", "定性評価", "目的", "結果", "比較", "流れ", "課題", "未解決の点", "貢献", "実験", "限界", "まとめ", "付録", "基本の考え"],
+  ko: ["핵심", "방법", "분석", "정성 분석", "목표", "결과", "비교", "흐름", "문제", "연구 공백", "기여", "실험", "한계", "결론", "부록", "핵심 아이디어"],
+  de: ["Kernpunkt", "Methode", "Analyse", "Qualitativ", "Ziel", "Ergebnis", "Vergleich", "Ablauf", "Problem", "Lücke", "Beitrag", "Experimente", "Grenzen", "Fazit", "Anhang", "Kernidee"],
+  fr: ["Point clé", "Méthode", "Analyse", "Qualitatif", "Objectif", "Résultat", "Comparaison", "Étapes", "Problème", "Lacune", "Contribution", "Expériences", "Limites", "À retenir", "Annexe", "Idée centrale"],
+  es: ["Punto clave", "Método", "Análisis", "Cualitativo", "Objetivo", "Resultado", "Comparación", "Proceso", "Problema", "Vacío", "Contribución", "Experimentos", "Limitaciones", "Conclusión", "Apéndice", "Idea central"],
+  pt: ["Ponto-chave", "Método", "Análise", "Qualitativo", "Objetivo", "Resultado", "Comparação", "Processo", "Problema", "Lacuna", "Contribuição", "Experimentos", "Limitações", "Conclusão", "Apêndice", "Ideia central"],
+  it: ["Punto chiave", "Metodo", "Analisi", "Qualitativo", "Obiettivo", "Risultato", "Confronto", "Processo", "Problema", "Lacuna", "Contributo", "Esperimenti", "Limiti", "Conclusione", "Appendice", "Idea centrale"],
+};
+const VENUE_NAMES: Record<string, string> = { neurips: "NeurIPS", iclr: "ICLR", acl: "ACL", cvpr: "CVPR" };
+
+export function slideLabel(slide: Slide): string {
+  if (slide.label) return slide.label;
+  if (slide.layout === "cover") return VENUE_NAMES[venuePreset] ?? venuePreset;
+  const english = LAYOUT_LABELS[slide.layout] ?? (slide.appendix ? "Appendix" : "Core idea");
+  const words = LABEL_WORDS[deckLanguage] ?? LABEL_WORDS[deckLanguage.split("-")[0]] ?? LABEL_WORDS.en;
+  return words[LABEL_WORDS.en.indexOf(english)] ?? english;
+}
+/* ── slide labels: end ── */
+
+/* Layouts that need the full width, so a figure goes below. */
+const stackedLayouts = ["comparison", "timeline"];
 
 /* A slide with scene or chart blocks: they take the figure slot, and the full width when nothing stands beside them. */
 function SceneSlide({ slide, mood, revealed }: { slide: Slide; mood: MoodStyle; revealed?: number }) {
@@ -3881,9 +5096,9 @@ function SceneSlide({ slide, mood, revealed }: { slide: Slide; mood: MoodStyle; 
   const beside = besideScene(slide);
   const head = (
     <>
-      <p className="stagger-1 fs-label slide-label">{own("label") ?? sceneEyebrows[slide.layout] ?? (slide.appendix ? "Appendix" : "Core idea")}</p>
-      <h2 className="stagger-2 fs-title slide-title">{own("heading") ?? slide.title}</h2>
-      {slide.keyMessage ? <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-3 fs-body slide-body">{slide.keyMessage}</p> : null}
+      <p className="stagger-1 fs-label slide-label">{own("label") ?? slideLabel(slide)}</p>
+      <h2 className="stagger-2 fs-title slide-title" data-bind="title">{rich(own("heading") ?? slide.title)}</h2>
+      {slide.keyMessage ? <p {...buildProps(slide, "keyMessage", revealed)} data-bind="keyMessage" className="stagger-3 fs-body slide-body">{rich(slide.keyMessage)}</p> : null}
     </>
   );
   const scenes = <div className="scene-slot">{sceneIndexes(slide).map((index) => <SceneFrame key={index} slide={slide} index={index} revealed={revealed} />)}</div>;
@@ -3893,7 +5108,6 @@ function SceneSlide({ slide, mood, revealed }: { slide: Slide; mood: MoodStyle; 
         <div className="slide-split-copy">
           {head}
           <BulletList slide={slide} bullets={slide.bullets} mood={mood} revealed={revealed} />
-          {slide.callout && <CalloutBox text={slide.callout} style={slide.calloutStyle} mood={mood} />}
         </div>
         {scenes}
       </div>
@@ -3904,7 +5118,7 @@ function SceneSlide({ slide, mood, revealed }: { slide: Slide; mood: MoodStyle; 
       {head}
       {beside ? (
         <div className="scene-row">
-          {beside === "metrics" ? <MetricGrid slide={slide} metrics={slide.metrics ?? []} mood={mood} revealed={revealed} /> : <ResultTable slide={slide} headers={slide.tableHeaders ?? []} rows={slide.tableRows ?? []} mood={mood} revealed={revealed} />}
+          {beside === "metrics" ? <MetricGrid slide={slide} mood={mood} revealed={revealed} /> : <ResultTable slide={slide} mood={mood} revealed={revealed} />}
           {scenes}
         </div>
       ) : scenes}
@@ -3914,178 +5128,148 @@ function SceneSlide({ slide, mood, revealed }: { slide: Slide; mood: MoodStyle; 
 
 /* ────────────────────────── Slide Renderer ────────────────────────── */
 
+const blockClasses: BlockHost["classes"] = { root: "", label: "slide-label fs-label", text: "slide-body fs-body", bullet: "bullet-item fs-bullet", card: "metric-card-anim", table: "fs-table result-table-base", caption: "figure-caption fs-caption" };
+
 function SlideRenderer({ slide, revealed }: { slide: Slide; revealed?: number }) {
   const m = getMood(slide);
+  const host: BlockHost = {
+    classes: blockClasses,
+    build: (target) => buildProps(slide, target, revealed),
+    bind: (path) => ({ "data-bind": path }),
+    scene: (index) => <SceneFrame slide={slide} index={index} revealed={revealed} />,
+  };
+  if (drawsBlocks(slide)) return <ContentBlocks slide={slide} host={host} />;
   if (sceneIndexes(slide).length) return <SceneSlide slide={slide} mood={m} revealed={revealed} />;
+
+  const eyebrow = slideLabel(slide);
+  const head = (
+    <>
+      <p className={`stagger-1 fs-label slide-label${slide.layout === "limitations" ? " slide-label-negative" : ""}`}>{eyebrow}</p>
+      <h2 className="stagger-2 fs-title slide-title" data-bind="title">{rich(slide.title)}</h2>
+    </>
+  );
+  const keyMessage = (extra = "", style?: CSSProperties) =>
+    slide.keyMessage ? <p {...buildProps(slide, "keyMessage", revealed)} data-bind="keyMessage" className={`fs-body slide-body${extra}`} style={style}>{rich(slide.keyMessage)}</p> : null;
+  const bullets = <BulletList slide={slide} bullets={slide.bullets} mood={m} revealed={revealed} />;
+  const figure = <FigureFrame slide={slide} label={slide.figureLabel} visual={slide.visual} mood={m} revealed={revealed} />;
+  const extras = (...drawn: string[]) => <ExtraBlocks slide={slide} host={host} drawn={drawn} />;
 
   switch (slide.layout) {
     case "cover":
+    case "takeaway":
+    case "experiment-headline":
       return (
         <div className="slide-stack slide-stack-center">
-          <p className="stagger-1 fs-label slide-label">{venueLabels[venuePreset]}</p>
-          <h1 className="stagger-2 fs-hero slide-title slide-title-hero">{slide.title}</h1>
-          {slide.subtitle && <p className="stagger-3 fs-body slide-body slide-body-wide slide-body-center" style={{ marginTop: 16 }}>{slide.subtitle}</p>}
-          <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-4 fs-body slide-body slide-body-wide slide-body-center" style={{ marginTop: 20 }}>{slide.keyMessage}</p>
+          <p className="stagger-1 fs-label slide-label">{eyebrow}</p>
+          <h1 className="stagger-2 fs-hero slide-title slide-title-hero" data-bind="title">{rich(slide.title)}</h1>
+          {slide.subtitle && <p className="stagger-3 fs-body slide-body slide-body-wide slide-body-center" style={{ marginTop: 16 }}>{rich(slide.subtitle)}</p>}
+          {keyMessage(" stagger-4 slide-body-wide slide-body-center", { marginTop: 20 })}
+          {bullets}
+          {extras("bullets")}
         </div>
       );
 
-    case "hero-stat":
+    case "hero-stat": {
+      const [stat, ...rest] = slide.metrics ?? [];
       return (
         <div className="slide-stack slide-stack-center">
-          <p className="stagger-1 fs-label slide-label">Result</p>
-          <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
-          {slide.metrics?.length && (
-            <p {...buildProps(slide, "metrics.0", revealed)} className="stagger-3 fs-hero-number slide-hero-number">
-              {slide.metrics[0].value}
-            </p>
-          )}
-          {slide.metrics?.length && <p className="stagger-4 fs-body slide-body slide-body-wide slide-body-center slide-body-tight">{slide.metrics[0].detail}</p>}
-          {slide.callout && <CalloutBox text={slide.callout} style={slide.calloutStyle} mood={m} />}
+          {head}
+          {stat ? <p {...buildProps(slide, "metrics.0", revealed)} data-bind="metrics.0.value" className="stagger-3 fs-hero-number slide-hero-number">{rich(stat.value)}</p> : null}
+          {stat ? <p className="stagger-4 fs-body slide-body slide-body-wide slide-body-center slide-body-tight">{rich(stat.label)}{stat.detail ? <> · {rich(stat.detail)}</> : null}</p> : null}
+          {keyMessage(" stagger-4 slide-body-wide slide-body-center")}
+          {rest.length ? <MetricGrid slide={slide} mood={m} from={1} revealed={revealed} /> : null}
+          {bullets}
+          {extras("metrics", "bullets")}
         </div>
       );
-
-    case "split":
-    case "diagram":
-    case "method-overview":
-      return (
-        <div className="slide-split">
-          <div className="slide-split-copy">
-            <p className="stagger-1 fs-label slide-label">Key point</p>
-            <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
-            <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-3 fs-body slide-body">{slide.keyMessage}</p>
-            <BulletList slide={slide} bullets={slide.bullets} mood={m} revealed={revealed} />
-            {slide.callout && <CalloutBox text={slide.callout} style={slide.calloutStyle} mood={m} />}
-          </div>
-          <div className="slide-split-visual">
-            <FigureFrame slide={slide} label={slide.figureLabel} visual={slide.visual} mood={m} revealed={revealed} />
-          </div>
-        </div>
-      );
+    }
 
     case "metrics":
+    case "result-table":
+    case "result-table-focus": {
+      const metrics = <MetricGrid slide={slide} mood={m} revealed={revealed} />;
+      const shown = Boolean(slide.visual?.src || (slide.layout !== "metrics" && slide.figureLabel));
       return (
         <div className="slide-stack">
-          <p className="stagger-1 fs-label slide-label">Main result</p>
-          <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
-          <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-3 fs-body slide-body">{slide.keyMessage}</p>
-          {slide.metrics && <MetricGrid slide={slide} metrics={slide.metrics} mood={m} revealed={revealed} />}
+          {head}
+          {keyMessage(" stagger-3")}
+          {!shown ? metrics : slide.metrics?.length ? <div className="metrics-with-visual">{metrics}{figure}</div> : figure}
+          {bullets}
+          {extras("metrics", "bullets", shown || slide.layout === "metrics" ? "visual" : "")}
         </div>
       );
+    }
 
     case "table-focus":
       return (
         <div className="slide-stack">
-          <p className="stagger-1 fs-label slide-label">Data</p>
-          <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
-          <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-3 fs-body slide-body">{slide.keyMessage}</p>
-          {slide.tableHeaders && slide.tableRows && <div className="stagger-4"><ResultTable slide={slide} headers={slide.tableHeaders} rows={slide.tableRows} mood={m} revealed={revealed} /></div>}
-        </div>
-      );
-
-    case "comparison":
-      return (
-        <div className="slide-stack">
-          <p className="stagger-1 fs-label slide-label">Comparison</p>
-          <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
-          <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-3 fs-body slide-body">{slide.keyMessage}</p>
-          {slide.comparisonLeft && slide.comparisonRight && <ComparisonPanel left={slide.comparisonLeft} right={slide.comparisonRight} mood={m} />}
-        </div>
-      );
-
-    case "timeline":
-      return (
-        <div className="slide-stack">
-          <p className="stagger-1 fs-label slide-label">Pipeline</p>
-          <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
-          <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-3 fs-body slide-body">{slide.keyMessage}</p>
-          {slide.timelineSteps && <div className="stagger-4"><TimelineFlow steps={slide.timelineSteps} mood={m} /></div>}
-          {slide.callout && <CalloutBox text={slide.callout} style={slide.calloutStyle} mood={m} />}
+          {head}
+          {keyMessage(" stagger-3")}
+          <div className="stagger-4"><ResultTable slide={slide} mood={m} revealed={revealed} /></div>
+          {bullets}
+          {extras("table", "bullets", tableOf(slide) ? "" : "metrics")}
         </div>
       );
 
     case "limitations":
       return (
         <div className="slide-stack">
-          <p className="stagger-1 fs-label slide-label slide-label-negative">Limitations</p>
-          <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
+          {head}
           <div className="stagger-3 limitation-panel" style={{ marginTop: 14, borderLeft: `4px solid ${m.limitationBorder}`, background: m.limitationBg, backdropFilter: "blur(12px)", borderRadius: "0 12px 12px 0", padding: "20px 24px" }}>
-            <p {...buildProps(slide, "keyMessage", revealed)} className="fs-body slide-body">{slide.keyMessage}</p>
+            {keyMessage()}
             <BulletList slide={slide} bullets={slide.bullets} mood={{ ...m, bulletDotColor: m.limitationBorder }} staggerBase={3} revealed={revealed} />
           </div>
+          {extras("bullets")}
         </div>
       );
 
-    case "bullets":
     default:
-      return (
+      /* Every other layout stacks its text, or sets it beside its figure. */
+      return isSplitLayout(slide.layout) || (slide.visual?.src && !stackedLayouts.includes(slide.layout)) ? (
+        <div className="slide-split">
+          <div className="slide-split-copy">
+            {head}
+            {keyMessage(" stagger-3")}
+            {slide.layout === "objective" ? extras("bullets", "visual") : null}
+            {bullets}
+            {slide.layout === "objective" ? null : extras("bullets", "visual")}
+          </div>
+          <div className="slide-split-visual">{figure}</div>
+        </div>
+      ) : (
         <div className="slide-stack">
-          <p className="stagger-1 fs-label slide-label">{slide.appendix ? "Appendix" : "Core idea"}</p>
-          <h2 className="stagger-2 fs-title slide-title">{slide.title}</h2>
-          <p {...buildProps(slide, "keyMessage", revealed)} className="stagger-3 fs-body slide-body">{slide.keyMessage}</p>
-          <BulletList slide={slide} bullets={slide.bullets} mood={m} revealed={revealed} />
-          {slide.equation && (
-            <div className="stagger-4 fs-equation equation-block" style={{ background: m.calloutBg, borderRadius: 12, backdropFilter: "blur(12px)" }}>
-              {slide.equation}
-              {slide.equationExplain && <p className="fs-equation-explain equation-explain">{slide.equationExplain}</p>}
-            </div>
-          )}
-          {slide.callout && <CalloutBox text={slide.callout} style={slide.calloutStyle} mood={m} />}
+          {head}
+          {keyMessage(" stagger-3")}
+          {slide.layout === "objective" ? extras("bullets") : null}
+          {bullets}
+          {slide.layout === "objective" ? null : extras("bullets")}
         </div>
       );
   }
 }
 
-/* ────────────────────────── Main Shell ────────────────────────── */
+/* ────────────────────────── Notes, print, and input ────────────────────────── */
 
-export default function PaperSlideshowProMax() {
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [revealed, setRevealed] = useState(0);
-  const [showHelp, setShowHelp] = useState(false);
-  const [showMotion, setShowMotion] = useState(false);
-  const [motion, setMotion] = useState<DeckMotion>(() => Motion.normalize(deckMotion));
-  const [replayToken, setReplayToken] = useState(0);
-  const navKind = useRef<NavKind>("goto");
-  const deckRef = useRef<HTMLDivElement>(null);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-
-  const progress = useMemo(() => ((currentSlide + 1) / slideData.length) * 100, [currentSlide]);
-  const slide = slideData[currentSlide];
-  const buildCount = getSteps(slide).length;
-  const mood = getMood(slide);
+/* The CSS variables of a slide's mood, on the deck and on every printed page. */
+function deckThemeVars(mood: MoodStyle): CSSProperties {
   const toolbar = toolbarPalettes[mood.toolbarTone];
-  const goTo = (index: number) => {
-    navKind.current = "goto";
-    const clamped = Math.max(0, Math.min(index, slideData.length - 1));
-    setCurrentSlide(clamped);
-    setRevealed(getSteps(slideData[clamped]).length);
-  };
-  const advance = () => {
-    if (revealed < buildCount) { setRevealed(revealed + 1); return; }
-    if (currentSlide < slideData.length - 1) { navKind.current = "next"; setCurrentSlide(currentSlide + 1); setRevealed(0); }
-  };
-  const retreat = () => {
-    if (revealed > 0) { setRevealed(revealed - 1); return; }
-    if (currentSlide > 0) {
-      navKind.current = "prev";
-      const previous = currentSlide - 1;
-      setCurrentSlide(previous);
-      setRevealed(getSteps(slideData[previous]).length);
-    }
-  };
-  const deckThemeVars: CSSProperties = {
+  return {
     ["--accent" as any]: mood.accent,
     ["--deck-accent" as any]: mood.accent,
     /* The color names scenes and charts use, the same as in the other two targets. */
     ["--frame" as any]: mood.frame,
     ["--text" as any]: mood.color,
     ["--muted" as any]: mood.muted,
+    ["--card" as any]: mood.cardBg,
+    ["--positive" as any]: mood.toolbarTone === "dark" ? "#dcfce7" : "#065f46",
+    ["--negative" as any]: mood.toolbarTone === "dark" ? "#fecaca" : "#b91c1c",
     ["--panel" as any]: `color-mix(in srgb, ${mood.color} 6%, ${mood.frame})`,
     ["--border" as any]: `color-mix(in srgb, ${mood.color} 20%, ${mood.frame})`,
     ["--deck-text" as any]: mood.color,
     ["--deck-muted" as any]: mood.muted,
     ["--deck-label" as any]: mood.labelColor,
     ["--deck-title" as any]: mood.titleColor,
-    ["--deck-negative" as any]: mood.limitationBorder || "#dc2626",
+    ["--deck-negative" as any]: mood.toolbarTone === "dark" ? "#fecaca" : "#b91c1c",
     ["--deck-card-border" as any]: mood.cardBorder,
     ["--deck-callout-color" as any]: mood.calloutColor,
     ["--deck-metric-value" as any]: mood.metricValueColor,
@@ -4104,6 +5288,188 @@ export default function PaperSlideshowProMax() {
     ["--toolbar-hover" as any]: toolbar.hover,
     ["--toolbar-shadow" as any]: toolbar.shadow,
   };
+}
+
+const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+type NotesProps = { index: number; revealed: number; seconds: number };
+
+/* What the speaker needs now: the note of this press, the slide's note, and what the next press brings. */
+function notesFor(index: number, revealed: number) {
+  const slide = slideData[index], steps = getSteps(slide), next = steps[revealed];
+  const upcoming = next ? next.note || { reveal: "Reveals the next part", beat: "Plays the next beat", focus: "Zooms in on one part", clear: "Shows the whole slide" }[next.kind] : slideData[index + 1] ? `Slide ${index + 2}: ${slideData[index + 1].title}` : "End of the talk";
+  return { place: `${index + 1} / ${slideData.length}${steps.length ? ` · step ${revealed}/${steps.length}` : ""}`, title: slide.title, now: currentNote(slide, revealed), note: slide.speakerNote || "No speaker note on this slide.", upcoming };
+}
+
+function NotesPanel({ index, revealed, seconds, onPopOut, onResetClock, onClose }: NotesProps & { onPopOut: () => void; onResetClock: () => void; onClose: () => void }) {
+  const notes = notesFor(index, revealed);
+  return (
+    <aside className="notes-panel" aria-label="Speaker notes">
+      <div className="notes-head">
+        <button type="button" className="notes-clock" onClick={onResetClock} title="Restart the clock">{clock(seconds)}</button>
+        <span>{notes.place}</span>
+        <button type="button" className="notes-button" onClick={onPopOut}>Open in a window</button>
+        <button type="button" className="notes-button" onClick={onClose} aria-label="Close notes"><X style={{ width: 16, height: 16 }} /></button>
+      </div>
+      <div className="notes-body" aria-live="polite">
+        {notes.now ? <p className="notes-now">{rich(notes.now)}</p> : null}
+        <p className="notes-text">{rich(notes.note)}</p>
+      </div>
+      <p className="notes-next"><strong>Next</strong> {rich(notes.upcoming)}</p>
+    </aside>
+  );
+}
+
+/* The same notes in a window of their own, for the laptop while the projector shows the slides. */
+/* Once the talk starts, the toolbar and the pointer hide 2.6 s after the last move; moving or Tab brings them back (`data-pointer` in the CSS). */
+function usePointerRest() {
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer = 0;
+    const settle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { root.dataset.pointer = "rest"; }, 2600);
+    };
+    const wake = () => {
+      delete root.dataset.pointer;
+      settle();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") wake();
+      else if (!root.dataset.pointer) settle();
+    };
+    window.addEventListener("pointermove", wake, { passive: true });
+    window.addEventListener("pointerdown", wake, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(timer);
+      delete root.dataset.pointer;
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+}
+
+/* ── deck location: start ── */
+/* The address keeps the place, as in the HTML deck: #/N is slide N with every step shown, #/N/B is step B. A reload returns to it,
+   and a link opens there. An address whose hash belongs to something else, such as a router, is left alone. */
+type DeckPlace = { index: number; revealed: number };
+
+function readDeckLocation(count: number, stepsOf: (index: number) => number): DeckPlace | null {
+  const found = /^#\/?(\d+)(?:\/(\d+))?$/.exec(typeof window === "undefined" ? "" : window.location.hash);
+  if (!found || !count) return null;
+  const index = Math.max(0, Math.min(Number(found[1]) - 1, count - 1));
+  return { index, revealed: Math.min(Number(found[2] ?? Infinity), stepsOf(index)) };
+}
+
+function useDeckLocation({ index, revealed, count, stepsOf, onMove, enabled = true }: DeckPlace & { count: number; stepsOf: (index: number) => number; onMove: (place: DeckPlace) => void; enabled?: boolean }) {
+  const hash = `#/${index + 1}${revealed < stepsOf(index) ? `/${revealed}` : ""}`;
+  useEffect(() => {
+    const own = window.location.hash;
+    if (!enabled || own === hash || (own && !/^#\/?\d+(?:\/\d+)?$/.test(own)) || (!own && index === 0 && revealed === 0)) return;
+    try {
+      window.history.replaceState(window.history.state, "", hash);
+    } catch {
+      // A sandboxed preview can refuse; the deck works without it.
+    }
+  }, [enabled, hash]);
+  useEffect(() => {
+    if (!enabled) return;
+    const onHash = () => {
+      const place = readDeckLocation(count, stepsOf);
+      if (place && window.location.hash !== hash) onMove(place);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [enabled, hash]);
+}
+/* ── deck location: end ── */
+
+const stepsOf = (index: number) => getSteps(slideData[index]).length;
+
+const notesWindowHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Speaker notes</title><style>
+body{margin:0;padding:28px 32px;background:#111318;color:#f4f4f5;font:22px/1.5 system-ui,sans-serif}
+header{display:flex;gap:22px;align-items:baseline;color:#a1a1aa;font-size:18px;font-variant-numeric:tabular-nums}#clock{color:#fff;font-size:34px;font-weight:700}
+h1{margin:18px 0 6px;font-size:24px}#now{margin:14px 0;color:#fde68a;font-size:30px;line-height:1.35}#now:empty{display:none}#note{white-space:pre-wrap}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid #3f3f46;color:#a1a1aa;font-size:18px}nav{margin-top:20px}
+button{margin-right:10px;padding:10px 20px;border:1px solid #52525b;border-radius:8px;background:#27272a;color:#fff;font:600 17px system-ui;cursor:pointer}</style></head>
+<body><header><span id="clock"></span><span id="place"></span></header><h1 id="title"></h1><p id="now"></p><p id="note"></p><footer id="next"></footer><nav><button id="back">Back</button><button id="forward">Next</button></nav></body></html>`;
+
+/* Every slide complete, one per page. It exists only while the browser prints. */
+function PrintDeck() {
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    root.current?.querySelectorAll<HTMLElement>(".print-stage").forEach((stage) => fitStage(stage));
+  }, []);
+  return (
+    <div ref={root} className="print-deck" lang={deckLanguage} aria-hidden="true">
+      <style>{"@page { size: 1200px 675px; margin: 0; }"}</style>
+      {slideData.map((slide, index) => {
+        const mood = getMood(slide);
+        return (
+          <div key={index} className="deck-container print-page" style={{ ...deckThemeVars(mood), background: mood.background }}>
+            <div className="print-stage motion-managed fs-slide-padding" style={{ width: "100%", height: "100%", padding: "52px 56px 64px", overflow: "hidden", position: "relative", background: mood.background }}>
+              <SlideRenderer slide={slide} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ────────────────────────── Main Shell ────────────────────────── */
+
+export default function PaperSlideshowProMax() {
+  const [linked] = useState(() => readDeckLocation(slideData.length, stepsOf));
+  const [currentSlide, setCurrentSlide] = useState(linked?.index ?? 0);
+  const [revealed, setRevealed] = useState(linked?.revealed ?? 0);
+  const [showHelp, setShowHelp] = useState(false);
+  const [showMotion, setShowMotion] = useState(false);
+  const [motion, setMotion] = useState<DeckMotion>(() => Motion.normalize(deckMotion));
+  const [replayToken, setReplayToken] = useState(0);
+  const [showNotes, setShowNotes] = useState(false);
+  const [notesWindow, setNotesWindow] = useState<Window | null>(null);
+  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [blank, setBlank] = useState<"" | "black" | "white">("");
+  const [printing, setPrinting] = useState(false);
+  const [math, setMath] = useState<"loading" | "late" | "ready">(() => (hasMath(slideData) && !typesetter() ? "loading" : "ready"));
+  const navKind = useRef<NavKind>("goto");
+  const digits = useRef({ text: "", at: 0 });
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const printButton = useRef<HTMLButtonElement>(null);
+  const deckRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  const progress = useMemo(() => ((currentSlide + 1) / slideData.length) * 100, [currentSlide]);
+  const slide = slideData[currentSlide];
+  const buildCount = getSteps(slide).length;
+  const mood = getMood(slide);
+  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+  const goTo = (index: number) => {
+    navKind.current = "goto";
+    setBlank("");
+    const clamped = Math.max(0, Math.min(index, slideData.length - 1));
+    setCurrentSlide(clamped);
+    setRevealed(getSteps(slideData[clamped]).length);
+  };
+  const advance = () => {
+    setBlank("");
+    if (revealed < buildCount) { setRevealed(revealed + 1); return; }
+    if (currentSlide < slideData.length - 1) { navKind.current = "next"; setCurrentSlide(currentSlide + 1); setRevealed(0); }
+  };
+  const retreat = () => {
+    setBlank("");
+    if (revealed > 0) { setRevealed(revealed - 1); return; }
+    if (currentSlide > 0) {
+      navKind.current = "prev";
+      const previous = currentSlide - 1;
+      setCurrentSlide(previous);
+      setRevealed(getSteps(slideData[previous]).length);
+    }
+  };
 
   const toggleFullscreen = () => {
     if (!wrapperRef.current) return;
@@ -4114,70 +5480,171 @@ export default function PaperSlideshowProMax() {
     }
   };
 
+  usePointerRest();
+  useDeckLocation({ index: currentSlide, revealed, count: slideData.length, stepsOf, onMove: (place) => { navKind.current = "goto"; setCurrentSlide(place.index); setRevealed(place.revealed); } });
+
   /* Scale deck to fit viewport */
   useEffect(() => {
+    const shell = deckRef.current?.closest<HTMLElement>(".app-shell");
+    const notes = shell?.querySelector<HTMLElement>(".notes-panel");
     const scaleDeck = () => {
-      if (!deckRef.current) return;
+      if (!deckRef.current || !shell) return;
       const isFS = !!document.fullscreenElement;
-      const viewW = isFS ? window.innerWidth : window.innerWidth - 48;
-      const viewH = isFS ? window.innerHeight : window.innerHeight - 48;
-      const s = Math.min(viewW / 1200, viewH / 675);
-      deckRef.current.style.width = '1200px';
-      deckRef.current.style.height = '675px';
+      const { clientWidth, clientHeight } = document.documentElement; // on a phone, innerWidth grows with whatever sticks out of the page
+      const gutter = isFS || Math.min(clientWidth, clientHeight) < 600 ? 0 : 24; // a phone has no room to spare
+      const below = isFS ? 0 : notes?.offsetHeight ?? 0;
+      const s = Math.min((shell.clientWidth - 2 * gutter) / 1200, (clientHeight - 2 * gutter - below) / 675);
+      shell.style.padding = `${gutter}px ${gutter}px ${gutter + below}px`;
       deckRef.current.style.transform = `scale(${s})`;
-      deckRef.current.style.transformOrigin = 'center center';
+      // The margins shrink the layout box to the scaled slide, so a narrow window centers it.
+      deckRef.current.style.margin = isFS ? "" : `${(675 * s - 675) / 2}px ${(1200 * s - 1200) / 2}px`;
     };
     scaleDeck();
+    const watch = notes ? new ResizeObserver(scaleDeck) : null; // the notes grow and shrink with their text
+    if (notes) watch?.observe(notes);
     window.addEventListener('resize', scaleDeck);
     document.addEventListener('fullscreenchange', scaleDeck);
     document.addEventListener('webkitfullscreenchange', scaleDeck);
     return () => {
+      watch?.disconnect();
       window.removeEventListener('resize', scaleDeck);
       document.removeEventListener('fullscreenchange', scaleDeck);
       document.removeEventListener('webkitfullscreenchange', scaleDeck);
     };
+  }, [showNotes]);
+
+  /* Math is typeset before the first slide enters; a slow or blocked CDN holds the deck for two seconds at most. */
+  useEffect(() => {
+    if (math !== "loading") { if (hasMath(slideData)) void loadMathFonts(); return; }
+    const late = window.setTimeout(() => setMath((state) => (state === "loading" ? "late" : state)), 2000);
+    loadMath().then(loadMathFonts).then(() => setMath("ready"));
+    return () => window.clearTimeout(late);
+  }, []);
+
+  /* Loaded ahead, a figure is there when its slide enters and when the deck is printed. */
+  useEffect(() => {
+    const images: HTMLImageElement[] = [];
+    const collect = (value: unknown) => {
+      if (!value || typeof value !== "object") return;
+      const { src } = value as { src?: unknown };
+      if (typeof src === "string") images.push(Object.assign(new Image(), { src }));
+      Object.values(value).forEach(collect);
+    };
+    collect(slideData);
+    return () => { images.length = 0; };
+  }, []);
+
+  useEffect(() => {
+    if (!showNotes && !notesWindow) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [showNotes, notesWindow]);
+
+  const popOutNotes = () => {
+    const popup = window.open("", "slider-notes", "width=760,height=620");
+    if (!popup) return; // popups are blocked here: the panel stays
+    popup.document.open();
+    popup.document.write(notesWindowHtml);
+    popup.document.close();
+    setNotesWindow(popup);
+    setShowNotes(false);
+  };
+  useEffect(() => {
+    if (!notesWindow) return;
+    if (notesWindow.closed) { setNotesWindow(null); return; }
+    const notes = notesFor(currentSlide, revealed);
+    const put = (id: string, text: string) => { const el = notesWindow.document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
+    put("clock", clock(seconds)); put("place", notes.place); put("title", notes.title); put("now", notes.now); put("note", notes.note); put("next", `Next: ${notes.upcoming}`);
+  });
+  useEffect(() => () => notesWindow?.close(), [notesWindow]);
+
+  /* The printed pages must exist when beforeprint returns. A click is the event React commits that fast. */
+  useEffect(() => {
+    const before = () => printButton.current?.click();
+    const after = () => setPrinting(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => { window.removeEventListener("beforeprint", before); window.removeEventListener("afterprint", after); };
   }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement | null)?.closest?.("input, select, textarea, [contenteditable]")) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.("input, select, textarea, [contenteditable]") || event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === "arrowright" || key === " ") { event.preventDefault(); advance(); }
-      if (key === "arrowleft") retreat();
+      if ((key === " " || key === "enter") && target?.closest?.("button, a[href]")?.matches(":focus-visible")) return; // a control reached with Tab answers itself
+      if (/^[0-9]$/.test(key)) {
+        // Digits typed within a second form one slide number, so 1 then 2 reaches slide 12.
+        const text = event.timeStamp - digits.current.at < 900 ? digits.current.text + key : key;
+        const wanted = Number(text) <= slideData.length ? Number(text) : Number(key);
+        digits.current = { text: String(wanted), at: event.timeStamp };
+        if (wanted >= 1 && wanted <= slideData.length) goTo(wanted - 1);
+        return;
+      }
+      // Presentation clickers send PageDown, PageUp, and often B or a period.
+      if (["arrowright", "arrowdown", "pagedown", "enter"].includes(key) || (key === " " && !event.shiftKey)) { event.preventDefault(); advance(); }
+      if (["arrowleft", "arrowup", "pageup", "backspace"].includes(key) || (key === " " && event.shiftKey)) { event.preventDefault(); retreat(); }
       if (key === "home") goTo(0);
       if (key === "end") goTo(slideData.length - 1);
+      if (key === "b" || key === ".") setBlank((v) => (v ? "" : "black"));
+      if (key === "w") setBlank((v) => (v ? "" : "white"));
       if (key === "f") toggleFullscreen();
-      if (key === "escape") { setShowHelp(false); setShowMotion(false); }
-      if (key === "m" && !event.metaKey && !event.ctrlKey && !event.altKey) setShowMotion((v) => !v);
-      if (/^[1-9]$/.test(key)) { const n = Number(key) - 1; if (n < slideData.length) goTo(n); }
+      if (key === "escape") { setShowHelp(false); setShowMotion(false); setBlank(""); }
+      if (key === "m") setShowMotion((v) => !v);
+      if (key === "n") { if (notesWindow && !notesWindow.closed) notesWindow.close(); else setShowNotes((v) => !v); }
       if (key === "?") setShowHelp((v) => !v);
     };
+    const onNotesClick = (event: MouseEvent) => {
+      const id = (event.target as HTMLElement | null)?.id;
+      if (id === "forward") advance();
+      if (id === "back") retreat();
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [currentSlide, revealed]);
+    const popup = notesWindow && !notesWindow.closed ? notesWindow : null;
+    popup?.addEventListener("keydown", onKeyDown);
+    popup?.addEventListener("click", onNotesClick);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      popup?.removeEventListener("keydown", onKeyDown);
+      popup?.removeEventListener("click", onNotesClick);
+    };
+  }, [currentSlide, revealed, blank, notesWindow]);
 
   return (
     <>
       <style>{animationCSS}</style>
-      <div className="app-shell">
-        <div ref={wrapperRef} className="deck-wrapper">
-        <div ref={deckRef} className={`deck-container${mood.noiseOverlay ? ' noise-overlay' : ''}`} style={{ ...deckThemeVars, background: mood.background, border: `1px solid rgba(226,232,240,0.4)`, position: "relative", transition: "background 500ms ease, color 300ms ease" }}>
+      <div className="app-shell" lang={deckLanguage}>
+        <div
+          ref={wrapperRef}
+          className="deck-wrapper"
+          onTouchStart={(event) => { const t = event.touches[0]; touch.current = event.touches.length === 1 && !(event.target as HTMLElement).closest("button, input, select, .motion-panel, .help-overlay") ? { x: t.clientX, y: t.clientY } : null; }}
+          onTouchEnd={(event) => {
+            const from = touch.current, t = event.changedTouches[0];
+            touch.current = null;
+            if (!from || !t || Math.abs(t.clientX - from.x) < 50 || Math.abs(t.clientX - from.x) < Math.abs(t.clientY - from.y)) return;
+            if (t.clientX < from.x) advance(); else retreat();
+          }}
+        >
+        <div ref={deckRef} className={`deck-container${mood.noiseOverlay ? ' noise-overlay' : ''}`} style={{ ...deckThemeVars(mood), background: mood.background, border: `1px solid rgba(226,232,240,0.4)`, position: "relative", transition: "background 500ms ease, color 300ms ease" }}>
           {/* Progress bar */}
           <div className="progress-shimmer" style={{ position: "absolute", top: 0, left: 0, height: 4, width: `${progress}%`, transition: "width 320ms ease", zIndex: 5, borderRadius: "0 2px 2px 0" }} />
 
           {/* Slide content */}
-          <MotionStage
+          {math === "loading" ? null : <MotionStage
             slides={slideData}
             index={currentSlide}
             revealed={revealed}
             motion={motion}
             navKind={navKind.current}
             replayToken={replayToken}
+            layoutToken={math}
             className="motion-managed fs-slide-padding"
             style={{ width: "100%", height: "100%", padding: "52px 56px 64px", overflow: "hidden", position: "relative", zIndex: 1, background: mood.background }}
           >
             <SlideRenderer slide={slide} revealed={revealed} />
-          </MotionStage>
+          </MotionStage>}
+          <p className="deck-live" aria-live="polite">{`Slide ${currentSlide + 1} of ${slideData.length}: ${slide.title}${buildCount ? `, step ${revealed} of ${buildCount}` : ""}`}</p>
+          {blank ? <button type="button" className="deck-blank" style={{ background: blank }} onClick={() => setBlank("")} aria-label="Show the slide again" /> : null}
 
           {/* Help overlay */}
           {showHelp && (
@@ -4187,12 +5654,14 @@ export default function PaperSlideshowProMax() {
                 <button className="help-close" onClick={() => setShowHelp(false)}><X style={{ width: 16, height: 16 }} /></button>
               </div>
               <ul className="help-list">
-                <li>← / →: previous / next</li>
-                <li>Space: next slide</li>
-                <li>1-9: jump to slide</li>
+                <li>← / →, Space, PageUp / PageDown: back / next</li>
+                <li>Type a number: jump to that slide</li>
+                <li>Home / End: first or last slide</li>
+                <li>N: speaker notes</li>
+                <li>B / W: black or white screen</li>
                 <li>F: fullscreen</li>
                 <li>M: motion graphics</li>
-                <li>Home / End: first or last</li>
+                <li>Ctrl or ⌘ P: print or save as PDF</li>
                 <li>Esc: close overlays</li>
               </ul>
             </div>
@@ -4206,12 +5675,16 @@ export default function PaperSlideshowProMax() {
             <button className="control-button" onClick={advance} aria-label="Next presenter beat" disabled={currentSlide === slideData.length - 1 && revealed >= buildCount}><ChevronRight style={{ width: 16, height: 16 }} /></button>
             <span className="control-counter">{currentSlide + 1} / {slideData.length}{buildCount ? ` · ${revealed}/${buildCount}` : ""}</span>
             <button className="control-button" onClick={() => setShowMotion((v) => !v)} aria-label="Motion graphics" aria-pressed={showMotion}><Sparkles style={{ width: 16, height: 16 }} /></button>
+            <button className="control-button" onClick={() => { if (notesWindow && !notesWindow.closed) notesWindow.close(); else setShowNotes((v) => !v); }} aria-label="Speaker notes" aria-pressed={showNotes || Boolean(notesWindow)}><StickyNote style={{ width: 16, height: 16 }} /></button>
             <button className="control-button" onClick={toggleFullscreen} aria-label="Fullscreen"><Maximize style={{ width: 16, height: 16 }} /></button>
             <button className="control-button" onClick={() => setShowHelp(v => !v)} aria-label="Help"><HelpCircle style={{ width: 16, height: 16 }} /></button>
           </div>
         </div>
         </div>
+        {showNotes ? <NotesPanel index={currentSlide} revealed={revealed} seconds={seconds} onPopOut={popOutNotes} onResetClock={() => { setStartedAt(Date.now()); setNow(Date.now()); }} onClose={() => setShowNotes(false)} /> : null}
+        <button ref={printButton} type="button" hidden tabIndex={-1} onClick={() => setPrinting(true)} />
       </div>
+      {printing ? <PrintDeck /> : null}
     </>
   );
 }

@@ -89,7 +89,7 @@ export function TweaksPanel({
       <div className="tweak-section">
         <p className="tweak-section-title">Color</p>
         <ColorRow label="Accent" value={tweaks.accent} fallback="#1f1f1f" onChange={(v) => setTweak("accent", v)} onClear={() => setTweak("accent", "")} />
-        <ColorRow label="Positive" value={tweaks.positive} fallback="#059669" onChange={(v) => setTweak("positive", v)} onClear={() => setTweak("positive", "")} />
+        <ColorRow label="Positive" value={tweaks.positive} fallback="#047857" onChange={(v) => setTweak("positive", v)} onClear={() => setTweak("positive", "")} />
         <ColorRow label="Negative" value={tweaks.negative} fallback="#9d2c2c" onChange={(v) => setTweak("negative", v)} onClear={() => setTweak("negative", "")} />
       </div>
 

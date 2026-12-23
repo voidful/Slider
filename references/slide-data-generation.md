@@ -68,10 +68,10 @@ Each item in `contentBlocks[]`:
 | `text` | string | Body text paragraph |
 | `bullets` | string[] | Bullet list items |
 | `figure` | `{src, caption, alt, placeholder}` | Paper figure or placeholder |
-| `metric` | `{label, value, detail, delta}` | Single metric card |
+| `metric` | `{label, value, detail, delta}` | Single metric card. `delta` says whether the number is good news: `positive` is green, `negative` is red. A cost that falls by 40% is `positive` |
 | `metric-grid` | metric[] | Grid of metric cards |
 | `table` | `{headers, rows, caption}` | Data table (rows: `{cells[], highlight?, best?}`) |
-| `equation` | string | LaTeX or text equation |
+| `equation` | string | LaTeX, with or without `$$`, or a plain-text equation |
 | `callout` | string | Highlighted insight box |
 | `quote` | string | Pull quote |
 | `comparison` | `{leftLabel, left, rightLabel, right}` | Side-by-side comparison |
@@ -80,6 +80,16 @@ Each item in `contentBlocks[]`:
 | `chart` | `{kind, data or frames or series, source, …}` | A chart built from numbers: baselines first, then the highlighted result and its gap. Works in every render target. See [charts](scenes-and-charts.md#charts) |
 | `spacer` | — | Intentional whitespace |
 | `custom-html` | string | Raw HTML escape hatch (use sparingly) |
+
+### What a plan may look like
+
+`render_slideshow_artifact.py` reads the common spellings of a plan and shows the same thing in all three outputs (`scripts/check_plan.py`).
+
+- **Nothing you write is dropped.** A field the layout has no place for, such as `metrics` on a `bullets` slide, is set below the content. `evidenceNote` is the exception: it stays off the slide on purpose. An unknown layout, block type, or presenter step gets a warning that names the closest match.
+- **Shapes.** The plan may be an array, or an object with `slideData` or `slides`. Bullets may be strings or `{text}` objects. Table rows may be arrays or `{cells, highlight, best}`. A number keeps the decimals you wrote: `92.0` stays `92.0`.
+- **Math.** Text may hold LaTeX between `$…$`, `$$…$$`, `\(…\)`, or `\[…\]`, in titles, bullets, tables, and captions as well. An amount such as `$5M to $10M` stays text, and `\$` is always a plain dollar sign (in JSON, write each backslash twice). A short equation without delimiters, such as `E = mc^2`, is typeset when no whole word stands in it.
+- **Images.** A path next to the plan is embedded in the deck. A missing file gets a warning.
+- **Language.** The eyebrow labels follow the language of the slides (English, Chinese, Japanese, Korean, German, French, Spanish, Portuguese, or Italian). Set `meta.brief.language` to choose it, or `label` on a slide to write your own. Korean titles break between words and Japanese titles between phrases.
 
 ### Evidence fields
 | Field | Type | Description |

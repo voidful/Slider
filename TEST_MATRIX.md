@@ -39,6 +39,14 @@ The roundtrip uses synthetic paper text and images; it verifies integration, not
   - Every slide must pass the browser audit above. `--keep DIR` writes the deck for inspection.
 - After changing slide CSS or fitting, also look at the stress deck: `?motion=none&chrome=0#/N` opens slide N without chrome for screenshots.
 
+## Simulated Users
+
+- `python3 scripts/simulate_users.py` (about four minutes; `--sample 25` takes about one)
+  - Generates 200 people: 25 kinds, eight languages, three outputs, windows from a phone to a 4K wall, mouse, touch, clicker, or keyboard, and plans in many spellings. The same number is always the same person.
+  - Renders and builds every deck and uses it in Chromium. Each person's needs are checked: complete and legible slides (text missing, cut off, overlapping, too small, or low in contrast; broken words; raw LaTeX), navigation, notes, presenter window, print pages, editing, reduced motion, and more.
+  - `--only 57 --shots DIR` replays one person and keeps pictures. Look at some: people judge what no check covers.
+- A pass means that no known defect was found. It says nothing about taste, and it does not replace a real phone, projector, or audience.
+
 ## Slide Copy Rules
 
 - `python3 scripts/audit_slide_copy.py --slide-data slide-plan.json` lists wording findings with slide, field, rule, evidence, and move; `--format json` and `--fail-on major` support automation.
@@ -59,7 +67,7 @@ The roundtrip uses synthetic paper text and images; it verifies integration, not
 - Open several followers (21 were tested from one tab): each gets every slide change; the presenter's advance stays fast.
 - `?handout` at 320 px: one `h1`, no skipped heading levels, every image has alt text, math renders with MathML, no horizontal scrolling. `?handout=notes` adds one notes block per slide. Ctrl/⌘ K › Download audience copy produces a file without `speakerNote`, step notes, or comments.
 
-## Request Changes and Focus Steps (HTML deck)
+## Request Changes and Focus Steps
 
 - Press `E`, click a bullet, add a request; double-click the title, change a word, and press Enter. The panel lists both, the button tip shows the count, and **Copy prompt** gives one numbered prompt with slide, field, current text, and the on-screen change. Reload: both requests return and the fixed title stays fixed. **Download deck with my fixes** exports HTML without the open panel.
 - `python3 examples/build_showcase.py --output /tmp/showcase.html`, open slide 3, and press Right: each focus step zooms the figure into the next box and dims the rest, the phone and presenter view show the step's "Now" line, and the step after the last focus clears it. The text beside the figure keeps its size. `#/3` (a direct jump) and print show the slide undimmed.

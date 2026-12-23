@@ -8,12 +8,16 @@ paper -> evidence -> visuals -> slideData -> runnable slideshow artifact
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import shutil
 import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_plan import PlanError, bundle_images, deck_language, load_plan, normalize_plan, plan_warnings  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REACT_TEMPLATE = REPO_ROOT / "assets" / "react-slideshow-starter" / "App.tsx"
@@ -22,6 +26,8 @@ REACT_PROJECT_TEMPLATE = REPO_ROOT / "assets" / "react-project-starter"
 
 # Motion catalog shared with the HTML and React project engines (see references/motion-graphics.md).
 # check_skill_health.py verifies that these ids match both templates.
+THEMES = ("zinc-editorial", "deep-navy-academic", "monochrome-impeccable")
+VENUES = ("neurips", "iclr", "acl", "cvpr")
 MOTION_PRESETS = ("none", "subtle", "editorial", "kinetic", "cinematic", "digital")
 MOTION_TRANSITIONS = ("none", "fade", "flow", "rise", "push", "wipe", "swell", "curtain", "circle", "doors", "slices", "zoom", "depth", "glitch", "pixel", "morph")
 MOTION_TEXT_EFFECTS = ("none", "fade-up", "rise", "blur", "spread", "merge", "scramble", "typewriter", "lines", "soft")
@@ -143,16 +149,6 @@ def motion_warnings(slides: list[dict[str, Any]]) -> list[str]:
     return warnings
 
 
-def react_warnings(slides: list[dict[str, Any]]) -> list[str]:
-    """Name the blocks a React target leaves out: it draws scenes and charts, and the other blocks belong to the HTML deck."""
-    drawn = {"scene", "chart", "label", "heading"}
-    left_out = {idx: sorted({str(block.get("type")) for block in slide.get("contentBlocks") or [] if isinstance(block, dict)} - drawn) for idx, slide in enumerate(slides, 1) if isinstance(slide, dict)}
-    named = [f"s{idx:02d} ({', '.join(types)})" for idx, types in left_out.items() if types]
-    if not named:
-        return []
-    return [f"react: only scene and chart blocks (with their label and heading) are drawn from contentBlocks. Give these slides layout fields such as bullets, metrics, visual, or table: {'; '.join(named)}."]
-
-
 STRONG_TRANSITIONS = {"swell", "curtain", "circle", "doors", "slices", "zoom", "depth", "glitch", "pixel"}
 ACCENT_LAYOUTS = {"cover", "takeaway", "experiment-headline", "limitations"}
 ACCENT_ROLES = {"title", "main-result", "limitation", "takeaway"}
@@ -201,18 +197,6 @@ def motion_suggestions(slides: list[dict[str, Any]], motion: dict[str, Any] | No
     if len(slides) >= 8 and not tuned:
         hints.append('motion: every slide uses the deck preset; match motion to content where it helps (references/motion-graphics.md, "Match motion to content").')
     return hints
-
-
-def load_payload(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if isinstance(data, dict):
-        slide_data = data.get("slideData")
-        if isinstance(slide_data, list):
-            return data, slide_data
-        raise ValueError("JSON object must contain a 'slideData' array")
-    if isinstance(data, list):
-        return {}, data
-    raise ValueError("Slide data input must be a JSON object or JSON array")
 
 
 def replace_regex(text: str, pattern: str, replacement: str) -> str:
@@ -307,7 +291,7 @@ def apply_remote_attributes(html_text: str, remote: dict[str, Any]) -> str:
     return updated
 
 
-def render_react(slides: list[dict[str, Any]], theme: str, venue: str, motion: dict[str, Any] | None = None) -> str:
+def render_react(slides: list[dict[str, Any]], theme: str, venue: str, motion: dict[str, Any] | None = None, language: str | None = None) -> str:
     template = REACT_TEMPLATE.read_text(encoding="utf-8")
     rendered = json.dumps(slides, indent=2, ensure_ascii=False)
     template = replace_regex_optional(
@@ -318,7 +302,12 @@ def render_react(slides: list[dict[str, Any]], theme: str, venue: str, motion: d
     template = replace_regex(
         template,
         r'const venuePreset: Venue = "[^"]+";\s*// @render-venue',
-        f'const venuePreset: Venue = "{venue}";',
+        f'const venuePreset: Venue = {json.dumps(venue, ensure_ascii=False)};',
+    )
+    template = replace_regex(
+        template,
+        r'const deckLanguage: string = "[^"]+";\s*// @render-language',
+        f'const deckLanguage: string = "{deck_language(slides, language)}";',
     )
     template = replace_regex(
         template,
@@ -415,18 +404,18 @@ def normalize_latex_in_slides(slides: list[dict[str, Any]]) -> list[dict[str, An
 def render_html(slides: list[dict[str, Any]], theme: str, venue: str, title: str | None, motion: dict[str, Any] | None = None, brief: dict[str, Any] | None = None, palette: dict[str, str] | None = None) -> str:
     import base64
     template = HTML_TEMPLATE.read_text(encoding="utf-8")
-    slides = normalize_latex_in_slides(slides)
     safe_title = title or (slides[0].get("title") if slides else "Paper Presentation") or "Paper Presentation"
-    template = replace_regex(template, r"<title>.*?</title>", f"<title>{safe_title}</title>")
+    template = replace_regex(template, r"<title>.*?</title>", f"<title>{html.escape(safe_title, quote=False)}</title>")
     template = replace_regex(
         template,
         r'const themePreset\s*=\s*"[^"]+";\s*// @render-theme',
         f'const themePreset="{theme}";',
     )
+    venue_json = json.dumps(venue, ensure_ascii=False).replace("<", chr(92) + "u003c")
     template = replace_regex(
         template,
         r'const venuePreset\s*=\s*"[^"]+";\s*// @render-venue',
-        f'const venuePreset="{venue}";',
+        f'const venuePreset={venue_json};',
     )
     template = replace_regex(
         template,
@@ -503,7 +492,7 @@ def to_deck_design_module(deck_design: dict[str, Any] | None) -> str:
     )
 
 
-def render_react_project(slides: list[dict[str, Any]], theme: str, venue: str, title: str | None, output_dir: Path, deck_design: dict[str, Any] | None = None, motion: dict[str, Any] | None = None) -> list[Path]:
+def render_react_project(slides: list[dict[str, Any]], theme: str, venue: str, title: str | None, output_dir: Path, deck_design: dict[str, Any] | None = None, motion: dict[str, Any] | None = None, language: str | None = None) -> list[Path]:
     if output_dir.exists() and output_dir.is_file():
         raise ValueError("react-project output must be a directory path")
     shutil.copytree(
@@ -529,7 +518,12 @@ def render_react_project(slides: list[dict[str, Any]], theme: str, venue: str, t
     config_text = replace_regex(
         config_text,
         r'export const venuePreset: Venue = "[^"]+";\s*// @render-venue',
-        f'export const venuePreset: Venue = "{venue}";',
+        f'export const venuePreset: Venue = {json.dumps(venue, ensure_ascii=False)};',
+    )
+    config_text = replace_regex(
+        config_text,
+        r'export const deckLanguage: string = "[^"]+";\s*// @render-language',
+        f'export const deckLanguage: string = "{deck_language(slides, language)}";',
     )
     safe_title = title or (slides[0].get("title") if slides else "Paper Slideshow Project") or "Paper Slideshow Project"
     config_text = replace_regex(
@@ -546,7 +540,8 @@ def render_react_project(slides: list[dict[str, Any]], theme: str, venue: str, t
 
     index_path = output_dir / "index.html"
     index_text = index_path.read_text(encoding="utf-8")
-    index_text = replace_regex(index_text, r"<title>.*?</title>", f"<title>{safe_title}</title>")
+    index_text = replace_regex(index_text, r"<title>.*?</title>", f"<title>{html.escape(safe_title, quote=False)}</title>")
+    index_text = replace_regex(index_text, r'<html lang="[^"]*">', f'<html lang="{deck_language(slides, language)}">')
     index_path.write_text(strip_render_markers(index_text), encoding="utf-8")
 
     return [slide_data_path, deck_design_path, config_path, index_path]
@@ -556,8 +551,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Render a runnable slideshow artifact from slideData JSON")
     parser.add_argument("--slide-data", type=Path, required=True, help="Path to a slideData JSON file or a payload with slideData")
     parser.add_argument("--mode", choices=["react", "html", "react-project"], required=True, help="Artifact type to render")
-    parser.add_argument("--theme", help="Override theme preset")
-    parser.add_argument("--venue", help="Override venue preset")
+    parser.add_argument("--theme", help=f"Override the theme preset: {', '.join(THEMES)}")
+    parser.add_argument("--venue", help=f"Name on the cover: {', '.join(VENUES)}, or any text such as \"ICASSP 2026\"")
     parser.add_argument("--title", help="Override title for HTML or project output")
     parser.add_argument("--deck-design", type=Path, help="Optional deck_design.json to embed in React project output")
     parser.add_argument(
@@ -566,12 +561,22 @@ def main() -> None:
         '\'{"preset":"kinetic","transition":"push","speed":1.2}\'; overrides meta.motion',
     )
     parser.add_argument("--output", type=Path, required=True, help="Output file path for react/html or output directory for react-project")
+    parser.add_argument("--offline", action="store_true", help="HTML only: put KaTeX inside the file, so equations need no network")
     args = parser.parse_args()
 
-    payload, slide_data = load_payload(args.slide_data)
+    try:
+        payload, slide_data = load_plan(args.slide_data)
+    except PlanError as exc:
+        parser.error(str(exc))
+    slide_data = normalize_latex_in_slides(normalize_plan(slide_data))
+    plan_notes = plan_warnings(slide_data) + bundle_images(slide_data, [args.slide_data.resolve().parent, Path.cwd()])
     meta = payload.get("meta", {}) if isinstance(payload, dict) else {}
     theme = args.theme or meta.get("themePreset") or "zinc-editorial"
-    venue = args.venue or meta.get("venuePreset") or "iclr"
+    if theme not in THEMES:
+        parser.error(f"unknown theme {theme!r}; choose one of {', '.join(THEMES)}")
+    venue = str(args.venue or meta.get("venuePreset") or "iclr").strip()
+    venue = venue.lower() if venue.lower() in VENUES else venue
+    language = (meta.get("brief") or {}).get("language") or meta.get("language")
     title = args.title or meta.get("title")
     deck_design = None
     if args.deck_design:
@@ -593,8 +598,8 @@ def main() -> None:
         parser.error(str(exc))
 
     if args.mode == "react":
-        rendered = render_react(slide_data, theme=theme, venue=venue, motion=motion)
-        for warning in react_warnings(slide_data) + motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
+        rendered = render_react(slide_data, theme=theme, venue=venue, motion=motion, language=language)
+        for warning in plan_notes + motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
             print(f"[WARN] {warning}", file=sys.stderr)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8")
@@ -602,7 +607,14 @@ def main() -> None:
         return
 
     if args.mode == "html":
-        rendered = render_html(slide_data, theme=theme, venue=venue, title=title, motion=motion, brief=meta.get("brief"), palette=palette)
+        rendered = render_html(slide_data, theme=theme, venue=venue, title=title, motion=motion, brief=meta.get("brief") if not language else {**(meta.get("brief") or {}), "language": language}, palette=palette)
+        if args.offline:
+            from offline_katex import inline_katex
+
+            try:
+                rendered = inline_katex(rendered)
+            except OSError as exc:
+                parser.error(str(exc))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(apply_remote_attributes(rendered, remote), encoding="utf-8")
 
@@ -611,7 +623,7 @@ def main() -> None:
         from browser_slide_audit import run_browser_slide_audit
 
         post_result = AuditResult()
-        post_result.warnings.extend(motion_warnings(slide_data) + motion_suggestions(slide_data, motion))
+        post_result.warnings.extend(plan_notes + motion_warnings(slide_data) + motion_suggestions(slide_data, motion))
         post_result.warnings.extend(copy_warnings(slide_data, meta.get("brief")))
         if remote:
             post_result.warnings.extend(remote_warnings(remote))
@@ -805,8 +817,8 @@ def main() -> None:
         print(str(args.output))
         return
 
-    touched = render_react_project(slide_data, theme=theme, venue=venue, title=title, output_dir=args.output, deck_design=deck_design, motion=motion)
-    for warning in react_warnings(slide_data) + motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
+    touched = render_react_project(slide_data, theme=theme, venue=venue, title=title, output_dir=args.output, deck_design=deck_design, motion=motion, language=language)
+    for warning in plan_notes + motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
         print(f"[WARN] {warning}", file=sys.stderr)
     print(json.dumps({"output_dir": str(args.output), "files": [str(path) for path in touched]}, ensure_ascii=False, indent=2))
 

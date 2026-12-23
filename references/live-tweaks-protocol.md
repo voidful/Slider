@@ -23,7 +23,7 @@ The canonical template embeds a tweaks defaults object inside inline `<script>`:
 ```js
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "primaryAccent": "#2563eb",
-  "positiveColor": "#059669",
+  "positiveColor": "#047857",
   "negativeColor": "#dc2626",
   "bodyFontSize": 18,
   "titleFontSize": 32,

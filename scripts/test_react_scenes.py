@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Check that both React targets draw and play scenes and charts as the HTML deck does.
+"""Check that both React targets draw and play a slide as the HTML deck does.
 
-The React engine is a port: src/lib/scene.ts in the React project, copied word for word into the single-file component.
+The React code is a port: the marked regions in the React project, copied word for word into the single-file component.
 Three checks keep the three engines from drifting apart:
 
-1. The copy in App.tsx is identical to scene.ts (--sync writes it).
+1. Every shared region in App.tsx is identical to the project's (--sync writes them).
 2. scene.ts runs inside the HTML deck, next to the original. Every block must compile to the same drawing, beats, and
-   states, and every beat must start the same animations and end on the same picture.
+   states, and every beat must start the same animations and end on the same picture. The slide labels and the rule that
+   tells math from text must agree as well.
 3. --build renders a test deck with both React targets, type-checks and builds them with npm, then presses through every
    step in Chromium, forward and back. Each step must end on the same picture as the deck with motion off.
 """
@@ -22,6 +23,7 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import quote
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -32,25 +34,41 @@ from test_motion import SCENE, browse, deck  # noqa: E402
 
 ASSETS = SCRIPTS_DIR.parent / "assets"
 PROJECT = ASSETS / "react-project-starter"
-ENGINE = PROJECT / "src" / "lib" / "scene.ts"
 SINGLE_FILE = ASSETS / "react-slideshow-starter" / "App.tsx"
-REGION = re.compile(r"/\* ── scene engine: start ── \*/.*?/\* ── scene engine: end ── \*/", re.S)
+# What both React targets share, kept in the project and copied into the single file. The styles land in a template literal.
+SHARED = {
+    "scene engine": PROJECT / "src" / "lib" / "scene.ts",
+    "focus steps": PROJECT / "src" / "lib" / "focus.ts",
+    "slide labels": PROJECT / "src" / "lib" / "labels.ts",
+    "deck location": PROJECT / "src" / "lib" / "deckLocation.ts",
+    "math": PROJECT / "src" / "lib" / "math.tsx",
+    "content blocks": PROJECT / "src" / "components" / "ContentBlocks.tsx",
+    "block styles": PROJECT / "src" / "styles.css",
+}
+ENGINE = SHARED["scene engine"]
 
 
-def region(path: Path) -> str:
-    match = REGION.search(path.read_text(encoding="utf-8"))
-    if not match:
-        raise SystemExit(f"{path} has lost its scene engine markers")
-    return match.group(0)
+def region(path: Path, name: str = "scene engine") -> str:
+    found = re.findall(rf"/\* ── {name}: start ── \*/.*?/\* ── {name}: end ── \*/", path.read_text(encoding="utf-8"), re.S)
+    if len(found) != 1:
+        raise SystemExit(f"{path} needs exactly one pair of '{name}' markers, found {len(found)}")
+    return found[0]
 
 
-def sync() -> bool:
-    """Copy the engine into the single-file component. Returns whether that changed anything."""
-    engine, text = region(ENGINE), SINGLE_FILE.read_text(encoding="utf-8")
-    updated = REGION.sub(lambda _: engine, text, count=1)
-    if updated != text:
-        SINGLE_FILE.write_text(updated, encoding="utf-8")
-    return updated != text
+def drifted() -> list[str]:
+    return [name for name, path in SHARED.items() if region(path, name) != region(SINGLE_FILE, name)]
+
+
+def sync() -> list[str]:
+    """Copy the shared regions into the single-file component. Returns the ones that changed."""
+    if re.search(r"[`\\]|\$\{", region(SHARED["block styles"], "block styles")):
+        raise SystemExit("The block styles are copied into a template literal: they cannot hold backticks, backslashes, or ${")
+    changed, text = drifted(), SINGLE_FILE.read_text(encoding="utf-8")
+    for name in changed:
+        text = text.replace(region(SINGLE_FILE, name), region(SHARED[name], name))
+    if changed:
+        SINGLE_FILE.write_text(text, encoding="utf-8")
+    return changed
 
 
 def blocks() -> list[dict]:
@@ -101,6 +119,10 @@ COMPARE = r"""
   async function run(){
     try{
       font=getComputedStyle(document.body).fontFamily;
+      const same=(what,want,got)=>{report.cases++;if(JSON.stringify(want)!==JSON.stringify(got))report.failures.push(`${what}: React gives ${JSON.stringify(got)}, the HTML deck ${JSON.stringify(want)}`)};
+      for(const name of Object.keys({...LAYOUT_LABELS,...REACT_LABELS}))same(`label of ${name}`,LAYOUT_LABELS[name],REACT_LABELS[name]);
+      for(const lang of Object.keys({...LABEL_WORDS,...REACT_WORDS}))same(`labels in ${lang}`,LABEL_WORDS[lang],REACT_WORDS[lang]);
+      for(const text of __TEXTS__)same(`math in "${text}"`,[splitMath(text).map(part=>part.tex??part),equationSource(text)],[reactSplit(text).map(part=>part.tex??part),reactEquation(text)]);
       const scenes=createScenes(kit),ctx=motionContext({speed:1});
       const host=document.createElement('div');host.className='scene-frame';host.style.cssText='position:fixed;left:0;top:0;width:900px;height:500px;z-index:99';document.body.appendChild(host);
       for(const [n,block] of __BLOCKS__.entries())for(const narrow of [false,true]){
@@ -146,23 +168,31 @@ COMPARE = r"""
 """
 
 
+TEXTS = ["$5M to $10M", "$x_t$ and $y$", "costs \\$5", "$$a+b$$ tail", "\\(p < 0.05\\)", "\\[x\\]", "E = mc^2", "loss_total = task_loss + 1", "\\frac{1}{2}", "$ a $", "$ a^2 $", "a $ b", "10^{18}", "", "x_t = 3", "語音 $\\alpha$，$5"]
+
+
 def compare_engines(browser: str) -> dict:
     """Run scene.ts inside the HTML deck and compare it with the engine it was ported from."""
     source = "import{stripTypeScriptTypes}from'node:module';let s='';for await(const c of process.stdin)s+=c;process.stdout.write(stripTypeScriptTypes(s))"
     node = shutil.which("node")
-    strip = subprocess.run([node, "--no-warnings", "--input-type=module", "-e", source], input=region(ENGINE), capture_output=True, text=True, encoding="utf-8") if node else None
+    math = region(SHARED["math"], "math").split("function hasMath")[0].replace("splitMath", "reactSplit").replace("equationSource", "reactEquation").replace("MATH_CLOSE", "REACT_CLOSE")
+    labels = "\n".join(re.findall(r"^const (?:LAYOUT_LABELS|LABEL_WORDS).*?;$", region(SHARED["slide labels"], "slide labels"), re.S | re.M)).replace("const LAYOUT_LABELS", "const REACT_LABELS").replace("const LABEL_WORDS", "const REACT_WORDS")
+    strip = subprocess.run([node, "--no-warnings", "--input-type=module", "-e", source], input="\n".join([region(ENGINE), math, labels]), capture_output=True, text=True, encoding="utf-8") if node else None
     if strip is None or strip.returncode:
         return {"cases": 0, "failures": [], "warnings": ["Node 22.13 or newer is missing; skipped the comparison of the React and HTML scene engines"]}
     page = render_html([{"layout": "cover", "title": "Scene engines"}], "paper-light", "general", "Scene engines", {"preset": "none"})
     data = json.dumps(blocks(), ensure_ascii=False).replace("</", "<\\/")
     # Inside a function: the port reuses names that the deck already has.
-    port = "<script>const createScenes=(()=>{" + strip.stdout + "\nreturn createScenes})();</script>"
-    body = page.replace("</body>", port + COMPARE.replace("__BLOCKS__", data) + "</body>", 1).encode()
+    port = "<script>const createScenes=(()=>{" + strip.stdout + "\nObject.assign(window,{reactSplit,reactEquation,REACT_LABELS,REACT_WORDS});return createScenes})();</script>"
+    body = page.replace("</body>", port + COMPARE.replace("__BLOCKS__", data).replace("__TEXTS__", json.dumps(TEXTS, ensure_ascii=False)) + "</body>", 1).encode()
     return browse(browser, lambda path: (body, "text/html; charset=utf-8") if path == "/" else None, 120)
 
 
+FIGURE = "data:image/svg+xml;utf8," + quote('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200"><rect x="10" y="20" width="180" height="160" fill="#dbeafe"/><rect x="210" y="20" width="180" height="160" fill="#fee2e2"/></svg>')
+
+
 def react_deck() -> list[dict]:
-    """Slides that use scenes in every React composition: alone, beside copy, metrics, or a table, in pairs, and revealed."""
+    """Slides that use every React composition: scenes alone, beside copy, metrics, or a table, and in pairs; every other block; focus steps, equations, and builds."""
     by_title = {slide["title"]: slide for slide in deck()}
     scene = by_title["Scene"]["contentBlocks"][1]
     bars, columns, dots, lines = (by_title[name]["contentBlocks"][1] for name in ("Bars", "Columns", "Dots", "Lines"))
@@ -172,11 +202,21 @@ def react_deck() -> list[dict]:
         {"layout": "cover", "title": "Scenes in React", "keyMessage": "A cover before the first scene.", "mood": "cinematic"},
         {"layout": "bullets", "title": "A scene alone", "contentBlocks": [{"type": "label", "content": "Label"}, {"type": "heading", "content": "The heading block wins"}, scene]},
         {"layout": "split", "title": "A scene beside copy", "keyMessage": "Copy and beats take turns.", "bullets": ["First", "Second", "第三點"], "mood": "navy", "contentBlocks": [scene],
-         "revealOrder": ["bullets.0", {"beat": "contentBlocks.0", "note": "Say this now."}, "bullets.1", {"beat": "contentBlocks.0"}, {"focus": "visual"}, "bullets.2"]},
+         "revealOrder": ["bullets.0", {"beat": "contentBlocks.0", "note": "Say this now."}, "bullets.1", {"beat": "contentBlocks.0"}, {"focus": "contentBlocks.0"}, "bullets.2"]},
         {"layout": "metrics", "title": "A chart beside numbers", "keyMessage": "Numbers first.", "metrics": [{"label": "BLEU", "value": "28.4", "detail": "EN-DE"}, {"label": "Steps", "value": "+4,000", "detail": "warmup"}], "mood": "celebration",
          "contentBlocks": [bars], "revealOrder": ["metrics.0", "contentBlocks.0"]},
         {"layout": "table-focus", "title": "A chart beside a table", "keyMessage": "Rows and marks agree.", "table": table, "tableHeaders": table["headers"], "tableRows": [{"cells": row} for row in table["rows"]], "contentBlocks": [dots]},
         {"layout": "bullets", "title": "Two charts", "contentBlocks": [columns, lines], "revealOrder": [{"beat": "contentBlocks.1"}]},
+        {"title": "blocks", "contentBlocks": [{"type": "heading", "content": "Every block has its place"}, {"type": "comparison", "content": {"leftLabel": "Before", "left": ["One", "Two"], "rightLabel": "After", "right": "Three"}},
+                                              {"type": "timeline", "content": ["Collect", "Mask", "Predict"]}, {"type": "callout", "content": "Costs fall from $5M to $2M."}],
+         "revealOrder": ["contentBlocks.1", {"focus": "contentBlocks.2", "note": "Point at the steps."}, "contentBlocks.3"]},
+        {"title": "table", "contentBlocks": [{"type": "heading", "content": "Numbers and a quote"}, {"type": "metric-grid", "content": [{"label": "BLEU", "value": "28.4", "delta": "positive"}, {"label": "Cost", "value": "−40%", "delta": "positive"}]},
+                                             {"type": "table", "content": {"headers": ["Method", "$F_1$"], "rows": [["Baseline", "92.0"], {"cells": ["Ours", "93.5"], "best": True}]}}, {"type": "quote", "content": "It works.", "attribution": "A reader"}],
+         "revealOrder": [{"focus": "contentBlocks.2.content.rows.1"}]},
+        {"layout": "objective", "title": "An equation written term by term", "equation": r"\hat\theta = \arg\min_\theta \mathbb{E}\left[\|y - f_\theta(x)\|^2\right]", "equationExplain": r"$\theta$: the weights", "keyMessage": "One objective.", "revealOrder": ["equation", {"focus": "equation"}]},
+        {"layout": "split", "title": "A figure, one part at a time", "bullets": ["Encoder", "Head"], "visual": {"src": FIGURE, "alt": "Two parts", "caption": "Figure 1"},
+         "revealOrder": [{"focus": "visual", "region": [0, 0, 0.5, 1], "note": "Start here."}, {"focus": "visual", "region": [0.5, 0, 0.5, 1]}, "bullets.0", "bullets.1"]},
+        {"layout": "bullets", "title": "입력의 일부를 가리고 다시 예측하는 모델은 라벨이 적을수록 더 크게 앞선다", "bullets": ["표본 하나에 5분이 걸린다"], "metrics": [{"label": "정확도", "value": "88.0%"}], "revealOrder": ["bullets.0"]},
         {"layout": "bullets", "title": "No scene here", "keyMessage": "An ordinary slide still works.", "bullets": ["One", "Two"], "revealOrder": ["bullets.0", "bullets.1"]},
     ]
     return [{**base, "id": n, **slide} for n, slide in enumerate(slides, 1)]
@@ -191,7 +231,7 @@ PRESS = r"""<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{wid
   const stage=f=>f.contentDocument.querySelector('.motion-managed');
   const counter=f=>(f.contentDocument.querySelector('.slide-counter,.control-counter')?.textContent||'').trim();
   const press=(f,key)=>f.contentDocument.body.dispatchEvent(new f.contentWindow.KeyboardEvent('keydown',{key,bubbles:true}));
-  const running=f=>f.contentDocument.getAnimations().filter(a=>a.constructor.name==='Animation'&&a.playState!=='finished'&&a.effect?.target?.closest('.motion-managed,.motion-layer')).length;
+  const running=f=>f.contentDocument.getAnimations().filter(a=>a.constructor.name!=='CSSAnimation'&&a.playState!=='finished'&&a.effect?.target?.closest('.motion-managed,.motion-layer')).length;
   function picture(f){
     const root=stage(f),box=root.getBoundingClientRect(),css=f.contentWindow.getComputedStyle.bind(f.contentWindow);
     return[root,...root.querySelectorAll('*')].filter(el=>!el.closest('defs,style,title,clipPath')).map(el=>{
@@ -227,12 +267,12 @@ PRESS = r"""<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{wid
     }
     if(scenes<12)report.failures.push(`only ${scenes} steps showed a scene`);
     const end=at();
-    /* Back: a step inside a slide shows at once, without motion. */
+    /* Back: a step inside a slide shows at once, without motion. Only the veil and the zoom of a focus step travel. */
     last='';
     for(let n=0;n<80&&at()!==last;n++){
       last=at();const slide=last.split('/')[0];press(still,'ArrowLeft');press(live,'ArrowLeft');await sleep(30);
       if(at()===last)break;
-      const inside=at().split('/')[0]===slide,d=inside?difference():await settled(6000);
+      const inside=at().split('/')[0]===slide,d=inside&&!stage(live).querySelector('.focus-spot')?difference():await settled(6000);
       report.cases++;if(d)report.failures.push(`back to ${at()} ${d}`);
     }
     /* Forward again with every step cut short by the next one. */
@@ -258,7 +298,7 @@ def build_target(kind: str, folder: Path, modules: Path | None) -> None:
             if (PROJECT / name).exists():
                 shutil.copy(PROJECT / name, folder / name)
         (folder / "index.html").write_text('<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>', encoding="utf-8")
-        (folder / "src" / "main.tsx").write_text('import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport Deck from "./App";\ncreateRoot(document.getElementById("root")!).render(<StrictMode><Deck /></StrictMode>);\n', encoding="utf-8")
+        (folder / "src" / "main.tsx").write_text('import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport katex from "katex";\nimport "katex/dist/katex.min.css";\nimport Deck from "./App";\nObject.assign(window, { katex });\ncreateRoot(document.getElementById("root")!).render(<StrictMode><Deck /></StrictMode>);\n', encoding="utf-8")
         (folder / "src" / "App.tsx").write_text(render_react(react_deck(), "zinc-editorial", "iclr", motion), encoding="utf-8")
     if modules:
         (folder / "node_modules").symlink_to(modules.resolve(), target_is_directory=True)
@@ -288,7 +328,7 @@ def press_through(browser: str, kind: str, modules: Path | None) -> dict:
 
 
 def run(build: bool = False, modules: Path | None = None) -> dict:
-    failures = [] if region(ENGINE) == region(SINGLE_FILE) else ["The scene engine in App.tsx differs from scene.ts; run scripts/test_react_scenes.py --sync"]
+    failures = [f"The {name} region in App.tsx differs from {SHARED[name].name}; run scripts/test_react_scenes.py --sync" for name in drifted()]
     browser = find_browser_executable()
     if not browser:
         return {"ok": not failures, "cases": 0, "failures": failures, "warnings": ["No Chromium-family browser found; skipped the React scene test"]}
@@ -304,12 +344,12 @@ def run(build: bool = False, modules: Path | None = None) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--sync", action="store_true", help="Copy the scene engine from scene.ts into App.tsx, then test")
+    parser.add_argument("--sync", action="store_true", help="Copy the shared regions from the React project into App.tsx, then test")
     parser.add_argument("--build", action="store_true", help="Also build both React targets with npm and press through them")
     parser.add_argument("--node-modules", type=Path, help="Use this installed node_modules folder for --build instead of running npm ci")
     args = parser.parse_args()
-    if args.sync and sync():
-        print("Copied the scene engine into App.tsx", file=sys.stderr)
+    if args.sync and (changed := sync()):
+        print(f"Copied into App.tsx: {', '.join(changed)}", file=sys.stderr)
     result = run(args.build, args.node_modules)
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1

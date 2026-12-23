@@ -1,7 +1,8 @@
 import { Component, createRef, type ReactNode } from "react";
 import { fitSlide } from "../lib/fitSlide";
-import { finishMotion, playBuildMotion, playSlideMotion, resolveMotion, type DeckMotion } from "../lib/motion";
-import { getBuildSteps } from "../lib/presentationBuilds";
+import { focusCamera, layoutFocus, type FocusCamera } from "../lib/focus";
+import { finishMotion, playBuildMotion, playFocusMotion, playSlideMotion, resolveMotion, type DeckMotion } from "../lib/motion";
+import { currentFocus, getBuildSteps } from "../lib/presentationBuilds";
 import type { Slide } from "../types";
 
 export type NavKind = "next" | "prev" | "goto";
@@ -24,7 +25,7 @@ function fitSignature(stage: HTMLElement) {
 type Snapshot =
   | { kind: "slide"; ghost: HTMLElement; from: number }
   | { kind: "replay"; ghost: HTMLElement }
-  | { kind: "build"; previous: number }
+  | { kind: "build"; previous: number; camera: FocusCamera }
   | null;
 
 /**
@@ -38,12 +39,17 @@ export class MotionStage extends Component<MotionStageProps> {
   private over = createRef<HTMLDivElement>();
   private fitSignature = "";
 
+  private focus() {
+    return currentFocus(this.props.slides[this.props.index], this.props.revealed);
+  }
+
   /** Density depends on the slide, theme, type scale, and notes padding; images refit once they load. */
   private refit = () => {
     const stage = this.stage.current;
     if (!stage) return;
     this.fitSignature = fitSignature(stage);
     fitSlide(stage);
+    layoutFocus(stage, this.focus());
     stage.querySelectorAll("img").forEach((img) => {
       if (img.dataset.fitBound) return;
       img.dataset.fitBound = "1";
@@ -61,10 +67,11 @@ export class MotionStage extends Component<MotionStageProps> {
     const slideChanged = prev.index !== this.props.index;
     const replay = prev.replayToken !== this.props.replayToken;
     if (!stage || !(slideChanged || replay || prev.revealed !== this.props.revealed)) return null;
+    const camera = focusCamera(stage);
     finishMotion();
     if (slideChanged) return { kind: "slide", ghost: stage.cloneNode(true) as HTMLElement, from: prev.index };
     if (replay) return { kind: "replay", ghost: stage.cloneNode(true) as HTMLElement };
-    return { kind: "build", previous: prev.revealed };
+    return { kind: "build", previous: prev.revealed, camera };
   }
 
   componentDidUpdate(_prev: MotionStageProps, _state: unknown, snapshot: Snapshot) {
@@ -73,9 +80,13 @@ export class MotionStage extends Component<MotionStageProps> {
     if (!snapshot) return;
     if (snapshot.kind === "build") {
       const stage = this.stage.current;
-      if (!stage || this.props.revealed <= snapshot.previous) return;
+      if (!stage) return;
+      const profile = resolveMotion(this.props.motion, this.props.slides, this.props.index);
+      layoutFocus(stage, this.focus(), true);
+      playFocusMotion(stage, snapshot.camera, this.focus(), profile);
+      if (this.props.revealed <= snapshot.previous) return;
       const steps = getBuildSteps(this.props.slides[this.props.index]).slice(snapshot.previous, this.props.revealed);
-      playBuildMotion(stage, steps, resolveMotion(this.props.motion, this.props.slides, this.props.index));
+      playBuildMotion(stage, steps.filter((step) => step.kind === "reveal" || step.kind === "beat"), profile);
       return;
     }
     if (snapshot.kind === "replay") {

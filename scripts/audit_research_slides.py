@@ -950,33 +950,14 @@ def audit_rendered_html(
                 "Use CSS classes for consistency.",
             )
 
-    # 8. KaTeX math render race condition detection
-    has_equation = bool(re.search(r'equation-block|equation"|type.*equation', html))
-    has_katex_css = "katex" in html and "katex.min.css" in html
-    has_katex_js = "katex.min.js" in html
-    has_auto_render = "auto-render" in html
-    has_math_hook = "waitForMath" in html or "renderMathInElement" in html
-
-    if has_equation:
-        if not has_katex_css or not has_katex_js:
-            result.error(
-                "output",
-                "Equations detected but KaTeX CDN is missing. "
-                "Add katex.min.css and katex.min.js to <head>.",
-            )
-        if not has_auto_render:
-            result.warn(
-                "output",
-                "Equations detected but KaTeX auto-render is missing. "
-                "Add auto-render.min.js for $...$ delimiter support.",
-            )
-        if not has_math_hook:
-            result.warn(
-                "output",
-                "Equations detected but no math readiness hook found. "
-                "KaTeX deferred scripts may not be ready at first render() call. "
-                "Add a waitForMath polling hook.",
-            )
+    # 8. KaTeX: linked from the CDN or carried in the file (offline_katex.py), and a render that waits for it
+    if re.search(r'equation-block|equation"|type.*equation', html):
+        linked = "katex.min.css" in html and "katex.min.js" in html
+        carried = ".katex-display" in html and "renderToString" in html
+        if not (linked or carried):
+            result.error("output", "Equations detected but KaTeX is missing. Add katex.min.css and katex.min.js to <head>.")
+        if not any(hook in html for hook in ("mathReady", "waitForMath", "renderMathInElement")):
+            result.warn("output", "Equations detected but nothing waits for KaTeX, so the first slide can show raw LaTeX.")
 
     # 9. objective layout should use objective-shell
     if "layout===\"objective\"" in html or 'layout==="objective"' in html:

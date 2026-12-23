@@ -175,9 +175,9 @@ An optional `--deck-design deck_design.json` supplies design settings to the Rea
 
 ## Single-file and offline delivery
 
-For a portable HTML deck, embed paper images as data URIs; the renderer does not automatically embed local image paths.
+The renderer embeds the image files your plan names, so the deck is one file you can send.
 
-The default template still references KaTeX and phone/QR libraries. A single HTML file is therefore not a guarantee of offline operation. `python3 scripts/offline_katex.py deck.html` creates `deck_offline.html` with math resources bundled, but phone pairing still needs network services and a reachable HTTP(S) URL. Check the final file without network access before calling a talk offline-ready. See [output contracts](references/output-contracts.md).
+The HTML deck loads KaTeX and the phone/QR libraries from the network. Render with `--offline` to put KaTeX inside the file, or run `python3 scripts/offline_katex.py deck.html` on a deck you already have. Phone pairing still needs network services and a reachable HTTP(S) URL. A built React project opens from `dist/index.html` with a double click. Check the final file without network access before calling a talk offline-ready. See [output contracts](references/output-contracts.md).
 
 If a paper, figure, runtime, or browser is unavailable, Slider should identify the missing evidence/check and deliver only the supported plan or draft. It should not invent results or describe skipped verification as passed.
 
@@ -192,7 +192,8 @@ If a paper, figure, runtime, or browser is unavailable, Slider should identify t
 | Browser geometry | `python3 scripts/browser_slide_audit.py deck.html` | Every slide fits the stage with nothing clipped, cut off, or overlapping, and lays out the same at two window sizes |
 | Worst-case layouts | `python3 scripts/test_layout_stress.py` | A 31-slide deck of long, CJK, figure-heavy content passes that audit |
 | Motion | `python3 scripts/test_motion.py` | Every effect, scene beat, chart frame, and focus step ends exactly on its static slide, played out or interrupted, forward or back |
-| Motion by eye | `python3 scripts/film_strip.py deck.html --slide 5 --all` | One picture with a row of frames per press, for a person or an agent to read |
+| Motion by eye | `python3 scripts/film_strip.py deck.html --slide 5 --all` | One picture with a row of frames per press, for a person or an agent to read; takes a built React project too |
+| Simulated users | `python3 scripts/simulate_users.py` | 200 generated people with their own plan, language, device, and habits can each do what they came for, in all three outputs. It finds defects and does not measure real satisfaction |
 
 The HTML renderer already attempts static and browser checks. Reuse its results instead of repeating the same check on unchanged output. Scientific fidelity still requires reviewing the paper; simulated fullscreen does not establish native fullscreen, projector readability, or real phone pairing.
 

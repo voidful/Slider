@@ -60,7 +60,7 @@ MOOD_TO_MOTION = {
 DEFAULT_PALETTE = {
     "accent":      "#2563eb",
     "accent_bg":   "rgba(37,99,235,0.07)",
-    "positive":    "#059669",
+    "positive":    "#047857",
     "positive_bg": "rgba(5,150,105,0.07)",
     "negative":    "#dc2626",
     "negative_bg": "rgba(220,38,38,0.07)",

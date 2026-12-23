@@ -48,7 +48,7 @@ The style block must define these tokens:
   --border: #e2e8f0;
   --accent: #2563eb;
   --accent-bg: rgba(37,99,235,0.07);
-  --positive: #059669;
+  --positive: #047857;
   --positive-bg: rgba(5,150,105,0.07);
   --negative: #dc2626;
   --negative-bg: rgba(220,38,38,0.07);

@@ -22,9 +22,10 @@ export type PresenterMessage =
   | { type: "command"; command: PresenterCommand }
   | { type: "request-state" };
 
-const CHANNEL_NAME = "paper-slide-presenter";
-const STORAGE_KEY = "paper-slide-presenter-message";
-const SNAPSHOT_KEY = "paper-slide-presenter-snapshot";
+// Named by address, so two decks open on one host do not drive each other.
+const CHANNEL_NAME = `paper-slide-presenter:${window.location.pathname}`;
+const STORAGE_KEY = `${CHANNEL_NAME}:message`;
+const SNAPSHOT_KEY = `${CHANNEL_NAME}:snapshot`;
 
 type WireMessage = PresenterMessage & {
   sender: string;
@@ -51,6 +52,7 @@ export function isPresenterWindow() {
 export function openPresenterWindow() {
   const url = new URL(window.location.href);
   url.searchParams.set("presenter", "1");
+  url.hash = "";
   const win = window.open(url.toString(), "paper-slide-presenter", "popup=yes,width=1440,height=900");
   win?.focus();
 }

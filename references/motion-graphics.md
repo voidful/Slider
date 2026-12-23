@@ -14,7 +14,7 @@ Presets animate what is already on the slide. To author an animation, a drawing 
 - **Back navigation** plays the reversed transition and shows the previous slide complete. Forward moves and direct jumps replay the entrance; direct jumps show the final build state.
 - **Builds** animate only the newly revealed target, with that target's channel effect.
 - **Attention moves on one camera path.** A focus step pulls back while it travels and moves in as it lands, so the audience keeps its place. Text never changes size while the camera is on a figure.
-- **Static surfaces:** thumbnails, overview, presenter and phone previews, printing (`beforeprint`), and React PDF export (`?motion=none`).
+- **Static surfaces:** thumbnails, overview, presenter and phone previews, printing (`beforeprint`), and React PDF export.
 - **Reduced motion:** `prefers-reduced-motion: reduce` gives instant cuts and no entrance motion.
 
 ## Presets
@@ -137,7 +137,7 @@ The renderer prints advisory `motion:` hints for the clearest mismatches: a larg
 
 ## Explain with motion
 
-Entrances and transitions decide how things appear. Explanation needs a different kind of motion: it tells the audience where to look now, and it moves with the speaker's words. Use focus steps in `revealOrder` ([progressive builds](progressive-builds.md#focus-steps-html-deck)) for this.
+Entrances and transitions decide how things appear. Explanation needs a different kind of motion: it tells the audience where to look now, and it moves with the speaker's words. Use focus steps in `revealOrder` ([progressive builds](progressive-builds.md#focus-steps)) for this.
 
 | The speaker is… | Use | Note to write |
 |:---|:---|:---|
@@ -174,14 +174,14 @@ Rules:
 - Call `finishMotion()` before measuring a rendered HTML deck. `browser_slide_audit.py` does this in every settle step and therefore audits the final layout.
 - `film_strip.py deck.html --slide N` turns an entrance or a press into a strip of frames; look at it before you call a slide done ([how to read one](scenes-and-charts.md#look-before-you-ship)).
 - `test_motion.py` plays every effect, scene beat, chart frame, and focus step in a real browser, to the end and interrupted, forward and backward, and compares the result with motion off. `check_skill_health.py` runs it.
-- Use `?motion=none` for static captures. React `npm run export:pdf` already does.
+- Use `?motion=none` for static captures. Printing and React `npm run export:pdf` show every slide at its last step without it.
 - `check_skill_health.py` verifies that the Python catalog matches all three engines and that the motion hooks remain.
 - Check motion itself in a visible browser window. Hidden or background tabs pause the animation timeline until they become visible.
 
 ## Maintenance
 
-The engines live in the HTML template's `MOTION GRAPHICS` section, in `assets/react-project-starter/src/lib/motion.ts` with `src/components/MotionStage.tsx`, and in `assets/react-slideshow-starter/App.tsx` (a `Motion` IIFE with `MotionStage` and `MotionPanel`; it mirrors `motion.ts` with that file's selectors). The renderer's catalog is in `scripts/render_slideshow_artifact.py`. To add an effect, implement it in all three engines, add the id to every catalog, and document it here. Focus steps and term-by-term equations exist only in the HTML deck.
+The engines live in the HTML template's `MOTION GRAPHICS` section, in `assets/react-project-starter/src/lib/motion.ts` with `src/components/MotionStage.tsx`, and in `assets/react-slideshow-starter/App.tsx` (a `Motion` IIFE with `MotionStage` and `MotionPanel`; it mirrors `motion.ts` with that file's selectors). The renderer's catalog is in `scripts/render_slideshow_artifact.py`. To add an effect, implement it in all three engines, add the id to every catalog, and document it here. Focus steps have a second engine in `src/lib/focus.ts` for both React targets.
 
-Scenes and charts have two engines: the HTML template, and `assets/react-project-starter/src/lib/scene.ts` for React. The region between the markers in `scene.ts` is repeated word for word in the single-file component. Change the HTML engine and `scene.ts` together, then run `python3 scripts/test_react_scenes.py --sync`: it copies the region and checks that both engines compile and play every block the same way. `scripts/check_scenes.py` mirrors the effect names and chart kinds.
+Scenes and charts have two engines: the HTML template, and `assets/react-project-starter/src/lib/scene.ts` for React. The code between the `start` and `end` markers in `scene.ts`, `focus.ts`, `math.tsx`, `labels.ts`, `deckLocation.ts`, `ContentBlocks.tsx`, and the block styles is repeated word for word in the single-file component. Edit it in the project, then run `python3 scripts/test_react_scenes.py --sync`: it copies every region and checks that both engines compile and play every block the same way. `scripts/check_scenes.py` mirrors the effect names and chart kinds.
 
 The single-file `MotionStage` also copies the deck's mood variables onto the outgoing clone so it keeps its palette while the deck switches. `MotionStage` clones the outgoing slide in `getSnapshotBeforeUpdate`, before React mutates the DOM, and finishes motion there so split text is restored before reconciliation. Keep effects compositor-friendly: transform, opacity, filter, clip-path, and mask.

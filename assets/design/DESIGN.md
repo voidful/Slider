@@ -96,7 +96,7 @@ Keep semantic tokens available to the renderer. Use the requested palette; a mon
 |:---|:---|:---|:---|
 | Accent | `#2563eb` | `--accent` | Method/approach, active states, progress, bullet dots |
 | Accent bg | `rgba(37,99,235,0.07)` | `--accent-bg` | Equation blocks, accent surfaces |
-| Positive | `#059669` | `--positive` | Key results, positive deltas, "ours" highlights |
+| Positive | `#047857` | `--positive` | Key results, positive deltas, "ours" highlights |
 | Positive bg | `rgba(5,150,105,0.07)` | `--positive-bg` | Result labels, best-row highlights |
 | Negative | `#dc2626` | `--negative` | Limitations, warnings, negative deltas |
 | Negative bg | `rgba(220,38,38,0.07)` | `--negative-bg` | Limitation blocks |
@@ -546,7 +546,7 @@ These moods are a toolbox, not a checklist. In most decks, one primary mood fami
 - **Default role**: Strong default for evidence slides where clarity matters more than atmosphere.
 
 ### Mood 8 — Celebration
-- **Background**: Vibrant animated gradient `linear-gradient(135deg, #059669 0%, #2563eb 33%, #7c3aed 66%, #059669 100%)` with `background-size: 300% 300%`
+- **Background**: Vibrant animated gradient `linear-gradient(135deg, #065f46 0%, #1d4ed8 33%, #6d28d9 66%, #065f46 100%)` with `background-size: 300% 300%`
 - **Animated background**: `celebrateWave 10s ease infinite` — waves through color spectrum
 - **Noise overlay**: SVG `feTurbulence` texture at `opacity: 0.03`, `mix-blend-mode: overlay`
 - **Accent**: Soft gold `#fde68a` for dots/borders, white `#fff` for value text

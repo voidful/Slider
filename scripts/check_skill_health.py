@@ -111,7 +111,7 @@ def assert_motion_contract() -> list[str]:
                  **{f'{k} effects': ids(text, rf'\b{k}:') for k in ('media', 'data', 'group', 'emphasis')}}
         failures += [f'{label} motion {k} {found[k]} differ from render_slideshow_artifact.py {v}' for k, v in expected.items() if found[k] != v]
     tokens = {'assets/html-slideshow-starter/paper-presentation.html': ['// @render-motion', 'function finishMotion()', 'id="motion-panel"', 'renderMotionInspector', 'function compileScene', 'function compileChart', 'function playSceneBeat', 'function playFocusMotion', 'function currentNote'], 'scripts/browser_slide_audit.py': ["readFunction('finishMotion')"],
-              'assets/react-project-starter/src/lib/presentationConfig.ts': ['// @render-motion'], 'assets/react-slideshow-starter/App.tsx': ['// @render-motion', 'getSnapshotBeforeUpdate', 'Motion.finish()'], 'assets/react-project-starter/src/components/MotionStage.tsx': ['getSnapshotBeforeUpdate', 'finishMotion()'], 'assets/react-project-starter/scripts/export-static.mjs': ['?motion=none']}
+              'assets/react-project-starter/src/lib/presentationConfig.ts': ['// @render-motion'], 'assets/react-slideshow-starter/App.tsx': ['// @render-motion', 'getSnapshotBeforeUpdate', 'Motion.finish()'], 'assets/react-project-starter/src/components/MotionStage.tsx': ['getSnapshotBeforeUpdate', 'finishMotion()'], 'assets/react-project-starter/scripts/export-static.mjs': ['?print'], 'assets/react-project-starter/src/lib/focus.ts': ['function playFocus']}
     import check_scenes
     for label, rel in {'HTML': 'assets/html-slideshow-starter/paper-presentation.html', 'React': 'assets/react-project-starter/src/lib/scene.ts'}.items():
         text = (ROOT / rel).read_text(encoding='utf-8'); effects = (ids(text, r'const SCENE_ENTER') or []) + (ids(text, r'const SCENE_EFFECTS') or []); kinds = ids(text, r'CHART_KINDS')
@@ -243,8 +243,9 @@ def run_roundtrip() -> tuple[list[str], list[str]]:
             warnings.append('Template markers remain in rendered artifacts')
         if '"bindingScore"' not in bound_plan or '"fallbackStrategy"' not in bound_plan:
             failures.append('Visual binding output is missing calibrated confidence metadata')
-        if ('visual-1.png' not in html_text and 'visual-1.png' not in html_payload_text) or 'visual-1.png' not in project_slide_data:
-            failures.append('Rendered artifacts do not appear to carry bound visual asset paths')
+        for label, text in (('HTML deck', html_payload_text), ('React component', react_text), ('React project', project_slide_data)):
+            if 'visual-1.png' not in text and 'data:image/png;base64,' not in text:
+                failures.append(f'The {label} does not carry the bound visual')
         if '<img src=' not in html_text:
             failures.append('Rendered HTML artifact is not using bound visuals in image tags')
         if (
