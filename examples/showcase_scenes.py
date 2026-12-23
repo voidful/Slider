@@ -193,7 +193,7 @@ def cue_storyboard() -> dict:
         step(4, {"target": ".lit,.hot,#head", "effect": "spotlight", "at": 160}, note="Everything else steps back, so the room looks where you point."),
         step(5, {"effect": "camera", "region": [640, 60, 450, 180], "at": 160}, note="The camera moves in, then returns before the slide ends."),
     ]
-    return scene(body, beats, "Six cue lines (pop, draw, flow, to, spotlight, camera) next to a small network that performs each one.", "The list on the left is the whole animation. Press Back: every step also runs in reverse.", size=(1100, 458))
+    return scene(body, beats, "Six cue lines (pop, draw, flow, to, spotlight, camera) next to a small network that performs each one.", "The list on the left is the whole animation. Press Back to undo a step.", size=(1100, 458))
 
 
 # ── 4. Two screens ──

@@ -61,7 +61,7 @@ python3 scripts/serve_deck.py
 - **自己畫出來的圖**：SVG 依閱讀順序描出來，多格的點陣圖一格一格組起來，方程式一項一項寫出來。
 - **agent 看得到自己的動畫**：`scripts/film_strip.py` 把任何一拍攤成連續影格，agent 可以先發現重疊或跳動，並在交給你之前修好。
 
-[線上 demo](https://voidful.github.io/Slider/) 就是這樣做的：在畫面上算完一步 attention、比較兩組語言的 BLEU，還有一份指令清單，旁邊就是它指揮的動畫。寫法見 [scenes and charts](references/scenes-and-charts.md)。
+[線上 demo](https://voidful.github.io/Slider/) 就是這樣做的：在畫面上算完一步 attention、比較兩組語言的 BLEU，還有一份指令清單，旁邊就是它指揮的動畫。HTML 簡報、React 元件與 Vite 專案都能播放同一份 scene 與 chart。寫法見 [scenes and charts](references/scenes-and-charts.md)。
 
 ## 安裝與使用
 

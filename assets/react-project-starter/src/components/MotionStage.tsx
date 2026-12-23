@@ -1,7 +1,7 @@
 import { Component, createRef, type ReactNode } from "react";
 import { fitSlide } from "../lib/fitSlide";
 import { finishMotion, playBuildMotion, playSlideMotion, resolveMotion, type DeckMotion } from "../lib/motion";
-import { getBuildOrder } from "../lib/presentationBuilds";
+import { getBuildSteps } from "../lib/presentationBuilds";
 import type { Slide } from "../types";
 
 export type NavKind = "next" | "prev" | "goto";
@@ -74,8 +74,8 @@ export class MotionStage extends Component<MotionStageProps> {
     if (snapshot.kind === "build") {
       const stage = this.stage.current;
       if (!stage || this.props.revealed <= snapshot.previous) return;
-      const targets = getBuildOrder(this.props.slides[this.props.index]).slice(snapshot.previous, this.props.revealed);
-      playBuildMotion(stage, targets, resolveMotion(this.props.motion, this.props.slides, this.props.index));
+      const steps = getBuildSteps(this.props.slides[this.props.index]).slice(snapshot.previous, this.props.revealed);
+      playBuildMotion(stage, steps, resolveMotion(this.props.motion, this.props.slides, this.props.index));
       return;
     }
     if (snapshot.kind === "replay") {

@@ -46,7 +46,7 @@ A step can move attention instead of revealing something. An object entry `{"foc
 
 A focus target is any reveal target above, a bound field (`title`, `keyMessage`, `metrics.N`), or a table row inside a content block (`contentBlocks.N.content.rows.R`). A slide whose last step is a focus gets one more step that clears it, so the complete slide, which jumps, overviews, print, and thumbnails show, is never dimmed. React targets skip focus steps and keep the reveals.
 
-### Scene and chart beats (HTML deck)
+### Scene and chart beats
 
 A [`scene` or `chart` block](scenes-and-charts.md) brings its own steps: its first beat plays when the block appears, and each later beat is one press with its own note. Beats come after the other steps by default. Place them with `{"beat": "contentBlocks.N"}`, once per beat, when a bullet or a focus belongs between two of them.
 

@@ -48,7 +48,7 @@ export function slideOverflow(content: HTMLElement): number {
   const scale = content.getBoundingClientRect().width / (content.offsetWidth || 1) || 1;
   let worst = 0;
   for (const el of [content, ...Array.from(content.querySelectorAll<HTMLElement>("*"))]) {
-    if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
+    if ((el.closest("svg") && el.tagName.toLowerCase() !== "svg") || el.closest(".scene-stage > svg")) continue; // a scene clips its own drawing
     const display = getComputedStyle(el).display;
     if (display === "inline" || display === "contents" || display === "none" || (!el.clientWidth && !el.clientHeight)) continue;
     const box = el.getBoundingClientRect();

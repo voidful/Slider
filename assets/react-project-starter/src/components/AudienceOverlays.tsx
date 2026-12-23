@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Slide } from "../types";
+import { currentNote } from "../lib/presentationBuilds";
 import { useModalDialog } from "../lib/useModalDialog";
 
 const OVERVIEW_COLUMNS = 3;
@@ -71,7 +72,8 @@ export function OverviewPanel({
   );
 }
 
-export function NotesPanel({ current, slide, onClose }: { current: number; slide: Slide; onClose: () => void }) {
+export function NotesPanel({ current, slide, revealedBuilds, onClose }: { current: number; slide: Slide; revealedBuilds: number; onClose: () => void }) {
+  const stepNote = currentNote(slide, revealedBuilds);
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
 
@@ -91,7 +93,10 @@ export function NotesPanel({ current, slide, onClose }: { current: number; slide
     <aside ref={ref} className="floating-panel notes-panel" role="region" aria-labelledby={titleId}>
       <p className="panel-kicker">Slide {current + 1}</p>
       <h2 id={titleId}>{slide.title}</h2>
-      <p>{slide.speakerNote || "No speaker notes for this slide."}</p>
+      <div>
+        {stepNote ? <p className="step-note">{stepNote}</p> : null}
+        <p>{slide.speakerNote || "No speaker notes for this slide."}</p>
+      </div>
       {slide.evidenceNote ? <p className="evidence-note">{slide.evidenceNote}</p> : null}
     </aside>
   );

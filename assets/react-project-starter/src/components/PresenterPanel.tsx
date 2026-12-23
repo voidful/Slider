@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, RotateCcw, Square, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SlideRenderer } from "./SlideRenderer";
+import { currentNote } from "../lib/presentationBuilds";
 import type { BlackoutMode, PresenterSnapshot } from "../lib/presenterWindow";
 import type { Slide, Theme } from "../types";
 
@@ -85,6 +86,7 @@ export function PresenterPanel({
   const slide = slides[current];
   const nextSlide = slides[current + 1];
   const progress = slides.length ? ((current + 1) / slides.length) * 100 : 0;
+  const stepNote = currentNote(slide, state.revealed);
   const canPrev = current > 0 || state.revealed > 0;
   const canNext = current < slides.length - 1 || state.revealed < state.buildCount;
 
@@ -129,6 +131,7 @@ export function PresenterPanel({
           <div className="presenter-notes">
             <p className="presenter-section-label">Speaker notes</p>
             <h2>{slide?.title ?? "End of deck"}</h2>
+            {stepNote ? <p className="step-note">{stepNote}</p> : null}
             <p>{slide?.speakerNote || "No speaker notes for this slide."}</p>
             {slide?.evidenceNote ? <p className="presenter-evidence-note">{slide.evidenceNote}</p> : null}
           </div>

@@ -112,10 +112,11 @@ def assert_motion_contract() -> list[str]:
         failures += [f'{label} motion {k} {found[k]} differ from render_slideshow_artifact.py {v}' for k, v in expected.items() if found[k] != v]
     tokens = {'assets/html-slideshow-starter/paper-presentation.html': ['// @render-motion', 'function finishMotion()', 'id="motion-panel"', 'renderMotionInspector', 'function compileScene', 'function compileChart', 'function playSceneBeat', 'function playFocusMotion', 'function currentNote'], 'scripts/browser_slide_audit.py': ["readFunction('finishMotion')"],
               'assets/react-project-starter/src/lib/presentationConfig.ts': ['// @render-motion'], 'assets/react-slideshow-starter/App.tsx': ['// @render-motion', 'getSnapshotBeforeUpdate', 'Motion.finish()'], 'assets/react-project-starter/src/components/MotionStage.tsx': ['getSnapshotBeforeUpdate', 'finishMotion()'], 'assets/react-project-starter/scripts/export-static.mjs': ['?motion=none']}
-    import check_scenes; html = (ROOT / 'assets/html-slideshow-starter/paper-presentation.html').read_text(encoding='utf-8')
-    effects = (ids(html, r'const SCENE_ENTER') or []) + (ids(html, r'const SCENE_EFFECTS') or [])
-    if effects != list(check_scenes.SCENE_EFFECTS): failures.append(f'HTML scene effects {effects} differ from check_scenes.py {list(check_scenes.SCENE_EFFECTS)}')
-    if ids(html, r'CHART_KINDS') != list(check_scenes.CHART_KINDS): failures.append(f"HTML chart kinds {ids(html, r'CHART_KINDS')} differ from check_scenes.py {list(check_scenes.CHART_KINDS)}")
+    import check_scenes
+    for label, rel in {'HTML': 'assets/html-slideshow-starter/paper-presentation.html', 'React': 'assets/react-project-starter/src/lib/scene.ts'}.items():
+        text = (ROOT / rel).read_text(encoding='utf-8'); effects = (ids(text, r'const SCENE_ENTER') or []) + (ids(text, r'const SCENE_EFFECTS') or []); kinds = ids(text, r'CHART_KINDS')
+        if effects != list(check_scenes.SCENE_EFFECTS): failures.append(f'{label} scene effects {effects} differ from check_scenes.py {list(check_scenes.SCENE_EFFECTS)}')
+        if kinds != list(check_scenes.CHART_KINDS): failures.append(f'{label} chart kinds {kinds} differ from check_scenes.py {list(check_scenes.CHART_KINDS)}')
     missing = {rel: [t for t in needed if t not in (ROOT / rel).read_text(encoding='utf-8')] for rel, needed in tokens.items()}; return failures + [f'Motion contract is incomplete in {rel}: missing {m}' for rel, m in missing.items() if m]
 
 def validate_typescript_files(paths: list[Path]) -> tuple[list[str], list[str]]:
@@ -215,7 +216,7 @@ def run_roundtrip() -> tuple[list[str], list[str]]:
             react_out,
             project_dir/'src/App.tsx',
             project_dir/'src/components/AudienceDeck.tsx',
-            project_dir/'src/components/MotionStage.tsx', project_dir/'src/components/TweaksPanel.tsx',
+            project_dir/'src/components/MotionStage.tsx', project_dir/'src/components/SceneFrame.tsx', project_dir/'src/components/TweaksPanel.tsx',
             project_dir/'src/components/SlideRenderer.tsx',
             project_dir/'src/components/PresenterPanel.tsx',
             project_dir/'src/components/ReviewPanel.tsx',
@@ -229,7 +230,7 @@ def run_roundtrip() -> tuple[list[str], list[str]]:
             project_dir/'src/lib/usePresentationInput.ts',
             project_dir/'src/lib/reviewComments.ts',
             project_dir/'src/lib/deckDesign.ts',
-            project_dir/'src/lib/motion.ts', project_dir/'src/lib/useTweaks.ts',
+            project_dir/'src/lib/motion.ts', project_dir/'src/lib/scene.ts', project_dir/'src/lib/useTweaks.ts',
         ]
         ts_files = [path for path in ts_files if path.exists()]
         ts_failures, ts_warnings = validate_typescript_files(ts_files)
@@ -355,7 +356,7 @@ def main() -> None:
         roundtrip_failures, roundtrip_warnings = [f'Roundtrip command failed: {(exc.stderr or exc.stdout or str(exc)).strip()}'], []
     failures.extend(roundtrip_failures)
     warnings = roundtrip_warnings
-    runs = {name: subprocess.Popen([sys.executable, str(SCRIPTS_DIR / name)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) for name in ('test_layout_stress.py', 'test_motion.py')}
+    runs = {name: subprocess.Popen([sys.executable, str(SCRIPTS_DIR / name)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) for name in ('test_layout_stress.py', 'test_motion.py', 'test_react_scenes.py')}
     for name, run in runs.items():
         result = json.loads(run.communicate()[0] or json.dumps({'failures': [f'{name} produced no report'], 'warnings': []}))
         failures.extend(result['failures']); warnings = warnings + result['warnings']
