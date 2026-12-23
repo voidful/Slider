@@ -4,6 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Slide } from "../types";
 import { currentNote } from "../lib/presentationBuilds";
 import { useModalDialog } from "../lib/useModalDialog";
+import { LanguageSwitch, ui, useUiLanguage } from "../lib/interfaceLanguage";
 
 const OVERVIEW_COLUMNS = 3;
 
@@ -47,9 +48,9 @@ export function OverviewPanel({
 
   return (
     <div ref={containerRef} className="floating-panel overview-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <h2 id={titleId} className="sr-only">Slide overview — {slides.length} slides</h2>
+      <h2 id={titleId} className="sr-only">{ui("Slide overview: {n} slides", { n: slides.length })}</h2>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-      <div className="panel-grid" role="listbox" aria-label="Slides" onKeyDown={onGridKeyDown}>
+      <div className="panel-grid" role="listbox" aria-label={ui("Slides")} onKeyDown={onGridKeyDown}>
         {slides.map((slide, index) => (
           <button
             className="overview-card"
@@ -91,11 +92,11 @@ export function NotesPanel({ current, slide, revealedBuilds, onClose }: { curren
 
   return (
     <aside ref={ref} className="floating-panel notes-panel" role="region" aria-labelledby={titleId}>
-      <p className="panel-kicker">Slide {current + 1}</p>
+      <p className="panel-kicker">{ui("Slide {n}", { n: current + 1 })}</p>
       <h2 id={titleId}>{slide.title}</h2>
       <div>
         {stepNote ? <p className="step-note">{stepNote}</p> : null}
-        <p>{slide.speakerNote || "No speaker notes for this slide."}</p>
+        <p>{slide.speakerNote || ui("No speaker notes for this slide.")}</p>
       </div>
       {slide.evidenceNote ? <p className="evidence-note">{slide.evidenceNote}</p> : null}
     </aside>
@@ -118,7 +119,7 @@ export function ClickNavZones({
       <button
         className="click-nav-zone click-nav-zone-prev"
         type="button"
-        aria-label="Previous slide"
+        aria-label={ui("Previous slide")}
         tabIndex={-1}
         disabled={!canPrev}
         onClick={onPrev}
@@ -126,7 +127,7 @@ export function ClickNavZones({
       <button
         className="click-nav-zone click-nav-zone-next"
         type="button"
-        aria-label="Next slide"
+        aria-label={ui("Next slide")}
         tabIndex={-1}
         disabled={!canNext}
         onClick={onNext}
@@ -136,30 +137,32 @@ export function ClickNavZones({
 }
 
 export function HelpPanel({ onClose }: { onClose: () => void }) {
+  const language = useUiLanguage();
   const { containerRef, titleId } = useModalDialog<HTMLDivElement>(onClose);
   return (
-    <div ref={containerRef} className="floating-panel help-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div ref={containerRef} className="floating-panel help-panel" role="dialog" lang={language} aria-modal="true" aria-labelledby={titleId}>
       <div className="panel-header">
-        <p id={titleId}>Keyboard</p>
-        <button type="button" className="icon-button" onClick={onClose} aria-label="Close keyboard help">
+        <p id={titleId}>{ui("Keyboard")}</p>
+        <button type="button" className="icon-button" onClick={onClose} aria-label={ui("Close keyboard help")}>
           <X aria-hidden="true" />
         </button>
       </div>
       <dl>
-        <div><dt>← / →</dt><dd>Previous / next presenter beat</dd></div>
-        <div><dt>Space</dt><dd>Reveal next build or advance</dd></div>
-        <div><dt>Type number</dt><dd>Jump to slide (e.g. 1 2 → slide 12)</dd></div>
-        <div><dt>Home / End</dt><dd>First / last slide</dd></div>
-        <div><dt>O / N</dt><dd>Overview, speaker notes</dd></div>
-        <div><dt>C / V / D</dt><dd>Comments, visuals, design lock</dd></div>
-        <div><dt>T</dt><dd>Live tweaks</dd></div>
-        <div><dt>P / L / F</dt><dd>Presenter, laser, fullscreen</dd></div>
-        <div><dt>B / W</dt><dd>Black screen, white screen</dd></div>
-        <div><dt>Esc</dt><dd>Close panel / clear blackout</dd></div>
-        <div><dt>? </dt><dd>This help</dd></div>
-        <div><dt>Swipe / Wheel</dt><dd>Beat-aware navigation</dd></div>
+        <div><dt>← / →</dt><dd>{ui("Previous / next presenter beat")}</dd></div>
+        <div><dt>{ui("Space")}</dt><dd>{ui("Reveal next build or advance")}</dd></div>
+        <div><dt>{ui("Type number")}</dt><dd>{ui("Jump to slide (e.g. 1 2 → slide 12)")}</dd></div>
+        <div><dt>Home / End</dt><dd>{ui("First / last slide")}</dd></div>
+        <div><dt>O / N</dt><dd>{ui("Overview, speaker notes")}</dd></div>
+        <div><dt>C / V / D</dt><dd>{ui("Comments, visuals, design lock")}</dd></div>
+        <div><dt>T</dt><dd>{ui("Live tweaks")}</dd></div>
+        <div><dt>P / L / F</dt><dd>{ui("Presenter, laser, fullscreen")}</dd></div>
+        <div><dt>B / W</dt><dd>{ui("Black screen, white screen")}</dd></div>
+        <div><dt>Esc</dt><dd>{ui("Close panel / clear blackout")}</dd></div>
+        <div><dt>? </dt><dd>{ui("This help")}</dd></div>
+        <div><dt>{ui("Swipe / Wheel")}</dt><dd>{ui("Beat-aware navigation")}</dd></div>
       </dl>
-      <p className="panel-footnote">P · L · F · C · V · D · T are projection-side; B · W · O · N work everywhere.</p>
+      <p className="panel-footnote">{ui("P · L · F · C · V · D · T are projection-side; B · W · O · N work everywhere.")}</p>
+      <LanguageSwitch />
     </div>
   );
 }

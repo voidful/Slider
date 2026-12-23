@@ -64,9 +64,9 @@ FILM = """<style>.controls,.hint,.toast,.slider-toast,.controls-bar,.control-doc
     ready(){document.getElementById('deck-wrapper').classList.add('simulated-fs');document.body.classList.add('fs-active');if(typeof scaleDeck==='function')scaleDeck()},
   };
   const key=name=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key:name,bubbles:true,cancelable:true}));
-  const said=()=>(document.querySelector('.deck-live')||document.querySelector('.sr-only[role="status"]'))?.textContent||'';
+  const counted=()=>(document.querySelector('.slide-counter,.control-counter')?.textContent.match(/\\d+/g)||[]).map(Number);// slide, slides, step, steps: "3 / 12 · 1/4" in every interface language
   const react={
-    steps:()=>Number(/(?:step|build) \\d+ of (\\d+)$/.exec(said())?.[1]||0),
+    steps:()=>counted()[3]||0,
     anims:()=>document.getAnimations(),
     active:()=>__film.busy>0||document.getAnimations().some(anim=>anim.playState!=='finished'&&Number.isFinite(ending(anim))),
     async rest(n,step){
@@ -74,7 +74,7 @@ FILM = """<style>.controls,.hint,.toast,.slider-toast,.controls-bar,.control-doc
       for(let i=0;i<200&&(i<3||react.active());i++){__film.step(200);document.getAnimations().forEach(anim=>{if(Number.isFinite(ending(anim)))anim.finish()});await rest();await rest()}
       __film.step(1000);__film.rolling=false;
     },
-    press(){if(shot.back)key('ArrowLeft');else if(shot.slide||shot.step)key('ArrowRight');else [...document.querySelectorAll('button')].find(button=>/replay/i.test(button.textContent)).click()},
+    press(){if(shot.back)key('ArrowLeft');else if(shot.slide||shot.step)key('ArrowRight');else document.querySelector('.motion-replay,.tweak-replay').click()},
     ready(){if(!shot.slide&&!shot.step&&!shot.back){key('m');key('t')}},// one of them opens the panel whose Replay button plays the first slide's entrance
   };
   const deck=typeof getRevealOrder==='function'?html:react;
@@ -108,7 +108,7 @@ FILM = """<style>.controls,.hint,.toast,.slider-toast,.controls-bar,.control-doc
     for(let i=0;i<200&&!document.querySelector('#slide-root .slide,.motion-managed');i++)await rest();
     await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));
     for(const near of [Math.max(0,shot.slide-1),shot.slide]){await deck.rest(near);if(near<shot.slide)shot.before=deck.steps(near);await rest()}
-    if(shot.count){document.documentElement.dataset.steps=deck.steps(shot.slide);document.documentElement.dataset.slides=deck===html?slides.length:Number(/of (\\d+):/.exec(said())?.[1]);return}
+    if(shot.count){document.documentElement.dataset.steps=deck.steps(shot.slide);document.documentElement.dataset.slides=deck===html?slides.length:counted()[1];return}
     deck.ready();
     const label=text=>{const tag=document.createElement('div');tag.textContent=text;tag.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;padding:6px 14px;background:#111;color:#ffe14d;font:700 26px/1.2 ui-monospace,Menlo,monospace';document.body.appendChild(tag)};
     await start();

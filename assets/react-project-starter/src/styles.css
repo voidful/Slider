@@ -1751,20 +1751,20 @@ button {
 }
 
 .help-panel {
-  top: 70px;
+  top: 56px;
   right: 28px;
-  width: 324px;
+  width: 392px;
 }
 
 .help-panel dl {
   display: grid;
-  gap: 12px;
-  margin: 16px 0 0;
+  gap: 7px;
+  margin: 10px 0 0;
 }
 
 .help-panel dl div {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 108px minmax(0, 1fr);
   gap: 14px;
 }
 

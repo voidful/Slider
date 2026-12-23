@@ -46,6 +46,18 @@ Also support when practical:
 - **Print and PDF:** Ctrl/⌘ P or File › Print renders every slide at its final build on its own 1200×675 page. File › Print handout puts each slide above its notes on A4. Turn on background graphics if the browser asks.
 - **Speaker notes** accept light Markdown: blank-line paragraphs, `-` or `1.` lists, `**bold**`, `*italic*`, and `` `code` ``.
 
+## Interface language
+
+Controls, panels, messages, and screen-reader lines exist in English, Traditional Chinese (`zh-Hant`), and Simplified Chinese (`zh-Hans`) in all three outputs. The slides are never translated.
+
+| Who reads it | Which language |
+|:---|:---|
+| The speaker: toolbars, panels, editor, Guide, presenter window | `?ui=` in the address, then the last choice in Help (`?`), then Chinese when the browser's first language is Chinese, then Chinese when the deck is Chinese, else English |
+| Someone with a phone: remote and audience page | The same order on the phone, with a switch under **More** on the remote |
+| The room: audience QR card, printed notes, text handout, text a new slide starts with | The language of the deck, whatever the speaker chose |
+
+The switch works at once and does not replay motion or change the slide. An exported deck starts over from its reader's language. Prompts for the agent, names of effects (`flow`, `rise`), layout ids, and keys stay in English, because the slide plan uses them.
+
 ## Phone as speaker remote
 
 Press `R` (or the phone button), scan the QR code, and the phone opens on **Present**, a speaker view built for one hand:

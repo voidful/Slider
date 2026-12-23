@@ -1,6 +1,7 @@
 import { Image as ImageIcon } from "lucide-react";
 import type { Slide } from "../types";
 import { useModalDialog } from "../lib/useModalDialog";
+import { ui, useUiLanguage } from "../lib/interfaceLanguage";
 
 function visualStatus(slide: Slide) {
   if (slide.visual?.src) return "bound";
@@ -20,17 +21,18 @@ export function VisualAssetPanel({
   onSelect: (index: number) => void;
   onClose: () => void;
 }) {
+  const language = useUiLanguage();
   const { containerRef, titleId } = useModalDialog<HTMLElement>(onClose, { modal: false });
   const visualSlides = slides
     .map((slide, index) => ({ slide, index, status: visualStatus(slide) }))
     .filter((item) => item.status !== "none");
 
   return (
-    <aside ref={containerRef} className="floating-panel visual-assets-panel" role="dialog" aria-labelledby={titleId} data-wheel-nav-ignore>
+    <aside ref={containerRef} className="floating-panel visual-assets-panel" role="dialog" lang={language} aria-labelledby={titleId} data-wheel-nav-ignore>
       <div className="panel-header">
         <div>
-          <p id={titleId}>Visual Assets</p>
-          <span className="panel-subtitle">{visualSlides.length} slide-level bindings</span>
+          <p id={titleId}>{ui("Visual Assets")}</p>
+          <span className="panel-subtitle">{ui("{n} slide-level bindings", { n: visualSlides.length })}</span>
         </div>
         <ImageIcon aria-hidden="true" />
       </div>
@@ -45,18 +47,18 @@ export function VisualAssetPanel({
               type="button"
               onClick={() => onSelect(index)}
             >
-              <span className={`asset-status asset-status-${status}`}>{status}</span>
+              <span className={`asset-status asset-status-${status}`}>{ui(status)}</span>
               <strong>{String(index + 1).padStart(2, "0")} · {slide.title}</strong>
               <span>{slide.visual?.caption || slide.visualBinding?.caption || slide.figureLabel || slide.visualBinding?.label || "Paper visual"}</span>
               <small>
-                {slide.visual?.confidence ? `${slide.visual.confidence} confidence` : null}
-                {slide.visualBinding?.pageNumber ? ` · page ${slide.visualBinding.pageNumber}` : null}
+                {slide.visual?.confidence ? ui("{level} confidence", { level: ui(slide.visual.confidence) }) : null}
+                {slide.visualBinding?.pageNumber ? ` · ${ui("page {n}", { n: slide.visualBinding.pageNumber })}` : null}
                 {slide.visualBindingStatus?.reason ? ` · ${slide.visualBindingStatus.reason}` : null}
               </small>
             </button>
           ))
         ) : (
-          <p className="empty-panel-note">No slide-level visual bindings yet.</p>
+          <p className="empty-panel-note">{ui("No slide-level visual bindings yet.")}</p>
         )}
       </div>
     </aside>

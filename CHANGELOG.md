@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Controls in Chinese
+
+- **The controls of all three outputs now speak Traditional and Simplified Chinese** besides English: toolbars, panels, and the presenter window, and in the HTML deck also the editor, the Guide, and the phone remote. They follow the browser's language, and a Chinese deck opens with Chinese controls. Help (`?`) has a switch, the phone has one under More, and `?ui=zh-Hant`, `?ui=zh-Hans`, or `?ui=en` sets it in the address.
+- What the room reads (audience QR card, printed notes, text handout) keeps the language of the deck. Slides, agent prompts, effect names, and layout ids are not translated.
+- New `scripts/test_interface_language.py` names every sentence without a translation and opens every panel of the HTML deck to look for leftover English. The simulated users now have a browser in their own language.
+- Fixed: a deck exported while phones were connected kept their names and shared notes. The presenter window of the HTML deck had no title. In the React project, the help panel covered the end of the toolbar.
+
 ### Three equal outputs, tested with 200 simulated users
 
 - **The React project and the single-file component now play the whole plan**: focus steps with their zoom, equations term by term, and every content block, with the same labels, math rules, and tables as the HTML deck. Both have a notes panel with the line for the current step, links to a slide and step (`#/5/2`), digits that add up (`1` `2` opens slide 12), black and white screens, and print pages at the final step. A built project opens with a double click, and `npm run export:pdf` prints it without a server.
