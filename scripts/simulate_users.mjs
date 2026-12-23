@@ -293,7 +293,7 @@ async function visit(browser, job) {
       await open("motion=none");
       const times = [];
       for (let i = 0; i < 12; i++) times.push(await page.evaluate(([fn]) => new Promise((done) => { const read = new Function(`return (${fn})()`), from = JSON.stringify(read()), start = performance.now(); document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); const look = () => (JSON.stringify(read()) !== from || performance.now() - start > 2000 ? done(performance.now() - start) : requestAnimationFrame(look)); look(); }), [readPlace.toString()]));
-      const slow = times.sort((a, b) => a - b)[8];
+      const slow = times.sort((a, b) => a - b)[6]; // the median: a busy machine delays some presses, a slow deck all of them
       if (slow > 250) fail("speed", `a press takes ${Math.round(slow)} ms in a deck of ${job.steps.length} slides`);
     },
     async motion() {
