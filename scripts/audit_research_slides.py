@@ -240,7 +240,7 @@ def audit_figure_legibility(slide: dict[str, Any], result: AuditResult) -> None:
             content = block.get("content", [])
             if isinstance(content, list):
                 metric_count = len(content)
-        elif block.get("type") == "figure":
+        elif block.get("type") in ("figure", "scene", "chart"):
             has_figure_block = True
 
     if has_metric_grid and has_figure_block and metric_count >= 3:

@@ -136,6 +136,10 @@ def slide_fields(slide: dict[str, Any]) -> Iterator[tuple[str, str, str]]:
             for key in ("caption", "label", "detail", "placeholder", "leftLabel", "left", "rightLabel", "right"):
                 if content.get(key):
                     yield f"{base}.content.{key}", str(content[key]), "face"
+            beats = content.get("beats") if block.get("type") == "scene" else None
+            for beat_index, beat in enumerate(beats if isinstance(beats, list) else []):
+                if isinstance(beat, dict) and str(beat.get("note") or "").strip():
+                    yield f"{base}.content.beats.{beat_index}.note", str(beat["note"]), "notes"
     note = slide.get("speakerNote")
     if isinstance(note, str) and note.strip():
         yield "speakerNote", note, "notes"

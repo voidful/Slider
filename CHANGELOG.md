@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Motion graphics the agent directs
+
+- New **`scene` block** (HTML deck): one SVG and a list of beats. Cues trace, pop, grow, count, move, recolor, reshape, spotlight, and send dots along a line, and a camera moves in and out. Each press plays one beat, carries its own note, and runs in reverse on Back. The slide can be rendered at any beat directly, so jumps, print, thumbnails, the presenter window, and the handout show the right state.
+- New **`chart` block** (HTML deck): `hbar`, `bar`, `dot`, `line`, and `scatter` from sourced numbers. Baselines arrive first, then the highlighted result passes the best of them and the gap is measured; `frames` replays the chart on the next metric. Bars start at zero.
+- **Figures draw themselves.** The new `draw` effect traces an SVG figure in reading order, assembles a multi-panel bitmap along its gutters, and writes an equation term by term. The new `roll` effect turns digits on reels. New transitions `flow`, `swell`, and `depth`. `editorial` now uses `flow`, `swell`, `draw`, and `roll`; `kinetic` and `cinematic` use them too. The transitions, `draw`, and `roll` also work in both React targets.
+- Entrances use spring curves. Comparison panels arrive from their own sides, pipeline steps hand over through the arrow, and the best table row lights up last.
+- Focus steps move one camera along a smooth zoom path instead of cutting between regions. Slide text no longer shrinks while the camera is on a figure, because a zoomed figure no longer counts as overflow.
+- New `scripts/film_strip.py` turns a slide's entrance or any press into a strip of frames on a stepped clock, so an agent can look at the motion it wrote. New `scripts/check_scenes.py` names cues without a target, small text, and charts without a source; the renderer prints the same lines. New `scripts/test_motion.py` plays every effect to the end and interrupted, forward and backward, and compares each result with motion off; the health check runs it.
+- **Request changes** and comments name the part you clicked inside a scene or chart (`#keys`, “MoE”) instead of the whole slide. The full editor lays slides out at the same height as the stage, so figures and centered slides look the same in both.
+- The opening line of a scene shows on the phone, in the presenter window, and in the notes drawer. `?handout=notes` lists the line for every step. The audience copy removes them.
+- Short equations on objective slides are set larger, and their size follows the printed symbols instead of the LaTeX source.
+- Both READMEs open with a one-minute animated preview of the showcase that links to the full video, which the live-demo site serves.
+- The showcase deck is rebuilt around four scenes and two charts: a paper that becomes a talk, one attention step with real arithmetic, a cue list that runs itself, a phone that controls a screen, BLEU on two language pairs, and the warmup schedule.
+
 ### Audience follow-along and accessible handout
 
 - `U` projects an audience QR code. Phones that scan it follow the presenter's slide, build, and focus, and show the slide as real text (headings, lists, tables with header cells, figures with alt text and captions, math with MathML), with text sizing, browsing, and Back to live. The audience pairs with a separate `aud-…` id and receives only the slide position; the deck ignores anything a follower sends. 21 simultaneous followers were tested from one machine; the deck accepts 150 and points the rest to the text version.

@@ -406,6 +406,64 @@ button {
   mask-image: linear-gradient(90deg, #000 calc(var(--mo-p, 130%) - 26%), transparent var(--mo-p, 130%));
 }
 
+.mo-backdrop,
+.mo-band,
+.mo-space {
+  position: absolute;
+  inset: 0;
+}
+
+.mo-space {
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--text) 7%, var(--frame)), color-mix(in srgb, var(--text) 24%, var(--frame)));
+}
+
+.mo-plane {
+  box-shadow: 0 34px 90px rgba(15, 23, 42, 0.28);
+  backface-visibility: hidden;
+}
+
+.mo-wait {
+  opacity: 0 !important;
+}
+
+.mo-host {
+  position: relative;
+}
+
+.mo-vector {
+  all: initial;
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.figure-frame img.mo-tile {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  background: none;
+  pointer-events: none;
+}
+
+.mo-roll {
+  position: relative;
+  clip-path: inset(0 -0.12em);
+  -webkit-text-fill-color: transparent;
+}
+
+.mo-reel {
+  position: absolute;
+  top: 0;
+  right: -0.5em;
+  left: -0.5em;
+  text-align: center;
+  -webkit-text-fill-color: currentColor;
+}
+
+.mo-reel > span {
+  display: block;
+}
+
 .slide-stage-notes {
   padding-bottom: 176px;
 }

@@ -50,8 +50,8 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 .slide{position:relative}
 .slide>.focus-spot{position:absolute;left:0;top:0;width:0;height:0;z-index:6;border-radius:14px;pointer-events:none;opacity:0;box-shadow:0 0 0 2400px color-mix(in srgb,var(--frame) 70%,transparent),0 0 0 3px color-mix(in srgb,var(--accent) 70%,transparent);transition:opacity .35s ease,left .5s cubic-bezier(.2,.7,.2,1),top .5s cubic-bezier(.2,.7,.2,1),width .5s cubic-bezier(.2,.7,.2,1),height .5s cubic-bezier(.2,.7,.2,1)}
 .slide>.focus-spot.on{opacity:1}
-.evidence-media img[data-focus-zoom]{transform-origin:0 0;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
-@media (prefers-reduced-motion:reduce){.slide>.focus-spot,.evidence-media img[data-focus-zoom]{transition:none}}
+.evidence-media img[data-focus-zoom]{transform-origin:0 0}
+@media (prefers-reduced-motion:reduce){.slide>.focus-spot{transition:none}}
 .slide.density-compact{padding:44px 48px 52px}
 .slide.density-tight{padding:36px 40px 44px}
 .slide.density-compact .title{margin-top:8px;font-size:2.45rem;line-height:1.12}
@@ -88,6 +88,7 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 /* Objective shell — full-height equation layout */
 .objective-shell{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;gap:16px;justify-content:flex-start;padding-top:24px;min-height:0;overflow:hidden}
 .objective-shell .equation-block{margin:auto 0;max-width:90%}
+.objective-shell .equation-block:where(:not(.equation-compact,.equation-tight)){font-size:2.2rem;padding:28px 40px}
 .objective-shell .objective-body{max-width:56ch}
 .objective-shell .bullets{width:fit-content;max-width:100%;text-align:left}
 .build-block[data-place="full"]>*,.build-block[data-place="center"]>*{grid-column:1/-1}
@@ -124,6 +125,11 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 .evidence-frame{border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,0.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 4px 24px rgba(0,0,0,.04);overflow:hidden;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:100%;width:100%;max-width:100%}
 .evidence-media{flex:1 1 auto;min-height:80px;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .evidence-frame img,.evidence-media img,.evidence-media svg{display:block;max-width:100%;max-height:100%;width:auto;height:auto;min-height:0;min-width:0;flex-shrink:1;object-fit:contain;background:transparent}
+.scene-frame{margin:0;display:flex;flex-direction:column;gap:8px;flex:1 1 0;min-width:0;min-height:0;width:100%}
+.scene-stage{position:relative;flex:1 1 0;min-height:120px;min-width:0}
+.scene-stage>svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;font-family:inherit}
+.scene-unit{transform-box:fill-box;transform-origin:50% 50%}
+.scene-caption{font-size:14px;line-height:1.4;color:var(--muted);overflow-wrap:break-word;text-wrap:pretty;flex-shrink:0}
 .evidence-frame figcaption,.visual-caption{border-top:1px solid var(--border);padding:8px 12px;font-size:14px;line-height:1.4;color:var(--muted);background:rgba(255,255,255,0.5);overflow-wrap:break-word;text-wrap:pretty;flex-shrink:0}
 
 .callout-box{background:var(--accent-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:12px;padding:20px 24px;font-size:1.3rem;line-height:1.6;color:var(--text);border-left:4px solid var(--accent);box-shadow:0 4px 20px rgba(0,0,0,.03)}
@@ -452,6 +458,17 @@ body.mobile-presenting{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .mo-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .mo-masking{-webkit-mask-image:linear-gradient(90deg,#000 calc(var(--mo-p,130%) - 26%),transparent var(--mo-p,130%));mask-image:linear-gradient(90deg,#000 calc(var(--mo-p,130%) - 26%),transparent var(--mo-p,130%))}
 .timeline-arrow{transform-origin:0 50%}
+.mo-backdrop,.mo-band,.mo-space{position:absolute;inset:0}
+.mo-space{background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--text) 7%,var(--frame)),color-mix(in srgb,var(--text) 24%,var(--frame)))}
+.mo-plane{box-shadow:0 34px 90px rgba(15,23,42,.28);backface-visibility:hidden}
+.mo-wait{opacity:0!important}
+.mo-host{position:relative}
+.mo-leaving :is(.text-col,.visual-col,.region-left,.region-right,.objective-shell){overflow:visible}
+.mo-vector{all:initial;position:absolute;display:block;pointer-events:none}
+.evidence-media .mo-tile,.visual-frame .mo-tile{position:absolute;max-width:none;max-height:none;pointer-events:none}
+.mo-roll{position:relative;clip-path:inset(0 -.12em);-webkit-text-fill-color:transparent}
+.mo-reel{position:absolute;top:0;left:-.5em;right:-.5em;text-align:center;-webkit-text-fill-color:currentColor}
+.mo-reel>span{display:block}
 
 /* Motion panel (present mode: M or ✦; editor: Motion) */
 .motion-panel{position:absolute;right:20px;bottom:72px;z-index:36;width:356px;max-height:calc(100% - 96px);overflow:auto;border:1px solid var(--toolbar-border);border-radius:12px;background:var(--toolbar-bg);color:var(--toolbar-text);box-shadow:var(--toolbar-shadow);padding:14px 16px 16px;display:none;font:13px/1.4 system-ui,-apple-system,sans-serif}
@@ -522,6 +539,7 @@ body.handout-mode .deck-wrapper,body.handout-mode .editor-toolbar,body.handout-m
 .av-text ul,.av-text ol,.handout ul,.handout ol{margin:.5em 0;padding-left:1.3em}
 .av-text figure,.handout figure{margin:1em 0}
 .av-text img,.handout img{display:block;max-width:100%;height:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.st-scene svg{display:block;width:100%;height:auto;font-family:inherit}
 .av-text figcaption,.handout figcaption{margin-top:.4em;font-size:.9em;color:#334155}
 .st-desc{display:block;margin-top:.25em;font-size:.9em;color:#475569}
 .st-kicker{display:block;font-size:.75em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1d4ed8}
@@ -543,7 +561,7 @@ body.handout-mode .deck-wrapper,body.handout-mode .editor-toolbar,body.handout-m
 .audience-view :focus-visible,.handout :focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 @media print{body.handout-mode .handout section{break-inside:avoid-page}}
 /* Request changes (E): point at the slide, describe the change, copy one prompt for the agent. */
-body.requesting #slide-root [data-bind]{cursor:crosshair}
+body.requesting #slide-root :is([data-bind],.scene-stage){cursor:crosshair}
 body.requesting #slide-root [data-bind]:hover{outline:2px dashed var(--accent);outline-offset:4px;border-radius:4px}
 body.requesting #slide-root [contenteditable="true"]{outline:2px solid var(--accent);outline-offset:4px;cursor:text}
 .request-panel{position:absolute;right:16px;top:16px;z-index:36;width:340px;max-height:calc(100% - 100px);display:none;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.97);box-shadow:0 16px 44px rgba(0,0,0,.16);color:#0f172a;font:13px/1.45 system-ui,-apple-system,sans-serif;backdrop-filter:blur(12px)}
@@ -719,6 +737,7 @@ body.edit-mode.editor-sidebar-closed .editor-sidebar{display:none}
 body.edit-mode.editor-sidebar-closed .editor-main{left:0}
 body.edit-mode.editor-inspector-closed .editor-inspector{display:none}
 body.edit-mode.editor-inspector-closed .editor-main{right:0}
+#edit-slide-root{height:100%}/* the canvas lays out like the stage: figures and scenes fill the same height */
 #edit-deck{position:absolute;left:50%;top:50%;margin-left:-600px;margin-top:-337.5px;flex:0 0 auto}
 .inspector-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);padding:12px 14px;z-index:1}
 .inspector-title{font-size:13px;font-weight:800;color:var(--text)}
@@ -1477,25 +1496,44 @@ function availableRevealTargets(slide){
 /* revealOrder steps. A target string (or {reveal, note}) reveals that element. {focus, region?, note?} keeps the
    layout and moves attention: everything except the target dims, and a figure can zoom into region [x, y, w, h]
    (fractions of the image). A slide that ends on a focus gets a final "clear" step, so the complete slide, which
-   jumps, print, and overviews show, is never dimmed. Notes on steps follow the speaker on the phone and presenter view. */
+   jumps, print, and overviews show, is never dimmed. Notes on steps follow the speaker on the phone and presenter view.
+   A scene or chart block plays its first beat when it appears; every later beat is a step of its own, placed by
+   {beat: "contentBlocks.N"} or, when revealOrder does not mention it, after the other steps. */
 function revealSteps(slide){
-  const available=availableRevealTargets(slide),seen=new Set(),steps=[];
+  const available=availableRevealTargets(slide),seen=new Set(),steps=[],nextBeat=new Map();
+  (slide?.contentBlocks||[]).forEach((block,i)=>{if(isSceneBlock(block)&&(compileScene(block)?.beats.length||0)>1)nextBeat.set(i,1)});
+  const pushBeat=(index,note)=>{
+    const scene=compileScene(slide.contentBlocks[index]),beat=nextBeat.get(index);
+    if(beat===undefined||beat>=scene.beats.length)return false;
+    nextBeat.set(index,beat+1);steps.push({key:`beat:${index}:${beat}`,kind:"beat",target:`contentBlocks.${index}`,block:index,beat,note:note||scene.beats[beat].note});
+    return true;
+  };
   (Array.isArray(slide?.revealOrder)?slide.revealOrder:[]).forEach((entry,i)=>{
     const item=entry&&typeof entry==="object"?entry:{reveal:entry};
     const note=typeof item.note==="string"?item.note.trim():"";
-    if(typeof item.focus==="string"&&item.focus.trim()){
+    if(typeof item.beat==="string"){const index=/^contentBlocks\.(\d+)$/.exec(item.beat.trim());if(index)pushBeat(Number(index[1]),note)}
+    else if(typeof item.focus==="string"&&item.focus.trim()){
       const region=Array.isArray(item.region)&&item.region.length===4&&item.region.every(v=>Number.isFinite(Number(v)))?item.region.map(Number):null;
       steps.push({key:`focus:${i}`,kind:"focus",target:item.focus.trim(),region,note});
     }else if(typeof item.reveal==="string"&&available.has(item.reveal)&&!seen.has(item.reveal)){
-      seen.add(item.reveal);steps.push({key:item.reveal,kind:"reveal",target:item.reveal,note});
+      const index=/^contentBlocks\.(\d+)$/.exec(item.reveal),block=index&&slide.contentBlocks[Number(index[1])];
+      seen.add(item.reveal);steps.push({key:item.reveal,kind:"reveal",target:item.reveal,note:note||(isSceneBlock(block)&&compileScene(block)?.beats[0]?.note)||""});
     }
   });
+  for(const index of nextBeat.keys())while(pushBeat(index,""));
   if(steps.length&&steps[steps.length-1].kind==="focus")steps.push({key:"clear",kind:"clear",target:"",note:""});
   return steps;
 }
 function getRevealOrder(slide){return revealSteps(slide).map(step=>step.key)}
 /* The step the slide is showing after `revealed` steps, for notes and focus. */
 function currentStep(slide,revealed){return revealed>0?revealSteps(slide)[revealed-1]||null:null}
+/* What to say now. Before the first step that is the opening beat of a scene the slide starts with. */
+function openingNote(slide){
+  const later=new Set(revealSteps(slide).filter(step=>step.kind==="reveal").map(step=>step.target)),blocks=slide?.contentBlocks||[];
+  const index=blocks.findIndex((block,i)=>isSceneBlock(block)&&!later.has(`contentBlocks.${i}`)&&compileScene(block)?.beats[0]?.note);
+  return index<0?"":compileScene(blocks[index]).beats[0].note;
+}
+function currentNote(slide,revealed){return revealed>0?currentStep(slide,revealed)?.note||"":openingNote(slide)}
 let morphSource=null;// slide.morph of the slide renderSlide() is drawing: {buildTarget: morphId}
 function buildAttr(target){const id=morphSource&&morphSource[target];return` data-build-target="${esc(target)}"${typeof id==="string"&&id?` data-morph="${esc(id)}"`:""}`}
 function buildBlock(html,target,attrs=""){return`<div class="build-block"${buildAttr(target)}${attrs}>${html}</div>`}
@@ -1507,6 +1545,10 @@ function applyBuildState(container,slide,revealed=state.currentBuild){
     const visible=index<0||index<count;
     el.dataset.buildState=visible?"revealed":"pending";
     if(visible)el.removeAttribute("aria-hidden");else el.setAttribute("aria-hidden","true");
+  });
+  container.querySelectorAll(".scene-stage[data-scene]").forEach(stage=>{
+    const index=Number(stage.dataset.scene),scene=compileScene(slide.contentBlocks?.[index]);
+    if(scene)applySceneState(stage,scene,scene.beats.length?sceneBeatAt(slide,index,count):-1);
   });
   const slideEl=container.querySelector(".slide"),step=currentStep(slide,count);
   if(!slideEl)return;
@@ -1524,10 +1566,11 @@ function focusElements(slideEl,target){
 const imageSizes=new Map();
 document.addEventListener("load",e=>{const img=e.target;if(img instanceof HTMLImageElement&&img.naturalWidth)imageSizes.set(img.src,[img.naturalWidth,img.naturalHeight])},true);
 /* Draw the spotlight and figure zoom for the slide's focus step. Runs after fitting, since it reads final geometry. */
+function clearFocusZoom(slideEl){slideEl.querySelectorAll("img[data-focus-zoom]").forEach(img=>{img.style.transform="";img.removeAttribute("data-focus-zoom")})}
 function layoutFocus(container){
   const slideEl=container&&container.querySelector(".slide");
   if(!slideEl)return;
-  slideEl.querySelectorAll("img[data-focus-zoom]").forEach(img=>{img.style.transform="";img.removeAttribute("data-focus-zoom")});
+  clearFocusZoom(slideEl);
   let spot=slideEl.querySelector(":scope>.focus-spot");
   let focus=null;try{focus=slideEl.dataset.focus?JSON.parse(slideEl.dataset.focus):null}catch(_e){}
   const els=focus?focusElements(slideEl,focus.target):[];
@@ -1551,7 +1594,7 @@ function layoutFocus(container){
   spot.style.left=`${X.toFixed(1)}px`;spot.style.top=`${Y.toFixed(1)}px`;
   spot.style.width=`${Math.min(slideEl.offsetWidth-4-X,(r-l)/scale+pad*2).toFixed(1)}px`;spot.style.height=`${Math.min(slideEl.offsetHeight-4-Y,(b-t)/scale+pad*2).toFixed(1)}px`;
   // The live slide fades the veil in; snapshots (presenter and phone previews) are serialized at once, so set it now.
-  if(fresh&&container===root)requestAnimationFrame(()=>spot.classList.add("on"));
+  if(fresh&&container===root)requestAnimationFrame(()=>{if(slideEl.dataset.focus)spot.classList.add("on")});
   else spot.classList.add("on");
 }
 
@@ -1561,30 +1604,40 @@ function layoutFocus(container){
    kittenjam-motion-library.vercel.app: split rise, blur-in letters, spread, merge,
    scramble, typewriter, line reveal, soft line fade, clip/soft-mask reveals,
    staggered cards, number counters, curtain, circle reveal, split doors, slices,
-   glitch, and pixel dissolve. Web Animations only. Every effect ends on the static
-   layout, text is split only when line breaks stay identical, and any navigation
-   finishes running motion before it continues. See references/motion-graphics.md.
+   glitch, and pixel dissolve. Slider's own effects add choreographed transitions (flow,
+   depth, swell), figures that draw themselves, equations written term by term, rolling
+   digits, authored scenes, and data-driven charts. Web Animations only. Every effect ends
+   on the static layout, text is split only when line breaks stay identical, and any
+   navigation finishes running motion before it continues. See references/motion-graphics.md.
    ═══════════════════════════════════════════════ */
-const MOTION_TRANSITIONS=["none","fade","rise","push","wipe","curtain","circle","doors","slices","zoom","glitch","pixel","morph"];
+const MOTION_TRANSITIONS=["none","fade","flow","rise","push","wipe","swell","curtain","circle","doors","slices","zoom","depth","glitch","pixel","morph"];
 const MOTION_TEXT_EFFECTS=["none","fade-up","rise","blur","spread","merge","scramble","typewriter","lines","soft"];
 const MOTION_CHANNELS={
   kicker:MOTION_TEXT_EFFECTS,title:MOTION_TEXT_EFFECTS,hero:MOTION_TEXT_EFFECTS,text:MOTION_TEXT_EFFECTS,
-  media:["none","fade-up","clip","mask","zoom"],data:["none","count","scramble"],
+  media:["none","fade-up","clip","mask","zoom","draw"],data:["none","count","roll","scramble"],
   group:["none","fade-up","stagger"],emphasis:["none","sweep"]
 };
 const MOTION_PRESETS={
   none:{name:"None",note:"Instant cuts",transition:"none",accent:"none",kicker:"none",title:"none",hero:"none",text:"none",media:"none",data:"none",group:"none",emphasis:"none"},
   subtle:{name:"Subtle",note:"Short fades",transition:"fade",accent:"rise",kicker:"fade-up",title:"fade-up",hero:"fade-up",text:"fade-up",media:"fade-up",data:"none",group:"fade-up",emphasis:"none"},
-  editorial:{name:"Editorial",note:"Push, rising words",transition:"push",accent:"curtain",kicker:"fade-up",title:"rise",hero:"spread",text:"soft",media:"mask",data:"count",group:"stagger",emphasis:"sweep"},
-  kinetic:{name:"Kinetic",note:"Wipes, blur letters",transition:"wipe",accent:"circle",kicker:"rise",title:"blur",hero:"merge",text:"lines",media:"clip",data:"count",group:"stagger",emphasis:"sweep"},
-  cinematic:{name:"Cinematic",note:"Zoom-through, doors",transition:"zoom",accent:"doors",kicker:"fade-up",title:"spread",hero:"blur",text:"soft",media:"zoom",data:"count",group:"stagger",emphasis:"none"},
+  editorial:{name:"Editorial",note:"Flow, self-drawing figures",transition:"flow",accent:"swell",kicker:"fade-up",title:"rise",hero:"rise",text:"soft",media:"draw",data:"roll",group:"stagger",emphasis:"sweep"},
+  kinetic:{name:"Kinetic",note:"Wipes, blur letters",transition:"wipe",accent:"circle",kicker:"rise",title:"blur",hero:"merge",text:"lines",media:"draw",data:"roll",group:"stagger",emphasis:"sweep"},
+  cinematic:{name:"Cinematic",note:"Camera depth, doors",transition:"depth",accent:"doors",kicker:"fade-up",title:"spread",hero:"spread",text:"soft",media:"zoom",data:"count",group:"stagger",emphasis:"none"},
   digital:{name:"Digital",note:"Glitch, scramble",transition:"glitch",accent:"pixel",kicker:"typewriter",title:"scramble",hero:"scramble",text:"blur",media:"clip",data:"scramble",group:"stagger",emphasis:"sweep"}
 };
 const MOTION_KEYS=["transition","accent",...Object.keys(MOTION_CHANNELS)];
 const MOTION_EASE={out:"cubic-bezier(.22,1,.36,1)",expo:"cubic-bezier(.16,1,.3,1)",inOut:"cubic-bezier(.65,0,.35,1)",in:"cubic-bezier(.55,0,1,.45)",soft:"cubic-bezier(.33,1,.68,1)",card:"cubic-bezier(.215,.61,.355,1)"};
-const MOTION_GAPS={kicker:70,title:120,hero:150,text:110,media:130,group:80,emphasis:110};
-const MOTION_TARGETS=".label,.hero-text,.title,.body-text,.bullet,.quote-block,.callout-box,.limitation-block,.equation-block,.equation-explain,.table-caption,.evidence-frame,.placeholder,.visual-frame,.metric-card,.metric,.comparison-panel>div,.timeline-step,.timeline-arrow,.result-table tr";
-const MOTION_OWNERS=".metric-card,.metric,.comparison-panel>div,.evidence-frame,.placeholder,.visual-frame,.equation-block,.quote-block,.timeline-step,.callout-box";
+/* Spring curves as CSS linear() easings; zeta is the damping ratio (1 = no overshoot). Browsers without linear() get the closest bezier. */
+function motionSpring(zeta,fallback){
+  try{if(!CSS.supports("transition-timing-function","linear(0,1)"))return fallback}catch(_e){return fallback}
+  const w=6.6/zeta,wd=w*Math.sqrt(1-zeta*zeta);
+  return`linear(${Array.from({length:33},(_,i)=>{const t=i/32;return i===32?1:+(1-Math.exp(-zeta*w*t)*(Math.cos(wd*t)+zeta*w/wd*Math.sin(wd*t))).toFixed(4)}).join(",")})`;
+}
+MOTION_EASE.spring=motionSpring(.82,"cubic-bezier(.22,1,.36,1)");
+MOTION_EASE.pop=motionSpring(.6,"cubic-bezier(.34,1.56,.64,1)");
+const MOTION_GAPS={kicker:70,title:120,hero:150,text:110,media:150,group:95,emphasis:110,scene:200};
+const MOTION_TARGETS=".label,.hero-text,.title,.body-text,.bullet,.quote-block,.callout-box,.limitation-block,.equation-block,.equation-explain,.table-caption,.evidence-frame,.placeholder,.visual-frame,.scene-frame,.metric-card,.metric,.comparison-panel>div,.timeline-step,.timeline-arrow,.result-table tr";
+const MOTION_OWNERS=".metric-card,.metric,.comparison-panel>div,.scene-frame,.evidence-frame,.placeholder,.visual-frame,.equation-block,.quote-block,.timeline-step,.callout-box";
 const MOTION_SPLIT_BLOCKERS=".katex,img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
 const MOTION_CJK=/[\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef\uac00-\ud7af]/;
 const MOTION_CLOSE=/^[、。，．・：；？！ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ」』）】〉》〕｝〗〙〛’”…‥,.;:!?)\]}%％]$/;
@@ -1793,11 +1846,14 @@ function fxSpread(el,t,ctx){
     if(!row){row={top,min:left,max:right,units:[]};rows.push(row)}
     row.min=Math.min(row.min,left);row.max=Math.max(row.max,right);row.units.push(unit);
   }
-  trackSplit(split,()=>rows.flatMap(row=>{
-    const center=(row.min+row.max)/2;
-    return row.units.map(unit=>{const dx=(center-(unit.offsetLeft+unit.offsetWidth/2))*.9;return motionAnimate(unit,[{opacity:0,filter:"blur(8px)",transform:`translateX(${dx.toFixed(1)}px)`},{opacity:1,offset:.45},{opacity:1,filter:"blur(0px)",transform:"none"}],{duration:ctx.S(1000),delay:ctx.S(t),easing:MOTION_EASE.expo})});
+  trackSplit(split,()=>rows.flatMap((row,r)=>{
+    const center=(row.min+row.max)/2,half=Math.max(1,(row.max-row.min)/2);
+    return row.units.map(unit=>{
+      const off=unit.offsetLeft+unit.offsetWidth/2-center,far=Math.abs(off)/half;
+      return motionAnimate(unit,[{opacity:0,filter:"blur(5px)",transform:`translateX(${(-off*.16).toFixed(1)}px)`},{opacity:1,filter:"blur(0px)",offset:.6},{opacity:1,filter:"blur(0px)",transform:"none"}],{duration:ctx.S(1050),delay:ctx.S(t+r*90+far*190),easing:MOTION_EASE.out});
+    });
   }));
-  return t+1000;
+  return t+(rows.length-1)*90+1240;
 }
 function fxMerge(el,t,ctx){
   const split=splitMotionLines(el);
@@ -1885,27 +1941,829 @@ function fxZoom(el,t,ctx){
   motionAnimate(el,[{opacity:0,transform:"scale(1.06)",filter:"blur(8px)"},{opacity:1,transform:"none",filter:"blur(0px)"}],{duration:ctx.S(900),delay:ctx.S(t),easing:MOTION_EASE.out});
   return t+900;
 }
-const MOTION_MEDIA_FX={"fade-up":fxFadeUp,clip:fxClip,mask:fxMask,zoom:fxZoom};
+/* ── Figures that draw themselves ──
+   draw reads the figure and picks the motion its content calls for: a vector figure traces its strokes, grows its bars,
+   and pops its boxes in the order they were authored; an equation is written term by term; a bitmap assembles panel by
+   panel along its own white gutters. The figure at rest is always the original element, untouched. */
+const MOTION_FIGURES=".scene-frame,.evidence-frame,.visual-frame,.placeholder,.equation-block";
+const SVG_NS="http://www.w3.org/2000/svg";
+const SVG_SKIP="defs,clipPath,mask,marker,symbol,pattern,linearGradient,radialGradient,filter,title,desc,metadata,style";
+/* Hides el until t, then measures and runs: images have decoded by then, and nothing is measured that may not play. */
+function motionDefer(el,t,ctx,run){
+  let timer=0;
+  el.classList.add("mo-wait");
+  const job=motionJob(()=>{clearTimeout(timer);el.classList.remove("mo-wait")}),img=el.querySelector("img"),deadline=performance.now()+ctx.S(t)+500;
+  const tick=()=>{
+    if(img&&!img.complete&&performance.now()<deadline){timer=setTimeout(tick,30);return}
+    endMotionJob(job);
+    if(el.isConnected)try{run()}catch(_e){}
+  };
+  timer=setTimeout(tick,ctx.S(t));
+}
+function fxDraw(el,t,ctx){
+  if(el.matches(".equation-block"))return fxWrite(el,t,ctx);
+  if(!el.querySelector("img,svg"))return fxMask(el,t,ctx);
+  motionDefer(el,t,ctx,()=>{
+    const media=el.querySelector("img,svg"),caption=el.querySelector("figcaption");
+    motionAnimate(el,[{opacity:0,transform:"translateY(16px)"},{opacity:1,transform:"none"}],{duration:ctx.S(560),easing:MOTION_EASE.out});
+    const end=media.tagName==="IMG"?drawVectorImage(media,120,ctx)||assembleImage(media,100,ctx)||revealImage(media,60,ctx):drawVector(media,120,ctx);
+    if(caption)motionAnimate(caption,[{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:ctx.S(520),delay:ctx.S(Math.max(260,end-420)),easing:MOTION_EASE.out});
+  });
+  return t+1500;
+}
+function revealImage(img,t,ctx){
+  motionAnimate(img,[{clipPath:"inset(0% 100% 0% 0%)",transform:"scale(1.05)"},{clipPath:"inset(0% 0% 0% 0%)",transform:"none"}],{duration:ctx.S(1050),delay:ctx.S(t),easing:MOTION_EASE.inOut});
+  return t+1050;
+}
+/* An SVG figure in <img> cannot animate inside, so a sanitized copy plays in a shadow root exactly over it (its styles and
+   ids stay inside), then dissolves into the untouched original. */
+function parseSvg(text){
+  let svg=null;
+  const source=String(text||"").replace(/<svg\b(?![^>]*\sxmlns=)/i,`<svg xmlns="${SVG_NS}"`),parser=new DOMParser();
+  try{svg=parser.parseFromString(source,"image/svg+xml").documentElement}catch(_e){}
+  if(!svg||svg.localName!=="svg"||svg.querySelector("parsererror"))svg=parser.parseFromString(source,"text/html").querySelector("svg");// hand-written markup: undeclared prefixes, &nbsp;
+  if(!svg)return null;
+  svg.querySelectorAll("script,foreignObject,iframe,animate,animateTransform,animateMotion,set").forEach(node=>node.remove());
+  for(const node of [svg,...svg.querySelectorAll("*")])for(const attr of [...node.attributes]){
+    if(/^on/i.test(attr.name)||(/^(?:xlink:)?href$/i.test(attr.name)&&!/^(?:#|data:image\/)/i.test(attr.value.trim())))node.removeAttribute(attr.name);
+  }
+  svg.querySelectorAll("style").forEach(node=>{node.textContent=node.textContent.replace(/@import[^;]*;?/gi,"").replace(/url\(\s*['"]?(?!#|data:)[^)]*\)/gi,"none")});
+  if(!svg.getAttribute("viewBox")){const w=parseFloat(svg.getAttribute("width")),h=parseFloat(svg.getAttribute("height"));if(w&&h)svg.setAttribute("viewBox",`0 0 ${w} ${h}`)}
+  svg.setAttribute("width","100%");svg.setAttribute("height","100%");
+  return document.importNode(svg,true);
+}
+function drawVectorImage(img,t,ctx){
+  const src=img.getAttribute("src")||"",head=/^data:image\/svg\+xml([^,]*),/i.exec(src);
+  if(!head||!img.offsetWidth||!img.parentElement.attachShadow)return 0;
+  let text="";
+  try{const body=src.slice(head[0].length);text=/;base64/i.test(head[1])?new TextDecoder().decode(Uint8Array.from(atob(body),ch=>ch.charCodeAt(0))):decodeURIComponent(body)}catch(_e){return 0}
+  const svg=parseSvg(text),parent=img.parentElement;
+  if(!svg)return 0;
+  parent.classList.add("mo-host");
+  const host=document.createElement("div");
+  host.className="mo-vector";host.setAttribute("aria-hidden","true");
+  Object.assign(host.style,{left:`${img.offsetLeft}px`,top:`${img.offsetTop}px`,width:`${img.offsetWidth}px`,height:`${img.offsetHeight}px`,background:getComputedStyle(img).backgroundColor});
+  host.attachShadow({mode:"open"}).appendChild(svg);parent.appendChild(host);
+  const drop=()=>{host.remove();parent.classList.remove("mo-host")},end=drawVector(svg,t,ctx);
+  if(!end){drop();return 0}
+  const total=end+200;
+  afterMotion([
+    motionAnimate(img,[{opacity:0},{opacity:0,offset:1-200/total},{opacity:1,offset:1-100/total},{opacity:1}],{duration:ctx.S(total),easing:"linear"}),
+    motionAnimate(host,[{opacity:1},{opacity:1,offset:1-100/total},{opacity:0}],{duration:ctx.S(total),easing:"linear",fill:"both"})
+  ],drop);
+  return end;
+}
+/* Classifies every visible leaf from its geometry, then staggers the leaves in document order. Authors can override with
+   data-motion="draw|pop|grow-up|grow-right|wipe|fade|none" and data-motion-order. Returns 0 when the figure is too dense. */
+function svgBox(el){
+  const b=el.getBBox(),m=el.getCTM()||{a:1,b:0,c:0,d:1,e:0,f:0},xs=[],ys=[];
+  for(const [x,y] of [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]){xs.push(m.a*x+m.c*y+m.e);ys.push(m.b*x+m.d*y+m.f)}
+  const x=Math.min(...xs),y=Math.min(...ys);
+  return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};
+}
+/* scope limits the drawing to one group: a scene draws itself group by group. */
+function drawVector(svg,t,ctx,scope=svg){
+  const leaves=[];
+  (function walk(node){
+    for(const el of node.children){
+      if(el.matches(SVG_SKIP))continue;
+      if(/^(?:g|a|svg|switch)$/.test(el.localName)&&el.children.length&&!el.matches('[data-motion],[id^="text_"]'))walk(el);
+      else if(el.localName!=="g"||el.children.length)leaves.push(el);
+    }
+  })(scope);
+  const frame=svg.getBoundingClientRect(),W=svg.clientWidth||frame.width,H=svg.clientHeight||frame.height;
+  if(!leaves.length||leaves.length>420||!W)return 0;
+  const units=leaves.map((el,i)=>{
+    const{x,y,w,h}=svgBox(el),cs=getComputedStyle(el),hint=el.getAttribute("data-motion");
+    const filled=cs.fill!=="none"&&Number(cs.fillOpacity)>0&&!/^rgba\(.*, 0\)$/.test(cs.fill),stroked=cs.stroke!=="none"&&parseFloat(cs.strokeWidth)>0;
+    let kind="fade";
+    if(hint)kind=hint;
+    else if(el.localName==="text"||/^text_/.test(el.id))kind="text";
+    else if(el.localName==="image"||el.localName==="use"&&w*h>.2*W*H)kind="fade";
+    else if(w*h>.8*W*H)kind="base";
+    else if(!filled&&stroked)kind="draw";
+    else if(Math.max(w,h)<.035*W)kind="dot";
+    else kind="box";
+    return{el,kind,x,y,w,h,order:Number(el.getAttribute("data-motion-order")??i),end:0};
+  }).filter(u=>u.kind!=="none").sort((a,b)=>a.order-b.order);
+  /* Two or more boxes that share a baseline and a thickness but differ in length are bars, so they grow from that baseline. */
+  const boxes=units.filter(u=>u.kind==="box"),near=(a,b,tol)=>Math.abs(a-b)<=tol;
+  for(const u of boxes){
+    const column=boxes.filter(o=>near(o.y+o.h,u.y+u.h,1.5)&&near(o.w,u.w,Math.max(1.5,u.w*.12))),row=boxes.filter(o=>near(o.x,u.x,1.5)&&near(o.h,u.h,Math.max(1.5,u.h*.12)));
+    const varies=(list,key)=>list.length>1&&Math.max(...list.map(o=>o[key]))-Math.min(...list.map(o=>o[key]))>.05*Math.max(...list.map(o=>o[key]));
+    if(varies(column,"h"))u.kind="grow-up";else if(varies(row,"w"))u.kind="grow-right";
+  }
+  const paced=units.filter(u=>u.kind!=="base"),span=Math.max(240,Math.min(900,paced.length*46));
+  let previous=null;
+  units.forEach(u=>{
+    if(u.kind==="base")u.at=t;
+    else{
+      u.at=t+span*(paced.length>1?paced.indexOf(u)/(paced.length-1):0);
+      if(u.kind==="text"){
+        const cx=u.x+u.w/2,cy=u.y+u.h/2,home=boxes.filter(b=>cx>b.x&&cx<b.x+b.w&&cy>b.y&&cy<b.y+b.h).sort((a,b)=>a.w*a.h-b.w*b.h)[0];
+        if(home&&home.at!=null)u.at=Math.max(u.at,home.at+90);
+      }
+      /* An arrowhead lands when its line reaches it. */
+      if(u.kind==="dot"&&previous&&previous.kind==="draw")u.at=Math.max(u.at,previous.end-140);
+    }
+    u.end=u.at+vectorEnter(svgHost(u.el),u.kind,u.at,ctx);
+    previous=u;
+  });
+  return Math.max(...units.map(u=>u.end));
+}
+/* Scale and translate use the individual CSS properties, which compose with a transform attribute only from outside it. */
+function svgHost(el){
+  if(!el.hasAttribute("transform"))return el;
+  const wrap=document.createElementNS(SVG_NS,"g");
+  el.replaceWith(wrap);wrap.appendChild(el);
+  return wrap;
+}
+/* One SVG entrance: shared by self-drawing figures, scenes, and charts. Returns its duration at 1x speed. */
+function vectorEnter(el,kind,at,ctx,options={}){
+  const shown=getComputedStyle(el).opacity;
+  /* transform-box is keyframed with the motion, so nothing stays on the element afterwards. */
+  const go=(frames,ms,easing)=>{const duration=options.dur||ms;motionAnimate(el,/^(?:draw|fade|base|wipe)$/.test(kind)?frames:frames.map(f=>({transformBox:"fill-box",transformOrigin:"50% 50%",...f})),{duration:ctx.S(duration),delay:ctx.S(at),easing:MOTION_EASE[options.ease]||easing});return duration};
+  switch(kind){
+    case"base":return go([{opacity:0},{opacity:shown}],320,"ease-out");
+    case"text":case"rise":return go([{opacity:0,translate:"0 12px"},{opacity:shown,translate:"0 0"}],480,MOTION_EASE.out);
+    case"dot":return go([{opacity:0,scale:"0"},{opacity:shown,offset:.3},{opacity:shown,scale:"1"}],460,MOTION_EASE.pop);
+    case"box":case"pop":return go([{opacity:0,scale:".72"},{opacity:shown,offset:.35},{opacity:shown,scale:"1"}],660,MOTION_EASE.pop);
+    case"grow-up":return go([{scale:"1 0",transformOrigin:"50% 100%"},{scale:"1 1",transformOrigin:"50% 100%"}],900,MOTION_EASE.expo);
+    case"grow-down":return go([{scale:"1 0",transformOrigin:"50% 0%"},{scale:"1 1",transformOrigin:"50% 0%"}],900,MOTION_EASE.expo);
+    case"grow-right":return go([{scale:"0 1",transformOrigin:"0% 50%"},{scale:"1 1",transformOrigin:"0% 50%"}],900,MOTION_EASE.expo);
+    case"grow-left":return go([{scale:"0 1",transformOrigin:"100% 50%"},{scale:"1 1",transformOrigin:"100% 50%"}],900,MOTION_EASE.expo);
+    case"wipe":return go([{clipPath:"inset(-20% 100% -20% -2%)"},{clipPath:"inset(-20% -2% -20% -2%)"}],700,MOTION_EASE.inOut);
+    case"draw":{
+      const strokes=typeof el.getTotalLength==="function"?[el]:[...el.querySelectorAll("path,line,polyline,polygon,rect,circle,ellipse")];
+      let longest=0;
+      for(const line of strokes)longest=Math.max(longest,traceStroke(line,at,ctx,options));
+      el.querySelectorAll("text").forEach(node=>vectorEnter(node,"text",at+longest*.5,ctx));
+      return longest||go([{opacity:0},{opacity:shown}],420,"ease-out");
+    }
+    default:return go([{opacity:0},{opacity:shown}],420,"ease-out");
+  }
+}
+/* Traces one outline with a dash as long as the path; a fill, dash pattern, or arrow marker arrives with the end of the line. */
+function traceStroke(line,at,ctx,options={}){
+  const cs=getComputedStyle(line);
+  let length=0;
+  try{length=Number(line.getAttribute("pathLength"))||line.getTotalLength()}catch(_e){}
+  const scale=Math.abs(line.getCTM?.()?.a||1),ms=options.dur||Math.max(320,Math.min(1100,280+length*.9*Math.min(1.5,scale))),timing={duration:ctx.S(ms),delay:ctx.S(at),easing:MOTION_EASE[options.ease]||MOTION_EASE.inOut};
+  if(!length||cs.stroke==="none"||cs.strokeDasharray!=="none"||cs.vectorEffect==="non-scaling-stroke"){
+    motionAnimate(line,[{opacity:0},{opacity:cs.opacity}],{...timing,easing:"ease-out"});
+    return ms;
+  }
+  const pad=(parseFloat(cs.strokeWidth)||1)*2+2,dash=`${length} ${length+pad*2}`;
+  motionAnimate(line,[{strokeDasharray:dash,strokeDashoffset:length+pad},{strokeDasharray:dash,strokeDashoffset:0}],timing);
+  if(cs.fill!=="none"&&Number(cs.fillOpacity)>0)motionAnimate(line,[{fillOpacity:0},{fillOpacity:0,offset:.5},{fillOpacity:cs.fillOpacity}],{...timing,easing:"linear"});
+  for(const key of ["markerStart","markerEnd"])if(cs[key]&&cs[key]!=="none")motionAnimate(line,[{[key]:"none"},{[key]:"none",offset:key==="markerEnd"?.9:.05},{[key]:cs[key],offset:key==="markerEnd"?.901:.051},{[key]:cs[key]}],{...timing,easing:"linear"});
+  return ms;
+}
+/* Bitmap figures: a recursive X-Y cut (document layout analysis) finds the white gutters between panels. */
+const panelCache=new Map();
+function imagePanels(img){
+  const src=img.currentSrc||img.src;
+  if(panelCache.has(src))return panelCache.get(src);
+  let cells=[];
+  try{
+    const w=Math.min(240,img.naturalWidth),h=Math.max(1,Math.round(w*img.naturalHeight/img.naturalWidth)),canvas=document.createElement("canvas");
+    canvas.width=w;canvas.height=h;
+    const g=canvas.getContext("2d",{willReadFrequently:true});g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+    const px=g.getImageData(0,0,w,h).data,base=[0,1,2].map(c=>[0,w-1,(h-1)*w,h*w-1].map(i=>px[i*4+c]).sort((a,b)=>a-b)[2]);
+    const ink=(x,y)=>{const i=(y*w+x)*4;return Math.abs(px[i]-base[0])+Math.abs(px[i+1]-base[1])+Math.abs(px[i+2]-base[2])>42};
+    /* Widest blank run strictly inside the cell, along one axis. */
+    const gutter=(a,b,blank)=>{let best=null,start=-1,seen=false;for(let i=a;i<b;i++){if(blank(i)){if(start<0)start=i;continue}if(seen&&start>=0&&(!best||i-start>best.size))best={size:i-start,at:start+(i-start)/2};seen=true;start=-1}return best};
+    const cut=(x0,y0,x1,y1,depth)=>{
+      const col=gutter(x0,x1,x=>{for(let y=y0;y<y1;y++)if(ink(x,y))return false;return true}),row=gutter(y0,y1,y=>{for(let x=x0;x<x1;x++)if(ink(x,y))return false;return true});
+      const cs=col&&col.size>=w*.018?col.size/w:0,rs=row&&row.size>=h*.03?row.size/h:0;
+      if(depth>=4||(!cs&&!rs)||cells.length>12){cells.push([x0/w,y0/h,x1/w,y1/h]);return}
+      if(cs>=rs){const at=Math.round(col.at);cut(x0,y0,at,y1,depth+1);cut(at,y0,x1,y1,depth+1)}
+      else{const at=Math.round(row.at);cut(x0,y0,x1,at,depth+1);cut(x0,at,x1,y1,depth+1)}
+    };
+    cut(0,0,w,h,0);
+  }catch(_e){cells=[]}
+  if(cells.length>14)cells=[];
+  panelCache.set(src,cells);
+  return cells;
+}
+function assembleImage(img,t,ctx){
+  if(!img.naturalWidth||!img.offsetWidth)return 0;
+  const cells=imagePanels(img),parent=img.parentElement;
+  if(cells.length<2)return 0;
+  parent.classList.add("mo-host");
+  const step=Math.min(150,900/cells.length),tiles=[],anims=[];
+  cells.forEach(([x0,y0,x1,y1],i)=>{
+    const tile=document.createElement("img"),pct=v=>`${(v*100).toFixed(3)}%`;
+    tile.src=img.src;tile.alt="";tile.className="mo-tile";tile.setAttribute("aria-hidden","true");tile.dataset.fitBound="1";
+    Object.assign(tile.style,{left:`${img.offsetLeft}px`,top:`${img.offsetTop}px`,width:`${img.offsetWidth}px`,height:`${img.offsetHeight}px`,clipPath:`inset(${pct(y0)} ${pct(1-x1)} ${pct(1-y1)} ${pct(x0)})`,transformOrigin:`${pct((x0+x1)/2)} ${pct((y0+y1)/2)}`});
+    parent.appendChild(tile);tiles.push(tile);
+    anims.push(motionAnimate(tile,[{opacity:0,transform:"translateY(20px) scale(.94)"},{opacity:1,offset:.45},{opacity:1,transform:"none"}],{duration:ctx.S(760),delay:ctx.S(t+i*step),easing:MOTION_EASE.spring,fill:"both"}));
+  });
+  const end=t+(cells.length-1)*step+760;
+  anims.push(motionAnimate(img,[{opacity:0},{opacity:0}],{duration:ctx.S(end),easing:"linear"}));
+  afterMotion(anims,()=>{tiles.forEach(tile=>tile.remove());parent.classList.remove("mo-host")});
+  return end;
+}
+/* Equations are written left to right: glyphs arrive in the accent color and dry to the text color, bars and roots are drawn. */
+function fxWrite(el,t,ctx){
+  const math=el.querySelector(".katex-html");
+  fxFadeUp(el,t,ctx,12);
+  if(!math)return t+640;
+  const terms=[];
+  math.querySelectorAll("*").forEach(node=>{
+    if(node.matches(".frac-line,.overline-line,.underline-line"))terms.push({node,rule:true});
+    else if(node.localName==="svg")terms.push({node:node.parentElement,rule:true});
+    else if(!node.children.length&&node.textContent.trim()&&!node.closest("svg"))terms.push({node});
+  });
+  if(!terms.length||terms.length>260)return t+640;
+  for(const term of terms){const r=term.node.getBoundingClientRect();term.x=r.left+(term.rule?0:r.width/2);term.y=r.top}
+  terms.sort((a,b)=>Math.abs(a.x-b.x)>2?a.x-b.x:a.y-b.y);
+  const span=Math.min(1300,terms.length*48);
+  terms.forEach(({node,rule},i)=>{
+    const delay=ctx.S(t+160+span*(terms.length>1?i/(terms.length-1):0));
+    if(rule){motionAnimate(node,[{clipPath:"inset(-10% 100% -10% 0%)"},{clipPath:"inset(-10% 0% -10% 0%)"}],{duration:ctx.S(520),delay,easing:MOTION_EASE.out});return}
+    motionAnimate(node,[{opacity:0,color:ctx.accent},{opacity:1,color:ctx.accent,offset:.35},{opacity:1,color:getComputedStyle(node).color}],{duration:ctx.S(620),delay,easing:"ease-out"});
+  });
+  return t+160+span+620;
+}
+/* ── Scenes: authored vector storyboards ──
+   A scene is one SVG plus beats. A beat is a list of cues, and each press plays one beat. What the slide shows after beat k
+   is a pure fold of the cues up to k, so back, jumps, thumbnails, print, and the presenter view are exact without replaying.
+   Every cue target gets its own wrapper group: the wrapper holds state (place, size, dimming), the element inside it plays
+   entrances, and the two never fight over a property. */
+const SCENE_ENTER=["auto","fade","rise","pop","draw","grow-up","grow-down","grow-right","grow-left","wipe","count"];
+const SCENE_EFFECTS=[...SCENE_ENTER,"to","out","dim","undim","spotlight","camera","pulse","flow"];
+const SCENE_DIM=.14,SCENE_ID="__scene__";
+const SVG_SHAPES="path,rect,circle,ellipse,line,polyline,polygon";
+const sceneCache=new WeakMap();let sceneSerial=0;
+function isSceneBlock(block){return Boolean(block&&(block.type==="scene"||block.type==="chart")&&block.content&&typeof block.content==="object")}
+function compileScene(block){
+  if(!isSceneBlock(block))return null;
+  const key=`${block.type}|${block.placement||""}`,hit=sceneCache.get(block.content);
+  if(hit&&hit.key===key)return hit.scene;
+  let scene=null;
+  try{scene=buildScene(block.type==="chart"?compileChart(block.content,block.placement):block.content)}catch(e){console.error("Scene could not be built",e)}
+  sceneCache.set(block.content,{key,scene});
+  return scene;
+}
+function svgNode(name,attrs={}){const node=document.createElementNS(SVG_NS,name);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);return node}
+/* The SVG lives in the page, so a <style> element would restyle the deck: its rules become attributes instead. */
+function flattenSvgStyles(svg){
+  for(const style of svg.querySelectorAll("style")){
+    try{
+      const sheet=new CSSStyleSheet();sheet.replaceSync(style.textContent);
+      for(const rule of sheet.cssRules)if(rule.selectorText)svg.querySelectorAll(rule.selectorText).forEach(el=>{for(const prop of rule.style)if(!el.style.getPropertyValue(prop))el.style.setProperty(prop,rule.style.getPropertyValue(prop))});
+    }catch(_e){}
+    style.remove();
+  }
+  svg.querySelectorAll("[style]").forEach(el=>{for(const prop of ["fill","stroke","stroke-width"]){const value=el.style.getPropertyValue(prop);if(value){el.setAttribute(prop,value);el.style.removeProperty(prop)}}});
+}
+function sceneBeats(beats){
+  return(Array.isArray(beats)?beats:[]).map(entry=>{
+    const beat=Array.isArray(entry)||typeof entry==="string"?{cues:entry}:entry&&typeof entry==="object"?entry:{};
+    return{note:typeof beat.note==="string"?beat.note.trim():"",cues:[].concat(beat.cues||[]).map(cue=>typeof cue==="string"?{target:cue}:cue).filter(cue=>cue&&typeof cue==="object")};
+  });
+}
+function buildScene(content){
+  const svg=parseSvg(content&&content.svg);
+  if(!svg)return null;
+  const view=(svg.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);
+  if(view.length!==4||!view.every(Number.isFinite)||view[2]<=0||view[3]<=0)return null;
+  const [vx,vy,W,H]=view,cam=svgNode("g",{class:"scene-cam"}),hud=[];
+  flattenSvgStyles(svg);
+  for(const node of [...svg.children]){if(node.matches(SVG_SKIP))continue;if(node.hasAttribute("data-hud"))hud.push(node);else cam.appendChild(node)}
+  if(hud.length){
+    /* A zoomed drawing must not show in the margin beside a fixed panel. */
+    const clip=svgNode("clipPath",{id:"scene-view"}),frame=svgNode("g",{"clip-path":"url(#scene-view)"});
+    clip.appendChild(svgNode("rect",{x:vx,y:vy,width:W,height:H}));frame.appendChild(cam);svg.append(clip,frame,...hud);
+  }
+  else svg.append(cam);
+  const host=document.createElement("div");
+  host.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;height:${H}px;visibility:hidden`;
+  host.appendChild(svg);document.body.appendChild(host);
+  try{
+    const units=[],index=new Map();
+    const find=selector=>{
+      if(typeof selector!=="string"||!selector.trim())return[];
+      let found=[];try{found=[...svg.querySelectorAll(selector)]}catch(_e){return[]}
+      return[...new Set(found.map(el=>el.closest("text")||el))].filter(el=>el!==cam&&!el.closest(SVG_SKIP));
+    };
+    const box=el=>{const b=svgBox(el);return{x:b.x+vx,y:b.y+vy,w:b.w,h:b.h}};
+    const centre=el=>{const b=box(el);return[b.x+b.w/2,b.y+b.h/2]};
+    const unit=el=>{
+      if(index.has(el))return index.get(el);
+      const n=units.length,wrap=svgNode("g",{class:"scene-unit","data-unit":n});
+      el.replaceWith(wrap);
+      if(el.hasAttribute("transform")){const inner=svgNode("g");inner.appendChild(el);wrap.appendChild(inner)}else wrap.appendChild(el);
+      const label=el.matches("text")?el:el.querySelector("text"),shape=el.matches("path")?el:el.querySelector("path");
+      index.set(el,n);units.push({d:shape?shape.getAttribute("d")||"":"",text:label?label.textContent:""});
+      return n;
+    };
+    /* Everything a spotlight leaves in the dark: the largest groups that hold none of its targets. */
+    const rest=(node,keep,out=[])=>{for(const el of node.children){if(keep.includes(el)||el.matches(SVG_SKIP))continue;if(keep.some(k=>el.contains(k))){if(/^(?:g|a|svg)$/.test(el.localName))rest(el,keep,out)}else out.push(el)}return out};
+    const beats=sceneBeats(content.beats).map(beat=>({note:beat.note,cues:beat.cues.map(cue=>{
+      const effect=cue.effect||(cue.to?"to":"auto"),els=find(cue.target);
+      if(!SCENE_EFFECTS.includes(effect))return null;
+      const out={effect,at:cue.at,dur:Number(cue.dur)||0,stagger:Number.isFinite(Number(cue.stagger))&&cue.stagger!=null?Number(cue.stagger):null,ease:cue.ease,count:cue.count,repeat:cue.repeat,color:cue.color,r:cue.r,from:cue.from,ride:cue.ride,units:[]};
+      if(effect==="camera"){
+        if(Array.isArray(cue.region)&&cue.region.length===4&&cue.region.every(v=>Number.isFinite(Number(v))))out.view=cue.region.map(Number);
+        else if(els.length){const pad=Number(cue.pad??28),b=els.map(box),x=Math.min(...b.map(r=>r.x))-pad,y=Math.min(...b.map(r=>r.y))-pad;out.view=[x,y,Math.max(...b.map(r=>r.x+r.w))+pad-x,Math.max(...b.map(r=>r.y+r.h))+pad-y]}
+        else out.view=null;
+        return out;
+      }
+      if(effect==="undim"&&!cue.target)return{...out,all:true};
+      if(!els.length)return null;
+      if(effect==="to"){
+        out.to={...cue.to};
+        const over=find(cue.to?.over)[0];
+        if(over){const to=centre(over);out.over=els.map(el=>{const from=centre(el);return[to[0]-from[0]+(Number(cue.to.x)||0),to[1]-from[1]+(Number(cue.to.y)||0)]})}
+      }
+      const dark=effect==="spotlight"?rest(cam,els):[];
+      out.units=els.map(unit);out.dark=dark.map(unit);
+      return out;
+    }).filter(Boolean)}));
+    /* Fold the cues into one state per beat. states[0] is the scene before its first beat. */
+    const first={cam:null,u:units.map(()=>({on:true,dim:false,x:0,y:0,scale:1,rotate:0,opacity:1}))},decided=new Set();
+    for(const beat of beats)for(const cue of beat.cues)for(const n of cue.units){if(decided.has(n))continue;if(SCENE_ENTER.includes(cue.effect)){first.u[n].on=false;decided.add(n)}else if(cue.effect==="out")decided.add(n)}
+    const fold=(from,cue)=>{
+      const state={cam:from.cam,u:from.u.map(u=>({...u}))},set=(list,patch)=>list.forEach((n,i)=>Object.assign(state.u[n],typeof patch==="function"?patch(i):patch));
+      if(SCENE_ENTER.includes(cue.effect))set(cue.units,{on:true});
+      else if(cue.effect==="out")set(cue.units,{on:false});
+      else if(cue.effect==="dim")set(cue.units,{dim:true});
+      else if(cue.effect==="undim")cue.all?state.u.forEach(u=>{u.dim=false}):set(cue.units,{dim:false});
+      else if(cue.effect==="spotlight"){state.u.forEach(u=>{u.dim=false});set(cue.dark,{dim:true})}
+      else if(cue.effect==="camera")state.cam=cue.view;
+      else if(cue.effect==="to")set(cue.units,i=>{
+        const patch={},to=cue.to;
+        for(const key of ["x","y","scale","rotate","opacity","strokeWidth"])if(to[key]!=null&&Number.isFinite(Number(to[key])))patch[key]=Number(to[key]);
+        for(const key of ["fill","stroke","d","text"])if(to[key]!=null)patch[key]=String(to[key]);
+        if(cue.over)[patch.x,patch.y]=cue.over[i];
+        return patch;
+      });
+      return state;
+    };
+    const states=[first];
+    beats.forEach(beat=>states.push(beat.cues.reduce(fold,states[states.length-1])));
+    /* Like a slide that ends on a focus: a scene that ends zoomed in or dimmed gets one closing beat, so the complete slide is whole. */
+    const last=states[states.length-1];
+    if(last.cam||last.u.some(u=>u.dim)){const beat={note:"",cues:[{effect:"camera",view:null,units:[]},{effect:"undim",all:true,at:0,units:[]}]};beats.push(beat);states.push(beat.cues.reduce(fold,last))}
+    const ids=[...svg.querySelectorAll("[id]")].map(el=>el.id);
+    if(ids.length){
+      const known=new Set(ids);
+      for(const el of [svg,...svg.querySelectorAll("*")])for(const attr of [...el.attributes]){
+        if(attr.name==="id")el.setAttribute("id",SCENE_ID+attr.value);
+        else if(attr.value.includes("#"))el.setAttribute(attr.name,attr.value.replace(/#([\w:.-]+)/g,(all,id)=>known.has(id)?`#${SCENE_ID}${id}`:all));
+      }
+    }
+    svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
+    return{markup:svg.outerHTML,view,beats,states,units,fold};
+  }finally{host.remove()}
+}
+/* Type size follows what is printed: \\mathrm{Attention} counts as nine letters, not eighteen. */
+function equationSize(tex){const n=String(tex||"").replace(/\\(?:mathrm|mathbf|mathcal|mathbb|mathit|text|textbf|operatorname|left|right|d?frac|sqrt|[,;:!])(?![a-zA-Z])/g,"").replace(/\\[a-zA-Z]+/g,"x").replace(/[\s{}$^_\\]/g,"").length;return n>90?" equation-tight":n>46?" equation-compact":""}
+function sourceLine(c){
+  if(!c.source)return"";
+  const cap=String(c.caption||"").trim(),zh=/[\u3400-\u9fff]/.test(cap||c.source);
+  return`${!cap?"":/[.!?。！？]$/.test(cap)?(zh?"":" "):zh?"。":". "}${zh?"來源：":"Source: "}${c.source}`;
+}
+function renderScene(block,idx){
+  const scene=compileScene(block),c=block.content||{},base=`contentBlocks.${idx}.content`;
+  if(!scene)return`<div class="placeholder">${block.type==="chart"?"Chart needs a kind and data":"Scene needs an SVG with a viewBox"}</div>`;
+  const alt=c.alt||(block.type==="chart"?chartSummary(c):c.caption)||"Animated figure",source=c.source?`<span class="scene-source">${esc(sourceLine(c))}</span>`:"";
+  return`<figure class="scene-frame${block.emphasis?` emphasis-${esc(block.emphasis)}`:""}"><div class="scene-stage" data-scene="${idx}" role="img" aria-label="${esc(alt).replace(/"/g,"&quot;")}" style="--scene-ratio:${scene.view[2]}/${scene.view[3]}">${scene.markup.replaceAll(SCENE_ID,`sc${++sceneSerial}-`)}</div>${c.caption||source?`<figcaption class="scene-caption">${c.caption?`<span${dataBind(`${base}.caption`)}>${esc(c.caption)}</span>`:""}${source}</figcaption>`:""}</figure>`;
+}
+function sceneBeatAt(slide,index,revealed){return revealSteps(slide).slice(0,revealed).filter(step=>step.kind==="beat"&&step.block===index).length}
+function sceneOpacity(u){return u.on?(u.dim?SCENE_DIM:1)*u.opacity:0}
+function sceneCamera(scene,view){
+  if(!view)return"";
+  const [vx,vy,W,H]=scene.view,[x,y,w,h]=view,z=Math.min(W/Math.max(1,w),H/Math.max(1,h));
+  return cameraTransform(scene,[x+w/2,y+h/2,W/z]);
+}
+/* A view is [centre x, centre y, width], in viewBox units. */
+function cameraTransform(scene,[cx,cy,w]){const [vx,vy,W,H]=scene.view,z=W/w;return`translate(${(vx+W/2-z*cx).toFixed(2)}px,${(vy+H/2-z*cy).toFixed(2)}px) scale(${z.toFixed(4)})`}
+function cameraView(scene,view){const [vx,vy,W,H]=scene.view;if(!view)return[vx+W/2,vy+H/2,W];const [x,y,w,h]=view;return[x+w/2,y+h/2,W/Math.min(W/Math.max(1,w),H/Math.max(1,h))]}
+function unitInner(wrap){return wrap.firstElementChild}
+function unitPaint(wrap){const inner=unitInner(wrap),el=inner&&inner.localName==="g"&&!inner.attributes.length&&inner.children.length===1?inner.firstElementChild:inner;return!el?[]:el.localName==="g"?[...el.querySelectorAll(SVG_SHAPES)]:[el]}
+const SCENE_PAINT=["fill","stroke","strokeWidth"];
+function applySceneState(stage,scene,beat){
+  const state=scene.states[Math.max(0,Math.min(scene.states.length-1,beat+1))],cam=stage.querySelector(".scene-cam");
+  if(cam)cam.style.transform=sceneCamera(scene,state.cam);
+  stage.querySelectorAll("[data-unit]").forEach(wrap=>{
+    const n=Number(wrap.dataset.unit),u=state.u[n],own=scene.units[n],style=wrap.style,opacity=sceneOpacity(u);
+    if(!u)return;
+    style.opacity=opacity===1?"":String(opacity);
+    style.translate=u.x||u.y?`${u.x}px ${u.y}px`:"";style.scale=u.scale===1?"":String(u.scale);style.rotate=u.rotate?`${u.rotate}deg`:"";
+    if(SCENE_PAINT.some(key=>u[key]!=null)||wrap.dataset.painted){wrap.dataset.painted="1";unitPaint(wrap).forEach(el=>{for(const key of SCENE_PAINT)el.style[key]=u[key]??""})}
+    if(own.d){const shape=wrap.querySelector("path"),d=u.d??own.d;if(shape&&shape.getAttribute("d")!==d)shape.setAttribute("d",d)}
+    if(own.text){const label=wrap.querySelector("text"),text=u.text??own.text;if(label&&label.textContent!==text)label.textContent=text}
+  });
+}
+/* One rAF tween that finishMotion() can complete: update(p) runs from 0 to 1, done() writes the resting value. */
+function motionTween(at,ms,ctx,update,done){
+  const start=performance.now()+ctx.S(at),duration=Math.max(1,ctx.S(ms));
+  let frame=0;
+  const job=motionJob(()=>{cancelAnimationFrame(frame);done()});
+  const step=now=>{const p=Math.min(1,Math.max(0,(now-start)/duration));if(p>=1){endMotionJob(job);return}update(p);frame=requestAnimationFrame(step)};
+  update(0);frame=requestAnimationFrame(step);
+}
+/* The CSS curves as functions, so a counting number and the bar beside it agree at every frame. */
+function bezierCurve(x1,y1,x2,y2){
+  const at=(a,b,s)=>3*a*s*(1-s)*(1-s)+3*b*s*s*(1-s)+s*s*s,solve=(a,b,v)=>{let lo=0,hi=1;for(let i=0;i<22;i++){const mid=(lo+hi)/2;at(a,b,mid)<v?lo=mid:hi=mid}return(lo+hi)/2};
+  const curve=p=>p<=0?0:p>=1?1:at(y1,y2,solve(x1,x2,p));
+  curve.when=v=>v<=0?0:v>=1?1:at(x1,x2,solve(y1,y2,v));// the time at which the curve reaches v
+  return curve;
+}
+const SCENE_TRAVEL="cubic-bezier(.6,0,.12,1)",curveTravel=bezierCurve(.6,0,.12,1),curveGrow=bezierCurve(.16,1,.3,1),curveDraw=bezierCurve(.65,0,.35,1),easeOut=p=>1-Math.pow(1-p,3);
+function numberTween(text){
+  const match=text.match(MOTION_NUMBER);
+  if(!match)return null;
+  const [,prefix,sign,whole,fraction="",suffix]=match,value=Number(whole.replace(/,/g,"")+fraction),decimals=Math.max(0,fraction.length-1),grouped=whole.includes(",");
+  return{value,format:v=>{let s=v.toFixed(decimals);if(grouped){const [i,f]=s.split(".");s=i.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(f?`.${f}`:"")}return prefix+sign+s+suffix}};
+}
+function sceneText(label,from,to,at,ms,ctx,curve=curveTravel){
+  const a=numberTween(from),b=numberTween(to);
+  if(a&&b)motionTween(at,ms,ctx,p=>{label.textContent=p<=0?from:b.format(a.value+(b.value-a.value)*curve(p))},()=>{label.textContent=to});
+  else{
+    motionTween(at,ms,ctx,p=>{const text=p<.5?from:to;if(label.textContent!==text)label.textContent=text},()=>{label.textContent=to});
+    motionAnimate(label,[{opacity:1},{opacity:0,offset:.48},{opacity:0,offset:.52},{opacity:1}],{duration:ctx.S(ms),delay:ctx.S(at),easing:"linear"});
+  }
+}
+/* Two paths with the same commands blend number by number; otherwise the shape changes halfway. */
+function sceneMorph(shape,from,to,at,ms,ctx){
+  const number=/-?\d*\.?\d+(?:e[-+]?\d+)?/gi,a=from.match(number)||[],b=to.match(number)||[],same=a.length===b.length&&from.replace(number,"#").replace(/[\s,]+/g,"")===to.replace(number,"#").replace(/[\s,]+/g,"");
+  motionTween(at,ms,ctx,p=>{const e=curveTravel(p);let i=0;shape.setAttribute("d",same?to.replace(number,()=>{const k=i++;return(Number(a[k])+(Number(b[k])-Number(a[k]))*e).toFixed(2)}):p<.5?from:to)},()=>shape.setAttribute("d",to));
+}
+/* Dots travel along an edge: how data moves, not only that two boxes are connected. */
+function sceneFlow(inner,at,cue,ctx){
+  const line=inner.matches(SVG_SHAPES)?inner:inner.querySelector(SVG_SHAPES);
+  let length=0;try{length=line.getTotalLength()}catch(_e){}
+  if(!length)return 0;
+  const count=Math.max(1,Math.min(12,Number(cue.count)||3)),repeat=Math.max(1,Math.min(6,Number(cue.repeat)||1)),lap=cue.dur||Math.max(700,Math.min(1800,length*2.6)),n=20,dots=[];
+  const track=Array.from({length:n+1},(_,i)=>{const p=line.getPointAtLength(length*i/n);return{translate:`${p.x.toFixed(2)}px ${p.y.toFixed(2)}px`,opacity:i===0||i===n?0:1}});
+  const anims=Array.from({length:count},(_,i)=>{
+    const dot=svgNode("circle",{r:Number(cue.r)||6,fill:cue.color||"var(--accent)"});
+    line.parentNode.appendChild(dot);dots.push(dot);
+    return motionAnimate(dot,track,{duration:ctx.S(lap),delay:ctx.S(at+i*lap/count),iterations:repeat,easing:"linear",fill:"both"});
+  });
+  afterMotion(anims,()=>dots.forEach(dot=>dot.remove()));
+  return lap*repeat+(count-1)*lap/count;
+}
+const SCENE_MS={to:700,out:320,dim:420,undim:420,spotlight:460};
+function playSceneBeat(stage,scene,b,t,ctx){
+  const beat=scene.beats[b],svg=stage.querySelector("svg"),wraps=new Map([...stage.querySelectorAll("[data-unit]")].map(wrap=>[Number(wrap.dataset.unit),wrap]));
+  if(!beat||!svg)return t;
+  const tracks=new Map(),segment=(el,key,from,seg)=>{if(!tracks.has(el))tracks.set(el,{});const own=tracks.get(el);(own[key]=own[key]||{from,list:[]}).list.push(seg)};
+  let now=scene.states[b],start=t,end=t,last=t;
+  const ready=new Map();// when each part has arrived: dots and pulses wait for the line or shape they belong to
+  beat.cues.forEach((cue,c)=>{
+    const next=scene.fold(now,cue),at=cue.at,relative=typeof at==="string"?/^([+<])\s*(-?\d+(?:\.\d+)?)?$/.exec(at.trim()):null;
+    start=relative?(relative[1]==="+"?end:start)+(Number(relative[2])||0):at!=null&&Number.isFinite(Number(at))?t+Number(at):c?start+140:t;
+    start=Math.max(t,start);end=start;
+    const ease=MOTION_EASE[cue.ease],ms=cue.dur||SCENE_MS[cue.effect]||700,step=cue.stagger??(cue.effect==="spotlight"||cue.effect==="dim"?0:70);
+    const fade=(n,s,duration)=>{const from=sceneOpacity(now.u[n]),to=sceneOpacity(next.u[n]);if(from!==to&&wraps.has(n)){segment(wraps.get(n),"opacity",sceneOpacity(scene.states[b].u[n]),{t0:s,t1:s+duration,to,ease:"ease-out"});end=Math.max(end,s+duration)}};
+    if(cue.effect==="camera"){
+      const cam=stage.querySelector(".scene-cam"),path=zoomPath(cameraView(scene,now.cam),cameraView(scene,next.cam)),duration=cue.dur||zoomTime(path);
+      if(path.length>.001)segment(cam,"transform",cameraTransform(scene,cameraView(scene,scene.states[b].cam)),{t0:start,t1:start+duration,path:zoomFrames(path).map(v=>cameraTransform(scene,v))});
+      end=start+duration;
+    }
+    else if(["dim","undim","spotlight","out"].includes(cue.effect))(cue.effect==="out"?cue.units:next.u.map((_u,n)=>n)).forEach((n,i)=>fade(n,start+(cue.effect==="out"?i*step:0),ms));
+    else cue.units.forEach((n,i)=>{
+      const wrap=wraps.get(n),inner=wrap&&unitInner(wrap),s=["flow","pulse"].includes(cue.effect)?Math.max(start+i*step,ready.get(n)||0):start+i*step,a=now.u[n],z=next.u[n],rest=scene.states[b].u[n];
+      if(!inner)return;
+      if(SCENE_ENTER.includes(cue.effect)){
+        if(!a.on)segment(wrap,"opacity",sceneOpacity(rest),{t0:s,t1:s,to:sceneOpacity(z)});
+        let done=0;
+        if(cue.effect==="count"){
+          const label=inner.matches("text")?inner:inner.querySelector("text"),text=z.text??scene.units[n].text,number=numberTween(text);
+          done=s+vectorEnter(inner,"fade",s,ctx,{dur:260});
+          if(label&&number){
+            const count=cue.dur||900,ride=cue.ride;
+            sceneText(label,number.format(Number(cue.from)||0),text,s,count,ctx,curveGrow);done=s+count;
+            if(Array.isArray(ride))motionAnimate(inner,[{translate:`${Number(ride[0])||0}px ${Number(ride[1])||0}px`},{translate:"0px 0px"}],{duration:ctx.S(count),delay:ctx.S(s),easing:MOTION_EASE.expo});
+          }
+        }
+        else if(cue.effect==="auto")done=drawVector(svg,s,ctx,wrap)||s+vectorEnter(inner,"fade",s,ctx);
+        else done=s+vectorEnter(inner,cue.effect,s,ctx,{dur:cue.dur,ease:cue.ease});
+        ready.set(n,done);end=Math.max(end,done);
+      }
+      else if(cue.effect==="to"){
+        const seg={t0:s,t1:s+ms,ease:ease||SCENE_TRAVEL},place=u=>`${u.x}px ${u.y}px`,arc=Number(cue.to.arc)||0;
+        if(a.x!==z.x||a.y!==z.y){
+          const dx=z.x-a.x,dy=z.y-a.y,far=Math.hypot(dx,dy)||1,path=arc?Array.from({length:21},(_,k)=>{const p=curveTravel(k/20),lift=4*p*(1-p)*arc;return`${(a.x+dx*p-dy/far*lift).toFixed(2)}px ${(a.y+dy*p+dx/far*lift).toFixed(2)}px`}):null;
+          segment(wrap,"translate",place(rest),{...seg,to:place(z),path});
+        }
+        if(a.scale!==z.scale)segment(wrap,"scale",String(rest.scale),{...seg,to:String(z.scale)});
+        if(a.rotate!==z.rotate)segment(wrap,"rotate",`${rest.rotate}deg`,{...seg,to:`${z.rotate}deg`});
+        if(sceneOpacity(a)!==sceneOpacity(z))segment(wrap,"opacity",sceneOpacity(rest),{...seg,to:sceneOpacity(z)});
+        for(const key of SCENE_PAINT)if(a[key]!==z[key])unitPaint(wrap).forEach(el=>segment(el,key,rest[key]??el.getAttribute(key==="strokeWidth"?"stroke-width":key)??(key==="stroke"?"none":key==="fill"?"#000":"1"),{...seg,to:z[key]}));
+        const shape=scene.units[n].d&&wrap.querySelector("path"),label=scene.units[n].text&&wrap.querySelector("text");
+        if(shape&&(a.d??scene.units[n].d)!==(z.d??scene.units[n].d))sceneMorph(shape,a.d??scene.units[n].d,z.d,s,ms,ctx);
+        if(label&&(a.text??scene.units[n].text)!==(z.text??scene.units[n].text))sceneText(label,a.text??scene.units[n].text,z.text,s,ms,ctx);
+        end=Math.max(end,s+ms);
+      }
+      else if(cue.effect==="pulse"){
+        motionAnimate(inner,[1,1.14,1,1.08,1].map(v=>({transformBox:"fill-box",transformOrigin:"50% 50%",scale:String(v)})),{duration:ctx.S(cue.dur||900),delay:ctx.S(s),easing:"ease-in-out",fill:"none"});
+        end=Math.max(end,s+(cue.dur||900));
+      }
+      else if(cue.effect==="flow")end=Math.max(end,s+sceneFlow(inner,s,cue,ctx));
+    });
+    now=next;last=Math.max(last,end);
+  });
+  /* One animation per property, holding every change of the beat, so a later cue never overrides an earlier one while it waits. */
+  for(const [el,own] of tracks)for(const [key,{from,list}] of Object.entries(own)){
+    const total=Math.max(...list.map(seg=>seg.t1));
+    if(total<=0)continue;
+    const frames=[{offset:0,[key]:from}];
+    let value=from,clock=0;
+    for(const seg of list.sort((x,y)=>x.t0-y.t0)){
+      const t0=Math.max(clock,seg.t0),t1=Math.max(t0,seg.t1);
+      frames.push({offset:t0/total,[key]:value,easing:seg.path?"linear":seg.ease||"linear"});
+      if(seg.path)seg.path.slice(1,-1).forEach((v,i)=>frames.push({offset:(t0+(t1-t0)*(i+1)/(seg.path.length-1))/total,[key]:v}));
+      value=seg.to??seg.path[seg.path.length-1];clock=t1;
+      frames.push({offset:t1/total,[key]:value});
+    }
+    motionAnimate(el,frames,{duration:ctx.S(total),easing:"linear"});
+  }
+  return last;
+}
+/* A scene arriving with its slide plays its first beat; without beats it draws itself. */
+function fxScene(el,t,ctx){
+  const stage=el.querySelector(".scene-stage"),index=stage?Number(stage.dataset.scene):-1,slide=slides[state.currentSlide],scene=compileScene(slide?.contentBlocks?.[index]),caption=el.querySelector("figcaption");
+  if(!scene)return fxFadeUp(el,t,ctx);
+  const beat=sceneBeatAt(slide,index,state.currentBuild);
+  motionAnimate(stage,[{opacity:0},{opacity:1}],{duration:ctx.S(360),delay:ctx.S(t),easing:"ease-out"});
+  let end=t+360;
+  if(!scene.beats.length)end=drawVector(stage.querySelector("svg"),t,ctx)||end;
+  else if(beat===0)end=playSceneBeat(stage,scene,0,t,ctx);
+  if(caption)motionAnimate(caption,[{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:ctx.S(520),delay:ctx.S(t+Math.min(700,Math.max(200,(end-t)*.6))),easing:MOTION_EASE.out});
+  return end;
+}
+/* ── Camera ── The smoothest path between two views zooms out while it pans, then back in (van Wijk and Nuij, 2003). */
+function zoomPath([x0,y0,w0],[x1,y1,w1]){
+  const dx=x1-x0,dy=y1-y0,d2=dx*dx+dy*dy,rho=1.3,r2=rho*rho;
+  if(d2<1e-6*w0*w0){const S=Math.log(w1/w0)/rho;return{length:Math.abs(S),at:p=>[x0+p*dx,y0+p*dy,w0*Math.exp(rho*p*S)]}}
+  const d=Math.sqrt(d2),b0=(w1*w1-w0*w0+r2*r2*d2)/(2*w0*r2*d),b1=(w1*w1-w0*w0-r2*r2*d2)/(2*w1*r2*d),a0=Math.log(Math.sqrt(b0*b0+1)-b0),a1=Math.log(Math.sqrt(b1*b1+1)-b1),S=(a1-a0)/rho;
+  return{length:S,at:p=>{const s=p*S,c=Math.cosh(a0),u=w0/(r2*d)*(c*Math.tanh(rho*s+a0)-Math.sinh(a0));return[x0+u*dx,y0+u*dy,w0*c/Math.cosh(rho*s+a0)]}};
+}
+function zoomTime(path){return Math.max(620,Math.min(1500,520+path.length*430))}
+function zoomFrames(path,n=28){return Array.from({length:n+1},(_,i)=>path.at(easeInOutSine(i/n)))}
+const easeInOutSine=p=>.5-Math.cos(Math.PI*p)/2;
+/* ── Charts: data in, storyboard out ──
+   compileChart turns numbers into an SVG with beats, so a chart plays, dims, prints, and steps back like any scene.
+   The choreography is the argument: prior results first, then the highlighted one passes the best of them and the gap is measured.
+   Bars always start at zero; use "dot" when the interesting range is far from it. */
+const CHART_KINDS=["bar","hbar","dot","line","scatter"];
+const CHART_COLORS=["var(--accent)","#f47230","#00b894","#6a4ce2","#f2a600"];
+const CHART_QUIET="color-mix(in srgb,var(--muted) 38%,var(--frame))";
+let chartPen=null;
+function chartWidth(text,size,weight=500){
+  chartPen=chartPen||document.createElement("canvas").getContext("2d");
+  chartPen.font=`${weight} ${size}px ${getComputedStyle(document.body).fontFamily||"sans-serif"}`;
+  return chartPen.measureText(String(text)).width;
+}
+function chartLines(text,size,room,max=2){
+  const words=MOTION_CJK.test(text)?motionGraphemes(text):String(text).split(/(?<=\s)/),lines=[""];
+  for(const word of words){if(lines[lines.length-1]&&chartWidth(lines[lines.length-1]+word.trimEnd(),size)>room&&lines.length<max)lines.push(word);else lines[lines.length-1]+=word}
+  return lines.map(line=>line.trim());
+}
+function chartNumber(value){const text=String(value??"").trim(),number=text===""?NaN:Number(text.replace(/,/g,""));return{text,value:number,ok:Number.isFinite(number),decimals:(text.split(".")[1]||"").length}}
+function chartTicks(min,max,count=4){
+  const raw=(max-min)/count||1,mag=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(k=>k*mag).find(s=>s>=raw-1e-12)||raw,lo=Math.floor(min/step+1e-9)*step,hi=Math.ceil(max/step-1e-9)*step,out=[];
+  for(let v=lo;v<=hi+step/2;v+=step)out.push(Number(v.toFixed(10)));
+  return{lo,hi,ticks:out};
+}
+function tickText(v,most=0){const a=Math.abs(v);return a>=1e9?`${+(v/1e9).toFixed(2)}B`:a>=1e6?`${+(v/1e6).toFixed(2)}M`:a>=1e4||a>=1e3&&most>=1e4?`${+(v/1e3).toFixed(1)}k`:String(+v.toPrecision(6))}
+/* One or more readings of the same rows: frames replay the chart on the next metric, on the same axis. */
+function chartFrames(c){
+  const frames=Array.isArray(c.frames)&&c.frames.length?c.frames:[{name:"",data:c.data}],labels=[];
+  for(const frame of frames)for(const row of frame.data||[])if(row&&!labels.includes(String(row.label)))labels.push(String(row.label));
+  return{frames:frames.map(frame=>String(frame.name||"")),rows:labels.map(label=>{
+    const cells=frames.map(frame=>{const row=(frame.data||[]).find(r=>r&&String(r.label)===label);return{...chartNumber(row?.value),highlight:Boolean(row?.highlight)}});
+    return{label,cells,highlight:cells.some(cell=>cell.highlight)};
+  })};
+}
+function chartSummary(c){
+  if(c.series)return`Chart of ${(c.series||[]).map(s=>s.name).filter(Boolean).join(", ")}${c.y?.label?`: ${c.y.label}`:""}`;
+  const {frames,rows}=chartFrames(c);
+  return frames.map((name,f)=>`${name?`${name}: `:""}${rows.filter(row=>row.cells[f].ok).map(row=>`${row.label} ${row.cells[f].text}${c.unit||""}`).join("; ")}`).join(". ");
+}
+function chartTable(c){
+  const cell=(tag,text)=>`<${tag}>${esc(text)}</${tag}>`;
+  if(c.series)return`<table><thead><tr>${cell("th","Series")}${cell("th",c.x?.label||"x")}${cell("th",c.y?.label||"y")}</tr></thead><tbody>${(c.series||[]).flatMap(s=>(s.points||[]).map(p=>`<tr>${cell("th",s.name||"")}${cell("td",p[0])}${cell("td",p[1])}</tr>`)).join("")}</tbody></table>`;
+  const {frames,rows}=chartFrames(c);
+  return`<table><thead><tr><th></th>${frames.map(name=>cell("th",name||c.unit||"Value")).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${cell("th",row.label)}${row.cells.map(v=>cell("td",v.ok?v.text+(c.unit||""):"not reported")).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function compileChart(c,placement){
+  if(!CHART_KINDS.includes(c.kind))return null;
+  const half=c.size?c.size==="half":placement==="left"||placement==="right",W=half?620:1040,H=Math.max(200,Math.min(900,Number(c.height)||(half?470:430)));
+  return c.kind==="line"||c.kind==="scatter"?compileSeries(c,W,H):compileRows(c,W,H);
+}
+function chartText(x,y,text,{size=18,weight=500,fill="var(--text)",anchor="start",id="",cls=""}={}){return`<text${id?` id="${id}"`:""}${cls?` class="${cls}"`:""} x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${esc(text)}</text>`}
+/* A bar is square on its baseline and round at its data end. Every bar has the same commands, so one can become another. */
+function barPath(vertical,at,size,from,to){
+  const r=Math.min(5,Math.abs(to-from)/2,size/2)*Math.sign(to-from||1),f=v=>v.toFixed(2),a=at,b=at+size,q=Math.abs(r);
+  return vertical?`M${f(a)} ${f(from)}L${f(a)} ${f(to-r)}Q${f(a)} ${f(to)} ${f(a+q)} ${f(to)}L${f(b-q)} ${f(to)}Q${f(b)} ${f(to)} ${f(b)} ${f(to-r)}L${f(b)} ${f(from)}Z`
+    :`M${f(from)} ${f(a)}L${f(to-r)} ${f(a)}Q${f(to)} ${f(a)} ${f(to)} ${f(a+q)}L${f(to)} ${f(b-q)}Q${f(to)} ${f(b)} ${f(to-r)} ${f(b)}L${f(from)} ${f(b)}Z`;
+}
+function chartPill(x,y,w,text,size){const h=size+14;return`<rect x="${(x-w/2).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="${h/2}" fill="var(--accent)"/>${chartText(x,y+(size+2)*.36,text,{size:size+2,weight:800,anchor:"middle",fill:"var(--frame)"})}`}
+function compileRows(c,W,H){
+  const {frames,rows}=chartFrames(c),values=rows.flatMap(row=>row.cells.filter(v=>v.ok).map(v=>v.value)),unit=String(c.unit||""),kind=c.kind,vertical=kind==="bar",n=rows.length;
+  if(!n||!values.length)return null;
+  const lower=Boolean(c.lowerIsBetter),better=(a,b)=>lower?a<b:a>b,hasOurs=rows.some(row=>row.highlight)&&rows.some(row=>!row.highlight),named=frames.length>1||frames[0]!=="";
+  let lo=Math.min(...values),hi=Math.max(...values);
+  if(kind==="dot"){const pad=(hi-lo||Math.abs(hi)||1)*.14;lo=c.min??lo-pad;hi=c.max??hi+pad}else{lo=Math.min(0,lo);hi=Math.max(0,hi)}
+  const axis=chartTicks(lo,hi,vertical?4:5);
+  if(kind==="dot"){axis.ticks=axis.ticks.filter(v=>v>=axis.lo&&v<=axis.hi)}
+  const valueText=v=>v.ok?v.text+unit:vertical?"n/a":"not reported",size=Math.max(15,Math.min(20,(vertical?W/n/7:H/n/2.2))),small=Math.max(14,size-3),top=named?46:vertical?16:10;
+  const parts=[],base=[],ours=[],grid=[];
+  /* The best earlier result per frame, and the gap to it: this is what the slide is about. */
+  const gaps=frames.map((_name,f)=>{
+    const pick=list=>list.filter(row=>row.cells[f].ok).reduce((best,row)=>!best||better(row.cells[f].value,best.cells[f].value)?row:best,null),old=pick(rows.filter(row=>!row.highlight)),best=pick(rows.filter(row=>row.highlight));
+    if(!old||!best||c.delta===false)return null;
+    const a=old.cells[f],b=best.cells[f],diff=b.value-a.value;
+    return{old,best,a:a.value,b:b.value,text:typeof c.delta==="string"&&f===frames.length-1?c.delta:`${diff>0?"+":diff<0?"−":"±"}${Math.abs(diff).toFixed(Math.min(a.decimals,b.decimals))}${unit.trim()==="%"?" pts":unit}`};
+  });
+  let place,thick,at,labels;
+  const plot={};
+  if(vertical){
+    plot.left=8+Math.max(...axis.ticks.map(v=>chartWidth(tickText(v)+(unit.trim()==="%"?"%":""),14)))+10;plot.right=W-8;plot.top=top+(gaps.some(Boolean)?66:30);plot.bottom=H-small*2.6;
+    const band=(plot.right-plot.left)/n;thick=Math.min(84,band*.56);at=i=>plot.left+band*i+(band-thick)/2;
+    place=v=>plot.bottom-(v-axis.lo)/(axis.hi-axis.lo)*(plot.bottom-plot.top);labels=rows.map(row=>chartLines(row.label,small,band-10));
+    axis.ticks.forEach((v,i)=>grid.push(`<g class="grid"><line x1="${plot.left.toFixed(1)}" x2="${plot.right}" y1="${place(v).toFixed(1)}" y2="${place(v).toFixed(1)}" stroke="${v===0?"var(--muted)":"var(--border)"}" stroke-width="${v===0?1.5:1}"/>${chartText(plot.left-10,place(v)+5,tickText(v)+(unit.trim()==="%"?"%":""),{size:14,fill:"var(--muted)",anchor:"end"})}</g>`));
+  }else{
+    const room=W*.36;labels=rows.map(row=>chartLines(row.label,size,room));
+    const label=Math.max(...labels.flat().map(line=>chartWidth(line,size,650))),value=Math.max(...rows.flatMap(row=>row.cells.map(v=>chartWidth(valueText(v),size,700))));
+    plot.left=label+18;plot.right=W-value-24-(gaps.some(Boolean)?Math.max(...gaps.map(gap=>gap?chartWidth(gap.text,size+2,800)+22:0))+14:0);plot.top=top+4;plot.bottom=H-(kind==="dot"?34:8);
+    const band=(plot.bottom-plot.top)/n;thick=kind==="dot"?18:Math.min(38,band*.6);at=i=>plot.top+band*i+(band-thick)/2;
+    place=v=>plot.left+(v-axis.lo)/(axis.hi-axis.lo)*(plot.right-plot.left);
+    if(kind==="dot")axis.ticks.forEach(v=>grid.push(`<g class="grid"><line x1="${place(v).toFixed(1)}" x2="${place(v).toFixed(1)}" y1="${plot.top}" y2="${plot.bottom}" stroke="var(--border)"/>${chartText(place(v),H-10,tickText(v)+(unit.trim()==="%"?"%":""),{size:14,fill:"var(--muted)",anchor:"middle"})}</g>`));
+    else grid.push(`<line class="grid" x1="${place(0).toFixed(1)}" x2="${place(0).toFixed(1)}" y1="${plot.top}" y2="${plot.bottom}" stroke="var(--muted)" stroke-width="1.5"/>`);
+  }
+  const zero=kind==="dot"?plot.left:place(0),valueAt=v=>vertical?{x:0,y:place(v)-(v<0?-size-4:10)}:{x:place(v)+(v<0?-10:kind==="dot"?16:12),y:0};
+  const order=rows.map((row,i)=>[row,i]).sort(([a],[b])=>(hasOurs?a.highlight-b.highlight:0));// highlighted marks are drawn on top
+  for(const [row,i] of order){
+    const cell=row.cells.find(v=>v.ok)||{value:0,text:"",ok:false},own=row.cells[0].ok?row.cells[0]:cell,mid=at(i)+thick/2,color=row.highlight||!hasOurs?"var(--accent)":CHART_QUIET,strong=row.highlight?700:500,spot=valueAt(own.value),bucket=row.highlight&&hasOurs?ours:base;
+    const tip=`<title>${esc(row.label)}: ${row.cells.map((v,f)=>`${frames[f]?`${frames[f]} `:""}${valueText(v)}`).join(", ")}</title>`;
+    const label=vertical?labels[i].map((line,k)=>chartText(mid,plot.bottom+small*1.35+k*small*1.15,line,{size:small,weight:row.highlight?700:500,fill:row.highlight?"var(--text)":"var(--muted)",anchor:"middle"})).join("")
+      :labels[i].map((line,k)=>chartText(plot.left-14,mid+size*.35+(k-(labels[i].length-1)/2)*size*1.1,line,{size,weight:row.highlight?700:500,fill:row.highlight?"var(--text)":"var(--muted)",anchor:"end"})).join("");
+    parts.push(`<g id="l${i}">${label}</g>`);
+    if(kind==="dot"){
+      parts.push(`<line id="t${i}" x1="${plot.left}" x2="${plot.right}" y1="${mid.toFixed(1)}" y2="${mid.toFixed(1)}" stroke="var(--border)" stroke-dasharray="2 5"/>`);
+      parts.push(`<circle id="b${i}" cx="${place(own.value).toFixed(1)}" cy="${mid.toFixed(1)}" r="${row.highlight?10:8}" fill="${color}" stroke="var(--frame)" stroke-width="2">${tip}</circle>`);
+    }else parts.push(`<path id="b${i}" d="${barPath(vertical,at(i),thick,zero,place(own.value))}" fill="${color}">${tip}</path>`);
+    parts.push(chartText(vertical?mid:spot.x,vertical?spot.y:mid+size*.35,valueText(own),{id:`v${i}`,size,weight:strong+100,anchor:vertical?"middle":place(own.value)<zero?"end":"start"}));
+    bucket.push(i);
+  }
+  /* Reference line and bracket for each frame. */
+  gaps.forEach((gap,f)=>{
+    if(!gap)return;
+    const a=place(gap.a),b=place(gap.b),oi=rows.indexOf(gap.best),ob=rows.indexOf(gap.old),text=gap.text,tw=chartWidth(text,size+2,800)+22;
+    if(vertical){
+      const x0=at(ob)+thick/2,x1=at(oi)+thick,bx=Math.min(W-6,x1+12);
+      parts.push(`<g id="g${f}"><line id="r${f}" x1="${Math.min(x0,x1).toFixed(1)}" x2="${bx.toFixed(1)}" y1="${a.toFixed(1)}" y2="${a.toFixed(1)}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 5"/>`+
+        `<g id="k${f}">${chartPill(at(oi)+thick/2,b-size-28,tw,text,size)}</g></g>`);
+    }else{
+      const y0=at(ob)+(kind==="dot"?thick/2:0),mid=at(oi)+thick/2,y1=at(oi)+(kind==="dot"?thick/2:thick);
+      parts.push(`<g id="g${f}"><line id="r${f}" x1="${a.toFixed(1)}" x2="${a.toFixed(1)}" y1="${Math.min(y0,y1).toFixed(1)}" y2="${Math.max(y0,y1).toFixed(1)}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 5"/>`+
+        (kind==="dot"?`<line id="s${f}" x1="${a.toFixed(1)}" x2="${(b-10*Math.sign(b-a||1)).toFixed(1)}" y1="${mid.toFixed(1)}" y2="${mid.toFixed(1)}" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" opacity=".45"/>`:"")+
+        `<g id="k${f}">${chartPill(valueAt(gap.b).x+chartWidth(valueText(gap.best.cells[f]),size,800)+14+tw/2,mid,tw,text,size)}</g></g>`);
+    }
+  });
+  if(named)frames.forEach((name,f)=>parts.push(chartText(vertical?plot.left:0,24,name,{id:`n${f}`,size:20,weight:700,anchor:"start"})));
+  const beats=[],notes=[].concat(c.notes||[]),once=c.pace==="once"||!hasOurs,pick=(list,key)=>list.map(i=>`#${key}${i}`).join(","),shown=(list,f)=>list.filter(i=>rows[i].cells[f].ok);
+  const grow=kind==="dot"?"pop":vertical?"grow-up":"grow-right",tracksOf=list=>kind==="dot"&&list.length?[{target:pick(list,"t"),effect:"fade",at:120,stagger:40}]:[];
+  const enter=(list,f,at)=>list.flatMap((i,k)=>{
+    const spot=place((rows[i].cells[0].ok?rows[i].cells[0]:rows[i].cells[f]).value),start=typeof at==="number"?at+k*85:k?"<85":at;
+    return[{target:`#b${i}`,effect:grow,at:start},{target:`#v${i}`,effect:"count",at:"<0",...(kind==="dot"?{}:{ride:vertical?[0,zero-spot]:[zero-spot,0]})}];
+  });
+  const reveal=(f,at)=>{
+    const gap=gaps[f],win=shown(ours,f),cues=[];
+    if(gap)cues.push({target:`#r${f}`,effect:"wipe",at,dur:420});
+    cues.push({target:pick(ours,"l"),effect:"rise",at:gap?"<60":at},...tracksOf(ours).map(cue=>({...cue,at:"<0"})));
+    if(win.length)cues.push(...enter(win,f,gap?"<160":"<80"));
+    if(gap){if(kind==="dot")cues.push({target:`#s${f}`,effect:"draw",at:"<160"});cues.push({target:`#k${f}`,effect:"pop",at:"+-260"},{target:`#k${f}`,effect:"pulse",at:"+80",dur:620})}
+    return cues;
+  };
+  const opening=[{target:".grid",effect:"fade",at:0,stagger:30}];
+  if(named)opening.push({target:"#n0",effect:"rise",at:60});
+  opening.push({target:pick(base,"l"),effect:"rise",at:100,stagger:45},...tracksOf(base),...enter(shown(base,0),0,180));
+  if(once&&hasOurs)opening.push(...reveal(0,"+-250"));
+  beats.push({note:notes[0]||"",cues:opening});
+  if(!once)beats.push({note:notes[1]||"",cues:reveal(0,0)});
+  /* The next frame: every mark travels to its new value on the same axis. */
+  for(let f=1;f<frames.length;f++){
+    const cues=[{target:`#n${f-1}`,effect:"out",at:0},{target:`#n${f}`,effect:"rise",at:160}];
+    if(gaps[f-1])cues.push({target:`#g${f-1}`,effect:"out",at:0});
+    rows.forEach((row,i)=>{
+      const cell=row.cells[f],before=row.cells.slice(0,f).some(v=>v.ok),first=row.cells.find(v=>v.ok),delay=200+i*45;
+      if(!cell.ok){
+        if(row.cells[f-1].ok){const from=valueAt(first.value);cues.push({target:`#b${i}`,effect:"out",at:delay},{target:`#v${i}`,to:{x:vertical?0:zero+12-from.x,y:vertical?zero-10-from.y:0,text:"not reported",opacity:.6},at:delay})}
+        return;
+      }
+      if(!before){cues.push(...enter([i],f,delay));return}
+      const from=valueAt(first.value),to=valueAt(cell.value);
+      if(!row.cells[f-1].ok)cues.push({target:`#b${i}`,effect:"fade",at:delay});
+      cues.push(kind==="dot"?{target:`#b${i}`,to:{x:place(cell.value)-place(first.value)},at:delay,dur:900}:{target:`#b${i}`,to:{d:barPath(vertical,at(i),thick,zero,place(cell.value))},at:delay,dur:900});
+      cues.push({target:`#v${i}`,to:{x:to.x-from.x,y:to.y-from.y,text:valueText(cell),opacity:1},at:delay,dur:900});
+    });
+    if(gaps[f])cues.push({target:`#r${f}`,effect:"wipe",at:900,dur:420},...(kind==="dot"?[{target:`#s${f}`,effect:"draw",at:"<160"}]:[]),{target:`#k${f}`,effect:"pop",at:"<220"},{target:`#k${f}`,effect:"pulse",at:"+80",dur:620});
+    beats.push({note:notes[once?f:f+1]||"",cues});
+  }
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${grid.join("")}${parts.join("")}</svg>`,beats};
+}
+function compileSeries(c,W,H){
+  const series=(c.series||[]).filter(s=>s&&Array.isArray(s.points)).map((s,i)=>({name:String(s.name||""),highlight:Boolean(s.highlight),i,points:s.points.map(p=>[chartNumber(p[0]),chartNumber(p[1]),p[2]]).filter(p=>p[0].ok&&p[1].ok)})).filter(s=>s.points.length);
+  if(!series.length)return null;
+  const xs=series.flatMap(s=>s.points.map(p=>p[0].value)),ys=series.flatMap(s=>s.points.map(p=>p[1].value)),line=c.kind==="line",hasOurs=series.some(s=>s.highlight)&&series.some(s=>!s.highlight),X=c.x||{},Y=c.y||{};
+  const scale=(opts,values,count,from,to)=>{
+    const log=opts.scale==="log"&&Math.min(...values)>0,f=log?Math.log10:v=>v,lo=opts.min??Math.min(...values),hi=opts.max??Math.max(...values);
+    let ticks,a,b;
+    if(log){a=opts.min?f(opts.min):Math.floor(f(lo)+1e-9);b=opts.max?f(opts.max):Math.ceil(f(hi)-1e-9);const every=Math.max(1,Math.ceil((b-a)/6));ticks=[];for(let e=Math.ceil(a);e<=b+1e-9;e+=every)ticks.push(Math.pow(10,e))}
+    else{const t=chartTicks(lo,hi,count);ticks=t.ticks;a=opts.min??t.lo;b=opts.max??t.hi}
+    if(Array.isArray(opts.ticks))ticks=opts.ticks.map(Number).filter(Number.isFinite);
+    return{place:v=>from+(f(v)-a)/((b-a)||1)*(to-from),ticks:ticks.filter(v=>f(v)>=a-1e-9&&f(v)<=b+1e-9),a,b};
+  };
+  const unit=v=>String(v||"").trim()==="%"?"%":"",tick=(v,scale)=>tickText(v,Math.max(...scale.ticks.map(Math.abs))),pinned=s=>line&&s.points.some(p=>p[2]),endRoom=line?Math.min(W*.3,Math.max(18,...series.map(s=>pinned(s)?0:chartWidth(s.name,17,s.highlight?700:500)+18))):12,legend=!line&&series.length>1,top=(Y.label?28:8)+(legend?28:0),bottom=H-(X.label?58:32);
+  const probe=scale(Y,ys,4,bottom,top+12),left=Math.max(...probe.ticks.map(v=>chartWidth(tick(v,probe)+unit(Y.unit),14)))+16,right=W-endRoom-6,y=probe,x=scale(X,xs,W<800?4:6,left+(line?0:10),right-(line?0:10)),parts=[];
+  for(const v of y.ticks)parts.push(`<g class="grid"><line x1="${left}" x2="${right}" y1="${y.place(v).toFixed(1)}" y2="${y.place(v).toFixed(1)}" stroke="var(--border)"/>${chartText(left-10,y.place(v)+5,tick(v,y)+unit(Y.unit),{size:14,fill:"var(--muted)",anchor:"end"})}</g>`);
+  for(const v of x.ticks)parts.push(`<g class="grid">${chartText(x.place(v),bottom+22,tick(v,x)+unit(X.unit),{size:14,fill:"var(--muted)",anchor:"middle"})}</g>`);
+  parts.push(`<line class="grid" x1="${left}" x2="${right}" y1="${bottom}" y2="${bottom}" stroke="var(--muted)" stroke-width="1.5"/>`);
+  if(Y.label)parts.push(`<g class="axis">${chartText(0,16,Y.label,{size:15,weight:600,fill:"var(--muted)"})}</g>`);
+  if(X.label)parts.push(`<g class="axis">${chartText((left+right)/2,H-8,X.label,{size:15,weight:600,fill:"var(--muted)",anchor:"middle"})}</g>`);
+  const color=s=>hasOurs?(s.highlight?"var(--accent)":"color-mix(in srgb,var(--muted) 55%,var(--frame))"):CHART_COLORS[s.i%CHART_COLORS.length];
+  /* End labels keep a line's height apart and stay beside their line. */
+  const ends=series.filter(s=>!pinned(s)).map(s=>({s,y:y.place(s.points[s.points.length-1][1].value)})).sort((a,b)=>a.y-b.y);
+  for(let pass=0;pass<8;pass++)for(let i=1;i<ends.length;i++){const gap=ends[i].y-ends[i-1].y;if(gap<20){ends[i-1].y-=(20-gap)/2;ends[i].y+=(20-gap)/2}}
+  let legendX=0;
+  for(const s of [...series].sort((a,b)=>a.highlight-b.highlight)){
+    const pts=s.points.map(p=>[x.place(p[0].value),y.place(p[1].value)]);
+    if(line)parts.push(`<path id="p${s.i}" d="M${pts.map(p=>p.map(v=>v.toFixed(1)).join(" ")).join("L")}" fill="none" stroke="${color(s)}" stroke-width="${s.highlight||!hasOurs?3.5:2.5}" stroke-linejoin="round" stroke-linecap="round"><title>${esc(s.name)}</title></path>`);
+    if(!line||pts.length<=12)parts.push(`<g id="m${s.i}">${pts.map((p,k)=>`<circle id="m${s.i}-${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${line?(s.highlight?5.5:4):6}" fill="${color(s)}" stroke="var(--frame)" stroke-width="2"><title>${esc([s.name,s.points[k][2]].filter(Boolean).join(" · "))}: ${esc(s.points[k][0].text)}, ${esc(s.points[k][1].text)}</title></circle>`).join("")}</g>`);
+    /* A labeled point names its line there, for lines that meet at the end. The text sits on the side the line leaves free. */
+    if(pinned(s))parts.push(`<g id="e${s.i}">${s.points.map((p,k)=>{if(!p[2])return"";const climbs=pts[k+1]&&pts[k+1][1]<pts[k][1];return chartText(pts[k][0]+(climbs?-12:12),pts[k][1]-8,String(p[2]),{size:17,weight:s.highlight?700:500,anchor:climbs?"end":"start",fill:s.highlight||!hasOurs?"var(--text)":"var(--muted)"})}).join("")}</g>`);
+    else if(line&&s.name)parts.push(chartText(right+12,ends.find(e=>e.s===s).y+6,s.name,{id:`e${s.i}`,size:17,weight:s.highlight?700:500,fill:s.highlight||!hasOurs?"var(--text)":"var(--muted)"}));
+    if(legend){parts.push(`<g id="e${s.i}"><circle cx="${legendX+8}" cy="${top-16}" r="6" fill="${color(s)}"/>${chartText(legendX+22,top-11,s.name,{size:16,weight:s.highlight?700:500})}</g>`);legendX+=chartWidth(s.name,16,600)+52}
+  }
+  const base=series.filter(s=>!hasOurs||!s.highlight),ours=series.filter(s=>hasOurs&&s.highlight),notes=[].concat(c.notes||[]);
+  const span=s=>line?Math.max(900,Math.min(1500,s.points.length*150)):Math.min(700,s.points.length*50),marks=s=>!line||s.points.length<=12;
+  /* The share of the line drawn when it reaches each point: a marker lands as the line passes it. */
+  const reach=s=>{const pts=s.points.map(p=>[x.place(p[0].value),y.place(p[1].value)]);let sum=0;const at=pts.map((p,k)=>sum+=k?Math.hypot(p[0]-pts[k-1][0],p[1]-pts[k-1][1]):0);return line?at.map(v=>v/(sum||1)):pts.map((_p,k)=>k/Math.max(1,pts.length-1))};
+  const play=(list,from)=>list.flatMap((s,k)=>{
+    const at=from+k*260,ms=span(s);
+    return[...(line?[{target:`#p${s.i}`,effect:"draw",at,dur:ms}]:[]),...(marks(s)?reach(s).map((share,k)=>({target:`#m${s.i}-${k}`,effect:"pop",at:line?at+ms*curveDraw.when(share)-60*(k>0):at+ms*share,dur:360})):[]),...(pinned(s)||s.name&&(line||legend)?[{target:`#e${s.i}`,effect:"rise",at:!line?at:pinned(s)?at+ms*curveDraw.when(reach(s)[s.points.findIndex(p=>p[2])]):at+ms*.7}]:[])];
+  });
+  const beats=[{note:notes[0]||"",cues:[{target:".grid",effect:"fade",at:0,stagger:25},{target:".axis",effect:"rise",at:80},...play(base,260),...(c.pace==="once"?play(ours,560+base.length*260):[])]}];
+  if(ours.length&&c.pace!=="once")beats.push({note:notes[1]||"",cues:play(ours,0)});
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`,beats};
+}
+const MOTION_MEDIA_FX={"fade-up":fxFadeUp,clip:fxClip,mask:fxMask,zoom:fxZoom,draw:fxDraw};
+/* Cards and table rows land on springs. The entrance also says what the group means: comparison sides arrive from
+   their own side, pipeline steps hand over to the next one through the arrow, and the best row lights up last. */
 function fxCard(el,t,ctx){
-  if(el.matches(".timeline-arrow")){motionAnimate(el,[{opacity:0,transform:"scaleX(0)"},{opacity:1,transform:"none"}],{duration:ctx.S(420),delay:ctx.S(t),easing:MOTION_EASE.out});return t+420}
-  const row=el.tagName==="TR";
-  motionAnimate(el,row?[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}]:[{opacity:0,transform:"translateY(24px) scale(.96)",filter:"blur(6px)"},{opacity:1,transform:"none",filter:"blur(0px)"}],{duration:ctx.S(row?560:720),delay:ctx.S(t),easing:MOTION_EASE.card});
-  return t+720;
+  if(el.matches(".timeline-arrow")){
+    motionAnimate(el,[{opacity:0,transform:"translateX(-14px) scaleX(.2)"},{opacity:1,offset:.4},{opacity:1,transform:"none"}],{duration:ctx.S(420),delay:ctx.S(t),easing:MOTION_EASE.expo});
+    return t+420;
+  }
+  if(el.matches(".timeline-step")){
+    motionAnimate(el,[{opacity:0,transform:"translateX(-20px) scale(.9)"},{opacity:1,offset:.4},{opacity:1,transform:"none"}],{duration:ctx.S(680),delay:ctx.S(t),easing:MOTION_EASE.pop});
+    motionAnimate(el,[{boxShadow:`0 0 0 0 ${ctx.accent}`},{boxShadow:`0 0 0 3px ${ctx.accent}`,offset:.3},{boxShadow:"0 0 0 3px transparent"}],{duration:ctx.S(760),delay:ctx.S(t+60),easing:"ease-out",fill:"none"});
+    return t+820;
+  }
+  if(el.tagName==="TR"){
+    motionAnimate(el,[{opacity:0,transform:"translateX(-22px)"},{opacity:1,transform:"none"}],{duration:ctx.S(620),delay:ctx.S(t),easing:MOTION_EASE.out});
+    if(!el.matches(".best,.highlight,[data-best='true']")&&!el.querySelector("td.best"))return t+620;
+    [...el.children].forEach((cell,i)=>motionAnimate(cell,[{backgroundColor:"transparent",boxShadow:`inset 0 0 0 0 ${ctx.accent}`},{boxShadow:`inset 0 -3px 0 0 ${ctx.accent}`,offset:.45},{backgroundColor:getComputedStyle(cell).backgroundColor,boxShadow:"inset 0 0 0 0 transparent"}],{duration:ctx.S(820),delay:ctx.S(t+420+i*70),easing:MOTION_EASE.soft}));
+    return t+1240+el.children.length*70;
+  }
+  const pair=el.parentElement&&el.parentElement.matches(".comparison-panel,.comparison-grid"),from=pair?`translateX(${el.previousElementSibling?52:-52}px)`:"translateY(34px) scale(.94)";
+  motionAnimate(el,[{opacity:0,transform:from},{opacity:1,offset:.45},{opacity:1,transform:"none"}],{duration:ctx.S(860),delay:ctx.S(t),easing:MOTION_EASE.spring});
+  return t+860;
+}
+/* Odometer digits: each digit column rolls to its value, so the figure shown at rest is the reported one, digit for digit. */
+function fxRoll(el,t,ctx){
+  const text=(el.textContent||"").trim();
+  if(!/\d/.test(text)||text.length>18)return fxRise(el,t,ctx);
+  const split=splitMotionText(el,{chars:true});
+  if(!split)return fxCount(el,t,ctx);
+  const digits=split.units.filter(unit=>/^\d$/.test(unit.textContent));
+  let end=t;
+  trackSplit(split,()=>split.units.map((unit,i)=>{
+    const ch=unit.textContent,k=digits.indexOf(unit);
+    if(k<0){end=Math.max(end,t+900);return motionAnimate(unit,[{opacity:0,transform:"translateY(.35em)"},{opacity:1,transform:"none"}],{duration:ctx.S(520),delay:ctx.S(t+180+i*40),easing:MOTION_EASE.out})}
+    const turns=5+k*3,h=unit.offsetHeight,reel=document.createElement("span");
+    reel.className="mo-reel";
+    for(let n=turns;n>=0;n--){const cell=document.createElement("span");cell.textContent=String((Number(ch)-n+100)%10);cell.style.height=cell.style.lineHeight=`${h}px`;reel.appendChild(cell)}
+    unit.classList.add("mo-roll");unit.appendChild(reel);
+    const duration=1000+k*160;end=Math.max(end,t+duration);
+    return motionAnimate(reel,[{transform:"none"},{transform:`translateY(${-turns*h}px)`}],{duration:ctx.S(duration),delay:ctx.S(t),easing:MOTION_EASE.expo,fill:"both"});
+  }));
+  return end;
 }
 function fxCount(el,t,ctx){
   const node=el.childNodes.length===1&&el.firstChild.nodeType===3?el.firstChild:null,text=node?node.data:"";
-  const match=node&&text.trim()===text?text.match(MOTION_NUMBER):null;
-  if(!match||!/^(block|flex|grid|flow-root|list-item)$/.test(getComputedStyle(el).display))return t;
-  const [,prefix,sign,whole,fraction="",suffix]=match,target=Number(whole.replace(/,/g,"")+fraction);
-  if(!Number.isFinite(target))return t;
-  const decimals=Math.max(0,fraction.length-1),grouped=whole.includes(",");
-  const format=value=>{let s=value.toFixed(decimals);if(grouped){const [i,f]=s.split(".");s=i.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(f?`.${f}`:"")}return prefix+sign+s+suffix};
-  const start=performance.now()+ctx.S(t+60),duration=ctx.S(1100);
-  let frame=0;
-  node.data=format(0);
-  const job=motionJob(()=>{cancelAnimationFrame(frame);node.data=text});
-  const step=now=>{const p=Math.min(1,Math.max(0,(now-start)/duration));node.data=format(target*(1-Math.pow(1-p,3)));if(p<1)frame=requestAnimationFrame(step);else endMotionJob(job)};
-  frame=requestAnimationFrame(step);
+  const number=node&&text.trim()===text?numberTween(text):null;
+  if(!number||!/^(block|flex|grid|flow-root|list-item)$/.test(getComputedStyle(el).display))return t;
+  motionTween(t+60,1100,ctx,p=>{node.data=number.format(number.value*easeOut(p))},()=>{node.data=text});
   return t+1160;
 }
 function fxSweep(el,t,ctx){
@@ -1916,6 +2774,7 @@ function fxSweep(el,t,ctx){
 
 /* Choreography: reading-order stagger, compressed so long slides still settle quickly. */
 function motionChannel(el){
+  if(el.matches(".scene-frame"))return"scene";
   if(el.matches(".label"))return"kicker";
   if(el.matches(".hero-text"))return"hero";
   if(el.matches(".title"))return"title";
@@ -1933,10 +2792,12 @@ function collectMotionTargets(scope){
 }
 function playMotionTarget(el,channel,t,profile,ctx){
   const effect=profile[channel];
+  if(channel==="scene")return profile.media==="none"?t:fxScene(el,t,ctx);
   if(channel==="media"){const fx=MOTION_MEDIA_FX[effect];return fx?fx(el,t,ctx):t}
   if(channel==="group"){
     let end=effect==="stagger"?fxCard(el,t,ctx):effect==="fade-up"?fxFadeUp(el,t,ctx,12):t;
-    if(profile.data==="count"||profile.data==="scramble")el.querySelectorAll(".metric-value,.hero-number").forEach(value=>{end=Math.max(end,profile.data==="count"?fxCount(value,t,ctx):fxScramble(value,t+80,ctx))});
+    const fx={count:fxCount,roll:fxRoll,scramble:fxScramble}[profile.data];
+    if(fx)el.querySelectorAll(".metric-value,.hero-number").forEach(value=>{end=Math.max(end,fx(value,t+(profile.data==="count"?0:80),ctx))});
     return end;
   }
   if(channel==="emphasis"){
@@ -1949,7 +2810,7 @@ function playMotionTarget(el,channel,t,profile,ctx){
   if(!fx)return t;
   if(el.matches(".bullet")){
     const dot=el.querySelector(".bullet-dot"),text=el.querySelector("[data-bind]")||el.lastElementChild;
-    if(dot)motionAnimate(dot,[{opacity:0,transform:"scale(0)"},{opacity:1,transform:"none"}],{duration:ctx.S(460),delay:ctx.S(t),easing:MOTION_EASE.out});
+    if(dot)motionAnimate(dot,[{opacity:0,transform:"scale(0)"},{opacity:1,transform:"none"}],{duration:ctx.S(620),delay:ctx.S(t),easing:MOTION_EASE.pop});
     return text&&text!==dot?fx(text,t+40,ctx):t;
   }
   if(el.matches(".quote-block")){
@@ -1983,12 +2844,12 @@ function morphKeys(scope){
   scope.querySelectorAll(`${MORPH_SEL.text},${MORPH_SEL.eq}`).forEach(el=>{const text=el.textContent.replace(/\s+/g," ").trim();take(text&&`${el.matches(MORPH_SEL.eq)?"eq":el.matches(MORPH_SEL.title)?"title":"text"}:${text}`,el)});
   return keyed;
 }
-function morphPairs(ghost,incoming){
+function morphPairs(ghost,incoming,titles=true){
   const from=morphKeys(ghost),pairs=[],used=new Set();
   const free=(a,b)=>!used.has(a)&&!used.has(b)&&a.querySelectorAll("*").length<=80&&!pairs.some(([x,y])=>x.contains(a)||a.contains(x)||y.contains(b)||b.contains(y));
   const pair=(a,b)=>{if(a&&b&&free(a,b)){pairs.push([a,b]);used.add(a);used.add(b)}};
   for(const [key,b] of morphKeys(incoming))pair(from.get(key),b);
-  const titleB=incoming.querySelector(MORPH_SEL.title);
+  const titleB=titles&&incoming.querySelector(MORPH_SEL.title);
   if(titleB&&!titleB.closest('[data-build-state="pending"]'))pair(ghost.querySelector(MORPH_SEL.title),titleB);
   return pairs;
 }
@@ -2031,7 +2892,7 @@ const MOTION_TRANSITION_FX={
   push(c){
     const d=c.dir;
     c.under.appendChild(c.ghost);
-    c.add(motionAnimate(c.ghost,[{transform:"none",filter:"brightness(1)"},{transform:`translateX(${-30*d}%)`,filter:"brightness(.62)"}],{duration:c.S(720),easing:MOTION_EASE.inOut,fill:"forwards"}));
+    c.add(motionAnimate(c.ghost,[{transform:"none",filter:"brightness(1)"},{transform:`translateX(${-26*d}%)`,filter:"brightness(.86)"}],{duration:c.S(720),easing:MOTION_EASE.inOut,fill:"forwards"}));
     c.add(motionAnimate(c.incoming,[{transform:`translateX(${100*d}%)`,boxShadow:`${-28*d}px 0 56px rgba(15,23,42,.24)`},{transform:"none",boxShadow:`${-28*d}px 0 56px rgba(15,23,42,0)`}],{duration:c.S(720),easing:MOTION_EASE.inOut}));
     return 300;
   },
@@ -2128,28 +2989,77 @@ const MOTION_TRANSITION_FX={
     c.add(motionAnimate(c.ghost,[{opacity:1},{opacity:0}],{duration:c.S(duration*.42),easing:"steps(1,end)",fill:"forwards"}));
     return duration*.55;
   },
+  /* Elements, not slides, move: shared ones travel, the rest leave in reading order, and the new ones arrive on the same
+     current. The page itself stays still, so there is no blank plane between two slides. */
+  flow(c){
+    const d=c.dir,backdrop=document.createElement("div");
+    c.over.appendChild(c.ghost);
+    backdrop.className="mo-backdrop";backdrop.style.background=getComputedStyle(c.ghost).background;
+    c.under.appendChild(backdrop);c.ghost.style.background="transparent";c.ghost.classList.add("mo-leaving");
+    const pairs=morphPairs(c.ghost,c.incoming,false),shared=pairs.map(([a])=>a);
+    const leaving=collectMotionTargets(c.ghost).filter(el=>!shared.some(a=>a.contains(el)||el.contains(a)));
+    flyMorph(c,pairs,720);
+    const step=Math.min(22,120/Math.max(1,leaving.length-1));
+    leaving.forEach((el,i)=>c.add(motionAnimate(el,[{opacity:1,transform:"none"},{opacity:0,transform:`translateX(${(el.matches(MOTION_FIGURES)?-26:-52)*d}px)`}],{duration:c.S(280),delay:c.S((d>0?i:leaving.length-1-i)*step),easing:"cubic-bezier(.45,0,.9,.55)",fill:"both"})));
+    c.add(motionAnimate(c.ghost,[{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:c.S(480),easing:"linear",fill:"forwards"}));
+    c.add(motionAnimate(c.incoming,[{opacity:0,transform:`translateX(${44*d}px)`},{opacity:1,offset:.42},{opacity:1,transform:"none"}],{duration:c.S(760),delay:c.S(120),easing:MOTION_EASE.spring}));
+    return 180;
+  },
+  /* The camera moves through space: the old slide swings past, the new one comes up from behind it. */
+  depth(c){
+    const d=c.dir,at=(x,z,r)=>`perspective(1500px) translate3d(${x}%,0,${z}px) rotateY(${r}deg)`,space=document.createElement("div");
+    space.className="mo-space";c.under.appendChild(space);
+    c.add(motionAnimate(space,[{opacity:0},{opacity:1,offset:.22},{opacity:1,offset:.55},{opacity:0}],{duration:c.S(980),easing:"linear",fill:"both"}));
+    (d>0?c.over:c.under).appendChild(c.ghost);c.ghost.classList.add("mo-plane");
+    c.add(motionAnimate(c.ghost,d>0?[{transform:at(0,0,0),opacity:1},{opacity:1,offset:.6},{transform:at(-84,160,46),opacity:0}]:[{transform:at(0,0,0),opacity:1},{opacity:1,offset:.45},{transform:at(38,-760,-26),opacity:0}],{duration:c.S(820),easing:MOTION_EASE.inOut,fill:"both"}));
+    c.incoming.classList.add("mo-plane");
+    const arrive=motionAnimate(c.incoming,d>0?[{transform:at(38,-760,-26),opacity:0},{opacity:1,offset:.35},{transform:at(0,0,0),opacity:1}]:[{transform:at(-84,160,46),opacity:0},{opacity:1,offset:.4},{transform:at(0,0,0),opacity:1}],{duration:c.S(980),easing:MOTION_EASE.inOut});
+    c.add(arrive);afterMotion([arrive],()=>c.incoming.classList.remove("mo-plane"));
+    return 420;
+  },
+  /* Two curved bands rise ahead of the new slide, which is the third band. The edge bows with its speed and lands flat. */
+  swell(c){
+    const d=c.dir,W=c.deck.clientWidth,H=c.deck.clientHeight,n=16,frames=[];
+    for(let i=0;i<=n;i++){
+      const p=i/n,e=p<.5?4*p*p*p:1-Math.pow(2-2*p,3)/2,bow=Math.sin(Math.PI*p)*120,edge=H+8-(H+16)*e;
+      const y=d>0?edge:H-edge,mid=y+(d>0?-bow:bow),far=d>0?H+2:-2;
+      frames.push({clipPath:`path("M0 ${y.toFixed(1)} Q${W/2} ${mid.toFixed(1)} ${W} ${y.toFixed(1)} L${W} ${far} L0 ${far} Z")`});
+    }
+    c.under.appendChild(c.ghost);
+    c.add(motionAnimate(c.ghost,[{transform:"none"},{transform:`translateY(${-90*d}px)`}],{duration:c.S(980),easing:MOTION_EASE.inOut,fill:"forwards"}));
+    ["color-mix(in srgb,var(--accent) 26%,var(--frame,#fff))","var(--accent)"].forEach((color,i)=>{
+      const band=document.createElement("div");band.className="mo-band";band.style.background="var(--accent)";band.style.background=color;c.under.appendChild(band);
+      c.add(motionAnimate(band,frames,{duration:c.S(860),delay:c.S(i*90),easing:"linear",fill:"both"}));
+    });
+    c.add(motionAnimate(c.incoming,frames,{duration:c.S(860),delay:c.S(190),easing:"linear"}));
+    return 560;
+  },
   morph(c){
     c.over.appendChild(c.ghost);
     const pairs=morphPairs(c.ghost,c.incoming);
     if(!pairs.length)return MOTION_TRANSITION_FX.fade(c);
-    const duration=c.S(760),timing={duration,easing:MOTION_EASE.inOut,fill:"both"};
-    for(const f of morphFlights(c,pairs)){
-      f.cloneB.style.transformOrigin=`${f.inkB.x-f.boxB.x}px ${f.inkB.y-f.boxB.y}px`;
-      const start=`translate(${f.inkA.x-f.inkB.x}px,${f.inkA.y-f.inkB.y}px) scale(${f.sx},${f.sy})`;
-      f.a.style.visibility="hidden";
-      motionMorphed.add(f.b);
-      c.add(motionAnimate(f.b,[{opacity:0},{opacity:0}],{duration,easing:"linear"}));
-      c.over.appendChild(f.cloneB);
-      if(f.same){c.add(motionAnimate(f.cloneB,[{transform:start},{transform:"none"}],timing));continue}
-      f.cloneA.style.transformOrigin=`${f.inkA.x-f.boxA.x}px ${f.inkA.y-f.boxA.y}px`;
-      c.over.insertBefore(f.cloneA,f.cloneB);
-      c.add(motionAnimate(f.cloneA,[{transform:"none",opacity:1},{transform:`translate(${f.inkB.x-f.inkA.x}px,${f.inkB.y-f.inkA.y}px) scale(${1/f.sx},${1/f.sy})`,opacity:0}],timing));
-      c.add(motionAnimate(f.cloneB,[{transform:start,opacity:0},{transform:"none",opacity:1}],timing));
-    }
+    flyMorph(c,pairs,820);
     c.add(motionAnimate(c.ghost,[{opacity:1},{opacity:0}],{duration:c.S(420),easing:MOTION_EASE.soft,fill:"forwards"}));
     return 160;
   }
 };
+/* Styled clones carry each pair from the old box to the new one; the real target stays hidden until they land. */
+function flyMorph(c,pairs,ms){
+  const duration=c.S(ms),timing={duration,easing:"cubic-bezier(.6,0,.12,1)",fill:"both"};
+  for(const f of pairs.length?morphFlights(c,pairs):[]){
+    f.cloneB.style.transformOrigin=`${f.inkB.x-f.boxB.x}px ${f.inkB.y-f.boxB.y}px`;
+    const start=`translate(${f.inkA.x-f.inkB.x}px,${f.inkA.y-f.inkB.y}px) scale(${f.sx},${f.sy})`;
+    f.a.style.visibility="hidden";
+    motionMorphed.add(f.b);
+    c.add(motionAnimate(f.b,[{opacity:0},{opacity:0}],{duration,easing:"linear"}));
+    c.over.appendChild(f.cloneB);
+    if(f.same){c.add(motionAnimate(f.cloneB,[{transform:start},{transform:"none"}],timing));continue}
+    f.cloneA.style.transformOrigin=`${f.inkA.x-f.boxA.x}px ${f.inkA.y-f.boxA.y}px`;
+    c.over.insertBefore(f.cloneA,f.cloneB);
+    c.add(motionAnimate(f.cloneA,[{transform:"none",opacity:1},{transform:`translate(${f.inkB.x-f.inkA.x}px,${f.inkB.y-f.inkA.y}px) scale(${1/f.sx},${1/f.sy})`,opacity:0}],timing));
+    c.add(motionAnimate(f.cloneB,[{transform:start,opacity:0},{transform:"none",opacity:1}],timing));
+  }
+}
 function runMotionTransition(id,ghost,incoming,dir,profile){
   const fx=MOTION_TRANSITION_FX[id],deck=incoming.closest(".deck");
   if(!fx||!deck){ghost.remove();return 0}
@@ -2182,14 +3092,19 @@ function playSlideMotion(ghost,meta){
   if(meta.entrance!==false)playMotionEntrance(incoming,profile,reveal);
 }
 function playBuildMotion(previous){
-  const slide=slides[state.currentSlide],targets=[];
+  const slide=slides[state.currentSlide],targets=[],profile=resolveMotion(slide,state.currentSlide);
   if(state.currentBuild<=previous)return;
-  for(const target of getRevealOrder(slide).slice(previous,state.currentBuild)){
-    root.querySelectorAll(`[data-build-target="${CSS.escape(target)}"]`).forEach(el=>{
+  for(const step of revealSteps(slide).slice(previous,state.currentBuild)){
+    if(step.kind==="beat"){
+      const stage=root.querySelector(`.scene-stage[data-scene="${step.block}"]`),scene=compileScene(slide.contentBlocks[step.block]);
+      if(stage&&scene&&profile.media!=="none")try{playSceneBeat(stage,scene,step.beat,0,motionContext(profile))}catch(e){console.error("Beat could not play",e)}
+      continue;
+    }
+    root.querySelectorAll(`[data-build-target="${CSS.escape(step.key)}"]`).forEach(el=>{
       if(el.matches(MOTION_TARGETS))targets.push(el);else targets.push(...collectMotionTargets(el));
     });
   }
-  if(targets.length)playMotionEntrance(root,resolveMotion(slide,state.currentSlide),0,targets);
+  if(targets.length)playMotionEntrance(root,profile,0,targets);
 }
 window.addEventListener("beforeprint",finishMotion);
 function slideNeedsMath(slide){return/\$|\\\(|\\\[/.test(JSON.stringify(slide||{}))}
@@ -2240,13 +3155,29 @@ function retreat(){
 /* Builds update the rendered slide in place so only the revealed target animates. */
 function renderBuildStep(previous){
   if(state.editMode||!root.querySelector(".slide")){render();return}
+  const zoomed=root.querySelector("img[data-focus-zoom]"),from=zoomed&&{img:zoomed,matrix:new DOMMatrix(getComputedStyle(zoomed).transform)};
   finishMotion();
   const slide=slides[state.currentSlide];
   state.currentBuild=clampBuild(slide,state.currentBuild);
   applyBuildState(root,slide,state.currentBuild);
   layoutFocus(root);
   updateDeckChrome(slide);
+  playFocusMotion(from);
   playBuildMotion(previous);
+}
+/* The figure travels between focus regions, and back to the whole, along one camera path. A focused number answers with a pulse. */
+function playFocusMotion(from){
+  const slide=slides[state.currentSlide],profile=resolveMotion(slide,state.currentSlide),step=currentStep(slide,state.currentBuild);
+  if(profile.media==="none")return;
+  const ctx=motionContext(profile);
+  for(const img of new Set([from&&from.img,root.querySelector("img[data-focus-zoom]")])){
+    if(!img||!img.isConnected||!img.offsetWidth)continue;
+    const media=img.parentElement,mw=media.clientWidth,mh=media.clientHeight,inside=img.offsetParent===media,left=img.offsetLeft-(inside?0:media.offsetLeft),top=img.offsetTop-(inside?0:media.offsetTop);
+    const view=m=>[(mw/2-left-m.e)/m.a,(mh/2-top-m.f)/m.a,mw/m.a],path=zoomPath(view(from&&from.img===img?from.matrix:new DOMMatrix()),view(new DOMMatrix(img.style.transform)));
+    if(!(path.length>.001))continue;
+    motionAnimate(img,zoomFrames(path).map(([cx,cy,w])=>{const z=mw/w;return{transformOrigin:"0 0",transform:`translate(${(mw/2-left-z*cx).toFixed(2)}px,${(mh/2-top-z*cy).toFixed(2)}px) scale(${z.toFixed(4)})`}}),{duration:ctx.S(zoomTime(path)),easing:"linear"});
+  }
+  if(step?.kind==="focus")focusElements(root.querySelector(".slide"),step.target).forEach(el=>el.querySelectorAll(".metric-value,.hero-number").forEach(value=>motionAnimate(value,[1,1.12,1].map(v=>({transformOrigin:"0% 60%",scale:String(v)})),{duration:ctx.S(620),delay:ctx.S(160),easing:"ease-in-out",fill:"none"})));
 }
 function stopPlayback(){
   state.playing=false;
@@ -2305,11 +3236,12 @@ function renderBlock(block,idx){
     case"metric":{const c=block.content||{};const dc=c.delta==="positive"?" positive":c.delta==="negative"?" negative":"";const sz=block.emphasis==="dramatic"?" hero-number":"metric-value";return`<div class="metric-card${e}"><div class="metric-label"${dataBind(`${base}.content.label`)}>${esc(c.label||"")}</div><div class="${sz}${dc}"${dataBind(`${base}.content.value`)}>${esc(String(c.value||""))}</div><div class="metric-detail"${dataBind(`${base}.content.detail`)}>${esc(c.detail||"")}</div></div>`}
     case"metric-grid":{const items=(block.content||[]).map((m,j)=>{const dc=m.delta==="positive"?" positive":m.delta==="negative"?" negative":"";return`<div class="metric-card"><div class="metric-label"${dataBind(`${base}.content.${j}.label`)}>${esc(m.label||"")}</div><div class="metric-value${dc}"${dataBind(`${base}.content.${j}.value`)}>${esc(String(m.value||""))}</div><div class="metric-detail"${dataBind(`${base}.content.${j}.detail`)}>${esc(m.detail||"")}</div></div>`}).join("");return`<div class="metric-grid${e}">${items}</div>`}
     case"table":{const c=block.content||{};const hdrs=(c.headers||[]).map((h,j)=>`<th${dataBind(`${base}.content.headers.${j}`)}>${esc(h)}</th>`).join("");const rows=(c.rows||[]).map((r,ri)=>{const cls=r.highlight?" class=\"highlight\"":r.best?" class=\"best\"":"";const cells=(r.cells||[]).map((cell,ci)=>`<td${typeof cell==="number"||/^[\d.+%-]+$/.test(String(cell))?" class=\"num\"":""}${dataBind(`${base}.content.rows.${ri}.cells.${ci}`)}>${esc(String(cell))}</td>`).join("");return`<tr${cls}>${cells}</tr>`}).join("");return`<div class="data-table${e}"><table class="result-table"><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table>${c.caption?`<div class="table-caption"${dataBind(`${base}.content.caption`)}>${esc(c.caption)}</div>`:""}</div>`}
-    case"equation":{const cLen=(block.content||"").length;const eqCls=cLen>120?" equation-tight":cLen>60?" equation-compact":"";return`<div class="equation-block${eqCls}${e}">${mathSource(block.content)}</div>${block.explanation?`<div class="equation-explain">${esc(block.explanation)}</div>`:""}`}
+    case"equation":{return`<div class="equation-block${equationSize(block.content)}${e}">${mathSource(block.content)}</div>${block.explanation?`<div class="equation-explain">${esc(block.explanation)}</div>`:""}`}
     case"callout":return`<div class="callout-box${s?" "+s:""}${e}"${dataBind(`${base}.content`)}>${esc(block.content)}</div>`;
     case"quote":return`<blockquote class="quote-block${e}"><span${dataBind(`${base}.content`)}>${esc(block.content)}</span>${block.attribution?`<div class="quote-attr"${dataBind(`${base}.attribution`)}>— ${esc(block.attribution)}</div>`:""}</blockquote>`;
     case"comparison":{const c=block.content||{};return`<div class="comparison-panel${e}"><div><div class="comparison-label comparison-label-accent"${dataBind(`${base}.content.leftLabel`)}>${esc(c.leftLabel||"Ours")}</div><div${dataBind(`${base}.content.left`)}>${esc(c.left||"")}</div></div><div><div class="comparison-label comparison-label-neutral"${dataBind(`${base}.content.rightLabel`)}>${esc(c.rightLabel||"Baseline")}</div><div${dataBind(`${base}.content.right`)}>${esc(c.right||"")}</div></div></div>`}
     case"timeline":{const steps=(block.content||[]).map((step,i,a)=>`<div class="timeline-step"${dataBind(`${base}.content.${i}`)}>${esc(step)}</div>${i<a.length-1?'<div class="timeline-arrow">→</div>':""}`).join("");return`<div class="timeline-flow${e}">${steps}</div>`}
+    case"scene":case"chart":return renderScene(block,idx);
     case"spacer":return`<div style="flex:${block.size||1}"></div>`;
     case"custom-html":return block.content||"";
     default:return`<div class="body-text${e}"${dataBind(`${base}.content`)}>${esc(block.content||"")}</div>`
@@ -2349,7 +3281,7 @@ function renderClassicSlide(slide){
 
   if(slide.layout==="metrics"){const mcs=metricCards();return`<section class="slide stack"><div><div class="label label-positive">Result</div>${title}${body}<div class="metric-grid">${mcs}</div>${evidNote}</div></section>`}
 
-  if(slide.layout==="objective"){const eq=slide.equation||"";const eqLen=eq.length;const eqClass=eqLen>120?"equation-tight":eqLen>60?"equation-compact":"";return`<section class="slide"><div class="objective-shell"><div class="label">Objective</div>${title}${eq?`<div class="equation-block${eqClass?" "+eqClass:""}">${mathSource(eq)}</div>`:""}<p class="body-text objective-body"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>${renderBullets(slide.bullets,"bullets")}${evidNote}</div></section>`}
+  if(slide.layout==="objective"){const eq=slide.equation||"";const eqClass=equationSize(eq).trim();return`<section class="slide"><div class="objective-shell"><div class="label">Objective</div>${title}${eq?`<div class="equation-block${eqClass?" "+eqClass:""}">${mathSource(eq)}</div>`:""}<p class="body-text objective-body"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>${renderBullets(slide.bullets,"bullets")}${evidNote}</div></section>`}
 
   if(slide.layout==="qualitative-evidence")return`<section class="slide split"><div class="text-col qualitative-text-col"><div class="label">Qualitative</div>${title}${body}${evidNote}</div><div class="visual-col qualitative-visual-col">${renderVisual(slide)}</div></section>`;
 
@@ -2380,6 +3312,7 @@ function renderMath(container){
         {left:'\\(',right:'\\)',display:false},
         {left:'\\[',right:'\\]',display:true}
       ],
+      ignoredClasses:['scene-stage'],
       throwOnError:false
     });
   }
@@ -2393,13 +3326,18 @@ function fitRenderedSlide(container){
     img.addEventListener('load',()=>fitRenderedSlide(container),{once:true});
     img.addEventListener('error',()=>fitRenderedSlide(container),{once:true});
   }
+  /* A zoomed figure is not overflow: text must keep its size when the camera moves in. */
   if(container===root&&motionActive())fitSlideAtRest(slideEl);
-  else fitSlideElement(slideEl);
+  else{clearFocusZoom(slideEl);fitSlideElement(slideEl)}
   layoutFocus(container);
 }
 /* Mid-animation transforms would read as overflow, so measure a resting clone instead. */
 function fitSlideAtRest(slideEl){
   const probe=motionLayer(slideEl.closest(".deck")||deckEl,"motion-probe"),clone=slideEl.cloneNode(true);
+  /* The copy must be the resting slide: split text back to plain text (its screen-reader twin would read as clipped), no overlays. */
+  clearFocusZoom(clone);
+  clone.querySelectorAll(".mo-vector,.mo-tile").forEach(node=>node.remove());
+  clone.querySelectorAll(".mo-sr").forEach(sr=>{sr.parentElement.textContent=sr.textContent});
   probe.replaceChildren(clone);
   fitSlideElement(clone);
   const fitted=[...clone.querySelectorAll(".equation-block")].map(el=>el.style.fontSize);
@@ -2412,7 +3350,7 @@ function fitSlideAtRest(slideEl){
 /* Layout check shared by fitting, the Guide, and the browser audit: the stage and every box inside it must hold
    their content. Text clipped by a column or spilling into a neighbour counts the same as text leaving the stage. */
 const FIT_CLASSES=["density-compact","density-tight","fit-wide-text"];
-const FIT_SKIP=".katex,.katex *,svg *,[data-audit-ignore],[data-audit-ignore] *,[data-focus-zoom]";
+const FIT_SKIP=".katex,.katex *,svg *,.scene-stage>svg,[data-audit-ignore],[data-audit-ignore] *,[data-focus-zoom]";
 /* Text runs are measured by their line boxes: glyph ascent/descent past a tight line-height is not overflow. */
 function lineRects(node,lineHeight,scale){
   const range=document.createRange();range.selectNodeContents(node);
@@ -2793,7 +3731,7 @@ function remotePayload(){
   const slide=slides[state.currentSlide]||{};
   const next=nextBeat();
   return{type:"state",index:state.currentSlide,count:slides.length,build:state.currentBuild,buildCount:getRevealOrder(slide).length,title:slide.title||"",speakerNote:slide.speakerNote||"",
-    stepNote:currentStep(slide,state.currentBuild)?.note||"",
+    stepNote:currentNote(slide,state.currentBuild),
     clock:{elapsed:Math.round(clockElapsed()),running:talkClock.running},minutes:briefMinutes(),blackout:deckBlackout,
     next:next?{index:next.index,build:next.build,label:next.label,title:slides[next.index]?.title||""}:null,remoteNote:slide.remoteNote||"",notes:getSlideNotes(),collaborators:collaboratorList(),playing:state.playing,inkCount:getCurrentStrokes().length,strokes:getCurrentStrokes().map(s=>({color:s.color,width:s.width,tool:s.tool,points:s.points}))};
 }
@@ -3821,7 +4759,7 @@ function showLayoutPicker(){
 layoutPicker.addEventListener('click',e=>{if(e.target===layoutPicker)layoutPicker.classList.remove('show')});
 
 /* ── Inspector ── */
-const BLOCK_TYPES=["label","heading","hero-text","text","bullets","figure","metric","metric-grid","table","equation","callout","quote","comparison","timeline","spacer","custom-html"];
+const BLOCK_TYPES=["label","heading","hero-text","text","bullets","figure","metric","metric-grid","table","equation","callout","quote","comparison","timeline","chart","scene","spacer","custom-html"];
 const CLASSIC_LAYOUTS=AVAILABLE_LAYOUTS.filter(l=>l.id!=="contentBlocks").map(l=>l.id);
 function createBlock(type){
   switch(type){
@@ -3838,6 +4776,8 @@ function createBlock(type){
     case"quote":return{type,content:"A concise quote or claim.",attribution:"Paper"};
     case"comparison":return{type,content:{leftLabel:"Ours",left:"Key strength",rightLabel:"Baseline",right:"Key limitation"}};
     case"timeline":return{type,content:["Input","Model","Output"]};
+    case"chart":return{type,content:{kind:"hbar",data:[{label:"Baseline",value:"81.3"},{label:"Ours",value:"85.5",highlight:true}],caption:"Chart caption",source:"Table 1"}};
+    case"scene":return{type,content:{svg:'<svg viewBox="0 0 900 300"><g id="a"><rect x="40" y="90" width="220" height="120" rx="18" fill="var(--panel)" stroke="var(--border)" stroke-width="3"/><text x="150" y="160" text-anchor="middle" font-size="30" font-weight="700" fill="var(--text)">Input</text></g><path id="ab" d="M280 150H600" fill="none" stroke="var(--muted)" stroke-width="4"/><g id="b"><rect x="620" y="90" width="240" height="120" rx="18" fill="var(--accent)"/><text x="740" y="160" text-anchor="middle" font-size="30" font-weight="700" fill="var(--frame)">Output</text></g></svg>',alt:"Input flows to output",caption:"Scene caption",beats:[["#a"],["#ab","#b",{target:"#ab",effect:"flow"}]]}};
     case"spacer":return{type,size:1};
     case"custom-html":return{type,content:"<div class=\"callout-box\">Custom HTML</div>"};
     default:return{type:"text",content:"Click to edit this content."};
@@ -3935,7 +4875,7 @@ function renderBlocksInspector(slide){
     <div class="inspector-section">
       <div class="inspector-section-title">Content blocks</div>
       <div class="mini-actions">
-        ${["text","bullets","figure","metric","table","callout"].map(t=>`<button class="mini-btn" data-action="add-block" data-type="${t}">${t}</button>`).join("")}
+        ${["text","bullets","figure","chart","metric","table","callout"].map(t=>`<button class="mini-btn" data-action="add-block" data-type="${t}">${t}</button>`).join("")}
       </div>
       <div class="inline-hint">Inline edits update visible text. Structured blocks can be revised here as JSON.</div>
       ${blocks.map((b,i)=>`
@@ -4545,7 +5485,7 @@ function syncNotesDrawer(){
   const drawer=document.getElementById("notes-drawer"),open=Boolean(notesDrawerOpen)&&!state.editMode&&slides.length>0;
   if(!drawer)return;
   drawer.classList.toggle("show",open);
-  if(open)drawer.innerHTML=`<div class="notes-head">Speaker notes · slide ${state.currentSlide+1} · shown on this screen · N hides</div><div class="notes-md">${stepNoteHTML(currentStep(slides[state.currentSlide],state.currentBuild)?.note)}${notesHTML(slides[state.currentSlide].speakerNote)}</div>`;
+  if(open)drawer.innerHTML=`<div class="notes-head">Speaker notes · slide ${state.currentSlide+1} · shown on this screen · N hides</div><div class="notes-md">${stepNoteHTML(currentNote(slides[state.currentSlide],state.currentBuild))}${notesHTML(slides[state.currentSlide].speakerNote)}</div>`;
 }
 function setBlackout(mode){
   deckBlackout=mode&&deckBlackout!==mode?mode:null;
@@ -4717,7 +5657,7 @@ function syncPresenter(){
   doc.getElementById("pv-now").innerHTML=presenterStageHTML(state.currentSlide,state.currentBuild);
   doc.getElementById("pv-next-label").textContent=next?next.label:"Next";
   doc.getElementById("pv-next").innerHTML=next?presenterStageHTML(next.index,next.build):'<div class="pv-end">End of deck</div>';
-  doc.getElementById("pv-notes").innerHTML=stepNoteHTML(currentStep(slide,state.currentBuild)?.note)+notesHTML(slide.speakerNote);
+  doc.getElementById("pv-notes").innerHTML=stepNoteHTML(currentNote(slide,state.currentBuild))+notesHTML(slide.speakerNote);
   doc.getElementById("pv-progress").style.width=`${((state.currentSlide+1)/slides.length)*100}%`;
   layoutPresenter();tickPresenter();
 }
@@ -4892,8 +5832,22 @@ var commentMode=false;
 const commentButton=document.getElementById("tb-comment"),editorMainEl=document.getElementById("editor-main");
 function openComments(slide){return(slide?.comments||[]).filter(comment=>!comment.resolved)}
 function fieldText(slide,path){const value=path?getByPath(slide,path):null;return typeof value==="string"?value:value&&typeof value==="object"&&typeof value.text==="string"?value.text:""}
-function commentTargetLabel(slide,path){
+/* Which block a click on a scene or chart means, and which part of it: "#keys" in the SVG, a row or series of the chart. */
+function clickTarget(node){
+  const bound=node.closest("[data-bind]"),stage=node.closest(".scene-stage[data-scene]");
+  if(bound||!stage)return{path:bound?.dataset.bind||"",part:""};
+  const index=Number(stage.dataset.scene),block=slides[state.currentSlide]?.contentBlocks?.[index],own=node.closest("[id]");
+  const id=own&&own!==stage&&stage.contains(own)?own.id.replace(/^sc\d+-/,""):"",say=el=>(el?.textContent||"").replace(/\s+/g," ").trim().slice(0,40);
+  let part="";
+  if(block?.type==="chart"){
+    const n=/^[a-z](\d+)/.exec(id)?.[1],name=n==null?"":/^[blvt]/.test(id)?say(stage.querySelector(`[id$="-l${n}"]`)):/^[pme]/.test(id)?say(stage.querySelector(`[id$="-p${n}"]>title`)):"";
+    if(name)part=`“${name}”`;
+  }else if(id){const text=say(node.closest("text")||own);part=`#${id}${text?` “${text}”`:""}`}
+  return{path:`contentBlocks.${index}`,part};
+}
+function commentTargetLabel(slide,path,part){
   const text=fieldText(slide,path).trim();
+  if(part)return`${path} · ${part}`;
   return path?`${path}${text?` · “${text.slice(0,48)}${text.length>48?"…":""}”`:""}`:"Whole slide";
 }
 function toggleCommentMode(force){
@@ -4907,17 +5861,18 @@ editorMainEl.addEventListener("mousedown",e=>{if(commentMode&&e.target.closest("
 editorMainEl.addEventListener("click",e=>{
   if(!commentMode||!e.target.closest("#edit-slide-root"))return;
   e.preventDefault();e.stopPropagation();
-  openCommentComposer(state.currentSlide,e.target.closest("[data-bind]")?.dataset.bind||"",e.clientX,e.clientY);
+  const {path,part}=clickTarget(e.target);
+  openCommentComposer(state.currentSlide,path,e.clientX,e.clientY,part);
 },true);
 function closeCommentComposer(){document.getElementById("comment-composer")?.remove()}
-function openCommentComposer(index,path,x,y){
+function openCommentComposer(index,path,x,y,part=""){
   closeCommentComposer();
   const slide=slides[index];
   if(!slide)return;
   const thread=(slide.comments||[]).filter(comment=>(comment.path||"")===path);
   const box=document.createElement("div");
   box.id="comment-composer";box.className="comment-composer";box.setAttribute("role","dialog");box.setAttribute("aria-label","Comment");
-  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path))}</div>
+  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path,part))}</div>
     ${thread.length?`<div class="comment-thread">${thread.map(comment=>`<div class="comment-entry${comment.resolved?" resolved":""}"><div>${esc(comment.text)}</div><div class="mini-actions"><button type="button" class="mini-btn" data-comment-resolve="${esc(comment.id)}">${comment.resolved?"Reopen":"Resolve"}</button><button type="button" class="mini-btn danger" data-comment-delete="${esc(comment.id)}">Delete</button></div></div>`).join("")}</div>`:""}
     <textarea aria-label="New comment" placeholder="What should change here? Ctrl/⌘ Enter adds it."></textarea>
     <div class="mini-actions"><button type="button" class="mini-btn" data-comment-add>Add comment</button><button type="button" class="mini-btn" data-comment-close>Close</button></div>`;
@@ -4925,11 +5880,11 @@ function openCommentComposer(index,path,x,y){
   box.style.left=`${Math.max(8,Math.min(x+12,window.innerWidth-box.offsetWidth-8))}px`;
   box.style.top=`${Math.max(56,Math.min(y+12,window.innerHeight-box.offsetHeight-8))}px`;
   const input=box.querySelector("textarea");
-  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addComment(index,path,text);closeCommentComposer()};
+  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addComment(index,path,text,part);closeCommentComposer()};
   box.querySelector("[data-comment-add]").addEventListener("click",add);
   box.querySelector("[data-comment-close]").addEventListener("click",closeCommentComposer);
-  box.querySelectorAll("[data-comment-resolve]").forEach(button=>button.addEventListener("click",()=>{setCommentResolved(index,button.dataset.commentResolve);openCommentComposer(index,path,x,y)}));
-  box.querySelectorAll("[data-comment-delete]").forEach(button=>button.addEventListener("click",()=>{deleteComment(index,button.dataset.commentDelete);openCommentComposer(index,path,x,y)}));
+  box.querySelectorAll("[data-comment-resolve]").forEach(button=>button.addEventListener("click",()=>{setCommentResolved(index,button.dataset.commentResolve);openCommentComposer(index,path,x,y,part)}));
+  box.querySelectorAll("[data-comment-delete]").forEach(button=>button.addEventListener("click",()=>{deleteComment(index,button.dataset.commentDelete);openCommentComposer(index,path,x,y,part)}));
   box.addEventListener("keydown",e=>{
     e.stopPropagation();
     if(e.key==="Escape"){e.preventDefault();closeCommentComposer()}
@@ -4937,10 +5892,10 @@ function openCommentComposer(index,path,x,y){
   });
   input.focus();
 }
-function addComment(index,path,text){
+function addComment(index,path,text,part){
   commitEdit();
   const slide=slides[index];
-  (slide.comments||(slide.comments=[])).push({id:`c${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,text,createdAt:new Date().toISOString(),resolved:false});
+  (slide.comments||(slide.comments=[])).push({id:`c${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,...(part?{part}:{}),text,createdAt:new Date().toISOString(),resolved:false});
   afterCommentChange();
 }
 function setCommentResolved(index,id,resolved){
@@ -4971,7 +5926,7 @@ function renderCommentPins(){
   if(!groups.size)return;
   const deckRect=editDeck.getBoundingClientRect(),scale=deckRect.width/1200||1;
   for(const [path,count] of groups){
-    const target=(path&&editRoot.querySelector(`[data-bind="${CSS.escape(path)}"]`))||editRoot.querySelector(".slide")||editDeck;
+    const scene=/^contentBlocks\.(\d+)$/.exec(path),target=(path&&editRoot.querySelector(`[data-bind="${CSS.escape(path)}"]${scene?`,.scene-stage[data-scene="${scene[1]}"]`:""}`))||editRoot.querySelector(".slide")||editDeck;
     const rect=target.getBoundingClientRect(),pin=document.createElement("button");
     pin.type="button";pin.className="comment-pin";pin.textContent=String(count);
     pin.title=`${count} open comment${count===1?"":"s"} · ${path||"whole slide"}`;pin.setAttribute("aria-label",pin.title);
@@ -4982,7 +5937,7 @@ function renderCommentPins(){
   }
 }
 function exportComments(){
-  const comments=slides.flatMap((slide,i)=>openComments(slide).map(comment=>({slide:i+1,slideId:slide.id??null,slideTitle:slide.title||"",path:comment.path||"",currentText:fieldText(slide,comment.path||"")||null,comment:comment.text,id:comment.id,createdAt:comment.createdAt})));
+  const comments=slides.flatMap((slide,i)=>openComments(slide).map(comment=>({slide:i+1,slideId:slide.id??null,slideTitle:slide.title||"",path:comment.path||"",...(comment.part?{part:comment.part}:{}),currentText:fieldText(slide,comment.path||"")||null,comment:comment.text,id:comment.id,createdAt:comment.createdAt})));
   if(state.editMode)closeEditorPopovers();
   if(!comments.length){toast("No open comments to export");return}
   downloadText("slide-comments.json",JSON.stringify({deck:document.title,exportedAt:new Date().toISOString(),howToApply:"Apply each comment to the slide-data field its path names (an empty path means the whole slide). Keep claims, numbers, names, and citations unless the comment asks to change them, and do not invent sources. Then set resolved: true on that entry in slide.comments and re-render.",comments},null,2));
@@ -5077,7 +6032,10 @@ function copyFields(slide){
     const base=`contentBlocks.${i}`,content=block.content,kind=["heading","hero-text"].includes(block.type)?"title":"face";
     if(typeof content==="string")out.push([`${base}.content`,content,kind]);
     else if(Array.isArray(content))content.forEach((item,j)=>out.push([`${base}.content.${j}`,text(item),block.type==="bullets"?"bullet":"face"]));
-    else if(content&&typeof content==="object")for(const key of ["caption","label","detail","placeholder","leftLabel","left","rightLabel","right"])if(content[key])out.push([`${base}.content.${key}`,String(content[key]),"face"]);
+    else if(content&&typeof content==="object"){
+      for(const key of ["caption","label","detail","placeholder","leftLabel","left","rightLabel","right"])if(content[key])out.push([`${base}.content.${key}`,String(content[key]),"face"]);
+      if(block.type==="scene"&&Array.isArray(content.beats))content.beats.forEach((beat,j)=>{if(beat&&typeof beat.note==="string"&&beat.note.trim())out.push([`${base}.content.beats.${j}.note`,beat.note,"notes"])});
+    }
   });
   if(typeof slide.speakerNote==="string"&&slide.speakerNote.trim())out.push(["speakerNote",slide.speakerNote,"notes"]);
   return out;
@@ -5143,6 +6101,13 @@ function figureIssues(slide){
   const issues=[],figures=[];
   if(!slide.contentBlocks&&slide.visual?.src)figures.push({base:"visual",alt:slide.visual.alt,caption:slide.visual.caption||slide.figureLabel});
   (slide.contentBlocks||[]).forEach((block,i)=>{if(block?.type==="figure"&&block.content?.src)figures.push({base:`contentBlocks.${i}.content`,alt:block.content.alt,caption:block.content.caption})});
+  (slide.contentBlocks||[]).forEach((block,i)=>{
+    if(!isSceneBlock(block))return;
+    const base=`contentBlocks.${i}.content`;
+    if(!compileScene(block))issues.push({path:base,title:block.type==="chart"?"Chart cannot be drawn":"Scene cannot be drawn",why:"The audience would see an empty box.",move:block.type==="chart"?"Set kind to bar, hbar, dot, line, or scatter, and give every row a number.":"Use one valid <svg> with a viewBox."});
+    if(block.type==="scene"&&!String(block.content.alt||"").trim())issues.push({path:`${base}.alt`,title:"Scene has no alt text",why:"Screen readers, the handout, and the exported PDF describe the scene with it.",move:"Say what the finished scene shows in one sentence.",edit:true});
+    if(block.type==="chart"&&!String(block.content.source||"").trim())issues.push({path:`${base}.source`,title:"Chart has no source",why:"The audience should be able to check every number.",move:"Name the table, figure, or page the numbers come from.",edit:true});
+  });
   for(const figure of figures){
     if(!String(figure.alt||"").trim())issues.push({path:`${figure.base}.alt`,title:"Figure has no alt text",why:"Screen readers and the exported PDF describe the figure with it.",move:"Say what the figure shows in one sentence.",edit:true});
     if(!String(figure.caption||"").trim())issues.push({path:`${figure.base}.caption`,title:"Figure has no caption",why:"The audience needs to know what they are looking at.",move:"Name the figure or table of the paper and what it shows.",edit:true});
@@ -5443,6 +6408,8 @@ function textFigure(src,alt,caption){
   if(!src)return cap?`<p><em>Figure to come:</em> ${esc(cap)}</p>`:"";
   return`<figure><img src="${esc(src)}" alt="${esc(desc||cap)}" loading="lazy">${cap||desc?`<figcaption>${esc(cap)}${desc&&desc!==cap?`<span class="st-desc">Description: ${esc(desc)}</span>`:""}</figcaption>`:""}</figure>`;
 }
+/* The finished scene as a still. */
+function sceneSnapshot(block,scene){const box=document.createElement("div");box.innerHTML=renderScene(block,0);const stage=box.querySelector(".scene-stage");applySceneState(stage,scene,scene.beats.length-1);return stage.innerHTML}
 function textMetrics(list){return`<ul>${(list||[]).map(m=>`<li><strong>${esc(m.label||"")}:</strong> ${esc(String(m.value??""))}${m.detail?` (${esc(m.detail)})`:""}</li>`).join("")}</ul>`}
 function textBlock(block,level){
   const c=block?.content;
@@ -5461,6 +6428,7 @@ function textBlock(block,level){
     case"quote":return`<blockquote class="st-quote"><p>${esc(c)}</p>${block.attribution?`<p>— ${esc(block.attribution)}</p>`:""}</blockquote>`;
     case"comparison":return`<h${level+1}>${esc(c?.leftLabel||"Ours")}</h${level+1}><p>${esc(c?.left||"")}</p><h${level+1}>${esc(c?.rightLabel||"Baseline")}</h${level+1}><p>${esc(c?.right||"")}</p>`;
     case"timeline":return`<ol>${(c||[]).map(step=>`<li>${esc(step)}</li>`).join("")}</ol>`;
+    case"scene":case"chart":{const scene=compileScene(block);if(!scene)return"";const alt=String(c.alt||"").trim(),cap=`${c.caption||""}${sourceLine(c)}`;return`<figure class="st-scene">${sceneSnapshot(block,scene)}${cap||alt?`<figcaption>${esc(cap)}${alt?`<span class="st-desc">Description: ${esc(alt)}</span>`:""}</figcaption>`:""}</figure>${block.type==="chart"?`<div class="st-table" role="region" tabindex="0" aria-label="Chart data">${chartTable(c)}</div>`:""}`}
     case"spacer":case"custom-html":return"";
     default:return c?`<p>${esc(typeof c==="string"?c:JSON.stringify(c))}</p>`:"";
   }
@@ -5563,6 +6531,11 @@ function initAudienceView(hostId){
 }
 
 /* ── Accessible handout (?handout, or ?handout=notes to include the speaker notes as a transcript) ── */
+function handoutNotes(slide){
+  const steps=[openingNote(slide),...revealSteps(slide).map(step=>step.note)].filter(Boolean);
+  if(!steps.length&&!slide.speakerNote)return"";
+  return`<div class="ho-notes"><h3>Speaker notes</h3>${steps.length?`<ol>${steps.map(note=>`<li>${esc(note)}</li>`).join("")}</ol>`:""}${slide.speakerNote?notesHTML(slide.speakerNote):""}</div>`;
+}
 function initHandout(withNotes){
   document.body.classList.add("handout-mode");
   document.documentElement.lang=deckLanguage();
@@ -5573,7 +6546,7 @@ function initHandout(withNotes){
     ${brief.takeaway?`<p class="st-lead"><strong>Takeaway:</strong> ${esc(brief.takeaway)}</p>`:""}
     <p>${slides.length} slides as text, with descriptions of every figure.${withNotes?" Each slide includes the speaker's notes.":""}</p>
     <nav aria-label="Contents"><h2>Contents</h2><ol>${slides.map((slide,i)=>`<li><a href="#slide-${i+1}">${esc(slide.title||"Untitled")}</a></li>`).join("")}</ol></nav>
-    ${slides.map((slide,i)=>`<section id="slide-${i+1}" aria-label="Slide ${i+1}">${slideTextHTML(slide,2,`Slide ${i+1}: ${slide.title||"Untitled"}`)}${withNotes&&slide.speakerNote?`<div class="ho-notes"><h3>Speaker notes</h3>${notesHTML(slide.speakerNote)}</div>`:""}</section>`).join("")}`;
+    ${slides.map((slide,i)=>`<section id="slide-${i+1}" aria-label="Slide ${i+1}">${slideTextHTML(slide,2,`Slide ${i+1}: ${slide.title||"Untitled"}`)}${withNotes?handoutNotes(slide):""}</section>`).join("")}`;
   document.body.prepend(main);
   renderMathWhenReady(main);
 }
@@ -5583,6 +6556,10 @@ function audienceSlides(){
   return JSON.parse(JSON.stringify(slides)).map(slide=>{
     drop.forEach(key=>delete slide[key]);
     if(Array.isArray(slide.revealOrder))slide.revealOrder=slide.revealOrder.map(step=>step&&typeof step==="object"?Object.fromEntries(Object.entries(step).filter(([key])=>key!=="note")):step);
+    for(const block of slide.contentBlocks||[])if(isSceneBlock(block)&&block.content){
+      delete block.content.notes;
+      if(Array.isArray(block.content.beats))block.content.beats.forEach(beat=>{if(beat&&typeof beat==="object")delete beat.note});
+    }
     return slide;
   });
 }
@@ -5602,13 +6579,14 @@ const requestPanel=document.getElementById("request-panel");
 const REQUEST_KEY=`slider-requests:${location.pathname}`;
 function requestItems(){return slides.flatMap((slide,index)=>openComments(slide).map(comment=>({slide,index,comment})))}
 function clip(text,max){const t=String(text||"").replace(/\s+/g," ").trim();return t.length>max?`${t.slice(0,max-1)}…`:t}
+function blockName(slide,{path,part}){const type=/^contentBlocks\.\d+$/.test(path||"")?getByPath(slide,path)?.type:"";return type?` (${type}${part?`, ${part}`:""})`:""}
 function requestPrompt(){
   const items=requestItems();
   if(!items.length)return"";
   const file=decodeURIComponent(location.pathname.split("/").pop()||"")||"the deck";
   const lines=[`Using the Slider skill, revise ${file} (“${document.title}”). Apply each request to the slide data, re-render the HTML, and check that every slide still fits. Keep every claim, number, name, citation, and figure source unless a request changes it; do not invent sources or results.`,""];
   items.forEach(({slide,index,comment},n)=>{
-    const where=`Slide ${index+1} (“${clip(slide.title||"Untitled",60)}”)${comment.path?`, field ${comment.path}`:", whole slide"}`;
+    const where=`Slide ${index+1} (“${clip(slide.title||"Untitled",60)}”)${comment.path?`, field ${comment.path}${blockName(slide,comment)}`:", whole slide"}`;
     if(comment.edit)lines.push(`${n+1}. ${where}: I changed this on screen from “${clip(comment.edit.from,120)}” to “${clip(comment.edit.to,120)}”. Make the same change in the slide data.`);
     else{const now=comment.path?fieldText(slide,comment.path):"";lines.push(`${n+1}. ${where}${now?` (now: “${clip(now,90)}”)`:""}: ${comment.text}`)}
   });
@@ -5626,14 +6604,14 @@ function restoreRequests(){
   }));
 }
 function editablePath(slide,path){const value=getByPath(slide,path);return value&&typeof value==="object"&&typeof value.text==="string"?`${path}.text`:path}
-function addRequest(index,path,text,edit){
+function addRequest(index,path,text,edit,part){
   const slide=slides[index];
-  (slide.comments||(slide.comments=[])).push({id:`r${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,text,request:true,...(edit?{edit}:{}),createdAt:new Date().toISOString(),resolved:false});
+  (slide.comments||(slide.comments=[])).push({id:`r${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,...(part?{part}:{}),text,request:true,...(edit?{edit}:{}),createdAt:new Date().toISOString(),resolved:false});
   saveRequests();renderRequests();
 }
 function renderRequests(){
   const list=document.getElementById("request-list"),items=requestItems();
-  list.innerHTML=items.map(({slide,index,comment})=>`<li><button type="button" data-request-remove="${index}:${esc(comment.id)}" aria-label="Remove request">×</button>${comment.edit?`Changed to “${esc(clip(comment.edit.to,80))}”`:esc(comment.text)}<small>Slide ${index+1} · ${esc(comment.path||"whole slide")}</small></li>`).join("");
+  list.innerHTML=items.map(({slide,index,comment})=>`<li><button type="button" data-request-remove="${index}:${esc(comment.id)}" aria-label="Remove request">×</button>${comment.edit?`Changed to “${esc(clip(comment.edit.to,80))}”`:esc(comment.text)}<small>Slide ${index+1} · ${esc(comment.part?commentTargetLabel(slide,comment.path,comment.part):comment.path||"whole slide")}</small></li>`).join("");
   document.getElementById("request-save").hidden=!items.some(item=>item.comment.edit);
   const button=document.getElementById("edit-mode-btn");
   button.dataset.tip=items.length?`Request changes (${items.length}) · E`:"Request changes · E";
@@ -5647,17 +6625,17 @@ function toggleRequestMode(force){
   else{if(state.playing)stopPlayback();renderRequests()}
 }
 function closeRequestComposer(){document.getElementById("request-composer")?.remove()}
-function openRequestComposer(index,path,x,y){
+function openRequestComposer(index,path,x,y,part=""){
   closeRequestComposer();
   const slide=slides[index];if(!slide)return;
   const box=document.createElement("div");
   box.id="request-composer";box.className="comment-composer";box.setAttribute("role","dialog");box.setAttribute("aria-label","Request a change");
-  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path))}</div><textarea aria-label="Requested change" placeholder="What should change here? Ctrl/⌘ Enter adds it."></textarea><div class="mini-actions"><button type="button" class="mini-btn" data-add>Add request</button><button type="button" class="mini-btn" data-close>Cancel</button></div>`;
+  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path,part))}</div><textarea aria-label="Requested change" placeholder="What should change here? Ctrl/⌘ Enter adds it."></textarea><div class="mini-actions"><button type="button" class="mini-btn" data-add>Add request</button><button type="button" class="mini-btn" data-close>Cancel</button></div>`;
   document.body.appendChild(box);
   box.style.left=`${Math.max(8,Math.min(x+12,window.innerWidth-box.offsetWidth-8))}px`;
   box.style.top=`${Math.max(8,Math.min(y+12,window.innerHeight-box.offsetHeight-8))}px`;
   const input=box.querySelector("textarea");
-  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addRequest(index,path,text);closeRequestComposer()};
+  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addRequest(index,path,text,null,part);closeRequestComposer()};
   box.querySelector("[data-add]").addEventListener("click",add);
   box.querySelector("[data-close]").addEventListener("click",closeRequestComposer);
   box.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){e.preventDefault();closeRequestComposer()}else if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();add()}});
@@ -5683,8 +6661,8 @@ function startInlineFix(el){
 root.addEventListener("click",e=>{
   if(!requestMode||e.target.closest("[contenteditable=\"true\"]"))return;
   e.preventDefault();e.stopPropagation();
-  const target=e.target.closest("[data-bind]");
-  openRequestComposer(state.currentSlide,target?.dataset.bind||"",e.clientX,e.clientY);
+  const {path,part}=clickTarget(e.target);
+  openRequestComposer(state.currentSlide,path,e.clientX,e.clientY,part);
 },true);
 root.addEventListener("dblclick",e=>{
   if(!requestMode)return;

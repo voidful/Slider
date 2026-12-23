@@ -23,15 +23,15 @@ REACT_PROJECT_TEMPLATE = REPO_ROOT / "assets" / "react-project-starter"
 # Motion catalog shared with the HTML and React project engines (see references/motion-graphics.md).
 # check_skill_health.py verifies that these ids match both templates.
 MOTION_PRESETS = ("none", "subtle", "editorial", "kinetic", "cinematic", "digital")
-MOTION_TRANSITIONS = ("none", "fade", "rise", "push", "wipe", "curtain", "circle", "doors", "slices", "zoom", "glitch", "pixel", "morph")
+MOTION_TRANSITIONS = ("none", "fade", "flow", "rise", "push", "wipe", "swell", "curtain", "circle", "doors", "slices", "zoom", "depth", "glitch", "pixel", "morph")
 MOTION_TEXT_EFFECTS = ("none", "fade-up", "rise", "blur", "spread", "merge", "scramble", "typewriter", "lines", "soft")
 MOTION_CHANNELS = {
     "kicker": MOTION_TEXT_EFFECTS,
     "title": MOTION_TEXT_EFFECTS,
     "hero": MOTION_TEXT_EFFECTS,
     "text": MOTION_TEXT_EFFECTS,
-    "media": ("none", "fade-up", "clip", "mask", "zoom"),
-    "data": ("none", "count", "scramble"),
+    "media": ("none", "fade-up", "clip", "mask", "zoom", "draw"),
+    "data": ("none", "count", "roll", "scramble"),
     "group": ("none", "fade-up", "stagger"),
     "emphasis": ("none", "sweep"),
 }
@@ -122,8 +122,10 @@ def normalize_palette(value: Any) -> dict[str, str]:
 
 
 def motion_warnings(slides: list[dict[str, Any]]) -> list[str]:
-    """Flag per-slide motion fields the engines would ignore."""
-    warnings = []
+    """Flag per-slide motion fields the engines would ignore, and scenes or charts that would not play."""
+    from check_scenes import scene_warnings
+
+    warnings = scene_warnings(slides)
     for idx, slide in enumerate(slides, 1):
         transition = slide.get("transition")
         if transition is not None and transition not in MOTION_TRANSITIONS:
@@ -141,7 +143,7 @@ def motion_warnings(slides: list[dict[str, Any]]) -> list[str]:
     return warnings
 
 
-STRONG_TRANSITIONS = {"curtain", "circle", "doors", "slices", "zoom", "glitch", "pixel"}
+STRONG_TRANSITIONS = {"swell", "curtain", "circle", "doors", "slices", "zoom", "depth", "glitch", "pixel"}
 ACCENT_LAYOUTS = {"cover", "takeaway", "experiment-headline", "limitations"}
 ACCENT_ROLES = {"title", "main-result", "limitation", "takeaway"}
 
@@ -161,7 +163,7 @@ def motion_suggestions(slides: list[dict[str, Any]], motion: dict[str, Any] | No
     deck = motion or {}
     if deck.get("preset", DEFAULT_MOTION_PRESET) == "none":
         return []
-    hints, strong, tuned = [], [], 0
+    hints, strong, tuned, tables = [], [], 0, []
     for idx, slide in enumerate(slides, 1):
         if not isinstance(slide, dict):
             continue
@@ -169,6 +171,8 @@ def motion_suggestions(slides: list[dict[str, Any]], motion: dict[str, Any] | No
         tuned += bool(own or slide.get("transition") or slide.get("morph"))
         blocks = [block for block in slide.get("contentBlocks") or [] if isinstance(block, dict)]
         rows = max([len((block.get("content") or {}).get("rows") or []) for block in blocks if block.get("type") == "table"] + [0])
+        tables += [idx] if any(block.get("type") == "table" and any(isinstance(row, dict) and row.get("best") for row in (block.get("content") or {}).get("rows") or []) for block in blocks) else []
+        tuned += any(block.get("type") in ("scene", "chart") for block in blocks)
         numbers = len(slide.get("metrics") or []) + sum(len(block.get("content") or []) if block.get("type") == "metric-grid" else int(block.get("type") == "metric") for block in blocks)
         if own is None and rows >= 6 and deck.get("preset") != "subtle":
             hints.append(f'motion: s{idx:02d} has a {rows}-row table; consider "motion": "subtle" so rows arrive together and read at once.')
@@ -180,6 +184,8 @@ def motion_suggestions(slides: list[dict[str, Any]], motion: dict[str, Any] | No
         previous = slides[idx - 2] if idx > 1 and isinstance(slides[idx - 2], dict) else None
         if previous and slide.get("transition") is None and _figure_keys(previous) & _figure_keys(slide):
             hints.append(f'motion: s{idx:02d} shows the same figure as s{idx - 1:02d}; "transition": "morph" carries it across.')
+    if tables and not any(isinstance(block, dict) and block.get("type") == "chart" for slide in slides if isinstance(slide, dict) for block in slide.get("contentBlocks") or []):
+        hints.append(f"motion: s{tables[0]:02d} has a results table with a best row; a chart block of the same numbers shows the gap (references/scenes-and-charts.md).")
     if len(strong) > 2:
         hints.append(f"motion: strong transitions on non-accent slides {strong}; keep them for the opener, main result, limitations turn, and close.")
     if len(slides) >= 8 and not tuned:
@@ -657,7 +663,7 @@ def main() -> None:
             has_table = "table" in types
             has_text = "text" in types
             metric_count = sum(1 for b in visible if b.get("type") == "metric")
-            has_figure = "figure" in types
+            has_figure = bool(types & {"figure", "scene", "chart"})
             if has_table and metric_count > 0 and has_text:
                 post_result.warnings.append(
                     f"block-cap: s{idx:02d} has forbidden combo: "
@@ -678,7 +684,7 @@ def main() -> None:
             if layout in exempt_layouts:
                 continue
             total_content_slides += 1
-            if s.get("visual", {}).get("src"):
+            if s.get("visual", {}).get("src") or any(b.get("type") in ("scene", "chart") for b in s.get("contentBlocks", [])):
                 slides_with_visual += 1
             elif any(
                 b.get("type") in ("figure", "table")

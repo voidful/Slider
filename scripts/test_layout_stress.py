@@ -143,6 +143,23 @@ def stress_slides() -> list[dict]:
         {"layout": "metrics", "title": "多樣性指標", "keyMessage": "多樣性提高，準確率持平。",
          "metrics": [metric("HumanEval 64 次取樣通過率", "71.3%", "交叉熵為 65.2%，五個隨機種子平均"), metric("相異輸出數", "41.7", "64 次取樣中，交叉熵僅 12.3"),
                      metric("訓練成本", "+9%", "8 張 A100 的實際時間", None)]},
+        {"title": "Many long bars", "contentBlocks": [
+            {"type": "heading", "content": "GEM leads eight methods on HumanEval pass@64 at every temperature"},
+            {"type": "chart", "content": {"kind": "hbar", "unit": "%", "source": "Table 2", "caption": "Mean of five seeds", "delta": True,
+                                          "data": [{"label": f"{name} with entropy regularization", "value": 61.25 + 1.5 * i, "highlight": i == 7} for i, name in enumerate(["CE", "NEFTune", "Focal", "Label smoothing", "MaxEnt", "DPO", "SimPO", "GEM (ours)"])]}}]},
+        {"title": "Half-width chart", "gridTemplate": "auto auto 1fr / 42% 58%", "contentBlocks": [
+            {"type": "label", "content": "結果"}, {"type": "heading", "content": "取樣越多，GEM 與交叉熵的差距越大，三個模型家族都一致"},
+            {"type": "bullets", "content": ZH[:3], "placement": "left"},
+            {"type": "chart", "placement": "right", "content": {"kind": "line", "source": "Figure 4", "caption": "HumanEval 通過率", "x": {"label": "取樣數 k", "scale": "log"}, "y": {"label": "pass@k", "unit": "%"},
+                "series": [{"name": n, "highlight": n == "GEM", "points": [[k, base + gain * i] for i, k in enumerate((1, 4, 16, 64))]} for n, base, gain in (("交叉熵", 61, 1.4), ("交叉熵加熵項", 61, 1.6), ("NEFTune", 60.6, 1.5), ("GEM", 61.2, 3.4))]}}]},
+        {"title": "Half-width columns", "gridTemplate": "auto 1fr / 1fr 1fr", "contentBlocks": [
+            {"type": "heading", "content": "Two charts share one slide"},
+            {"type": "chart", "placement": "left", "content": {"kind": "bar", "source": "Table 3", "data": [{"label": n, "value": v, "highlight": n == "GEM"} for n, v in (("Cross-entropy", 1204), ("Entropy only", 1530), ("KL only", 1488), ("GEM", 2310))]}},
+            {"type": "chart", "placement": "right", "content": {"kind": "dot", "source": "Table 3", "caption": "Axis does not start at zero", "data": [{"label": n, "value": v, "highlight": n == "GEM"} for n, v in (("Cross-entropy with label smoothing", 91.2), ("Entropy only", 91.9), ("GEM", 92.4))]}}]},
+        {"title": "Scene beside text", "gridTemplate": "auto 1fr / 1fr 1fr", "contentBlocks": [
+            {"type": "heading", "content": "A square scene next to long bullets"}, {"type": "bullets", "content": EN, "placement": "left"},
+            {"type": "scene", "placement": "right", "content": {"alt": "Two boxes and a link", "caption": "Drawn for this test", "beats": [["#a", "#b"], {"note": "Zoom", "cues": [{"effect": "camera", "target": "#b", "pad": 30}]}],
+                "svg": '<svg viewBox="0 0 500 460"><g id="a"><rect x="20" y="40" width="200" height="120" rx="12" fill="var(--panel)" stroke="var(--border)"/><text x="120" y="108" font-size="22" text-anchor="middle">Prompt</text></g><g id="b"><rect x="280" y="300" width="200" height="120" rx="12" fill="var(--accent)"/><text x="380" y="368" font-size="22" text-anchor="middle" fill="var(--frame)">Answers</text></g></svg>'}}]},
     ]
     for index, slide in enumerate(s, 1):
         slide.setdefault("id", index)

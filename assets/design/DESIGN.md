@@ -343,7 +343,8 @@ contentBlocks: [
 - Choose one deck preset from [motion graphics](../references/motion-graphics.md): `editorial` by default, `subtle` or `none` for formal or equation-heavy talks, and `kinetic`, `cinematic`, or `digital` when the brief asks for more energy. The user's brief takes precedence.
 - Stronger transitions play on accent slides only: opener, main result, limitation turn, and close. The engines apply this automatically.
 - Entrance motion uses `transform`, `opacity`, `filter`, `clip-path`, and masks. Text is split only when its line breaks stay identical.
-- Do not make the audience wait. Entrances settle in about 1–1.5 s at 1× speed, and any navigation finishes running motion immediately.
+- Do not make the audience wait. Text is readable within the first second, a figure that draws itself settles in about 2–2.5 s at 1× speed, and any navigation finishes running motion immediately.
+- When the change is the explanation, direct it: a [scene or chart](../references/scenes-and-charts.md) plays one beat per sentence, and its last frame must work as a still.
 - Match motion to content slide by slide with the content map in [motion graphics](../references/motion-graphics.md): calm dense tables, long equations, and number-heavy slides (`motion: "subtle"` or `"none"`), carry a figure that stays across slides with `morph`, and stagger method steps.
 - Hover states are only for chrome and optional interactive helpers, not for core evidence.
 - Ambient motion is optional and should appear on at most one or two rhetorical accent slides.

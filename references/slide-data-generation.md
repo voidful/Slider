@@ -76,6 +76,8 @@ Each item in `contentBlocks[]`:
 | `quote` | string | Pull quote |
 | `comparison` | `{leftLabel, left, rightLabel, right}` | Side-by-side comparison |
 | `timeline` | string[] | Process/pipeline steps |
+| `scene` | `{svg, beats, alt, caption, source}` | A directed figure: one SVG, one beat per press. HTML deck only. See [scenes and charts](scenes-and-charts.md) |
+| `chart` | `{kind, data or frames or series, source, …}` | A chart built from numbers: baselines first, then the highlighted result and its gap. HTML deck only. See [charts](scenes-and-charts.md#charts) |
 | `spacer` | — | Intentional whitespace |
 | `custom-html` | string | Raw HTML escape hatch (use sparingly) |
 
@@ -107,7 +109,7 @@ Deck motion belongs in `meta.motion` (preset name or object) or the renderer's `
 
 | Field | Type | Description |
 |:---|:---|:---|
-| `transition` | enum | Transition into this slide: `none`, `fade`, `rise`, `push`, `wipe`, `curtain`, `circle`, `doors`, `slices`, `zoom`, `glitch`, `pixel`, `morph` |
+| `transition` | enum | Transition into this slide: `none`, `fade`, `flow`, `rise`, `push`, `wipe`, `swell`, `curtain`, `circle`, `doors`, `slices`, `zoom`, `depth`, `glitch`, `pixel`, `morph` |
 | `motion` | string or object | Preset (`none`, `subtle`, `editorial`, `kinetic`, `cinematic`, `digital`) or overrides such as `{"title": "scramble", "data": "none"}` |
 | `accent` | boolean | Force (`true`) or suppress (`false`) the deck's stronger accent transition |
 | `morph` | object | Morph ids by build target, such as `{"visual": "fig-overview"}`. With `"transition": "morph"` on the next slide, an element carrying the same id there flies into place. Same figures, metric labels, and titles pair without ids. |

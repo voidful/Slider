@@ -130,6 +130,7 @@ renderSlide(slide)
 | quote | `.quote-block` with optional `.quote-attr` |
 | comparison | `.comparison-panel` with left/right panels |
 | timeline | `.timeline-flow` with `.timeline-step` items |
+| scene, chart | `.scene-frame` with a `.scene-stage` SVG; `compileScene()` turns cues into one resting state per beat |
 | spacer | Flex spacer |
 | custom-html | Raw HTML string |
 
