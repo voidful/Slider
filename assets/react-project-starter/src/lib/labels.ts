@@ -21,7 +21,10 @@ const VENUE_NAMES: Record<string, string> = { neurips: "NeurIPS", iclr: "ICLR", 
 export function slideLabel(slide: Slide): string {
   if (slide.label) return slide.label;
   if (slide.layout === "cover") return VENUE_NAMES[venuePreset] ?? venuePreset;
-  const english = LAYOUT_LABELS[slide.layout] ?? (slide.appendix ? "Appendix" : "Core idea");
+  return labelWord(LAYOUT_LABELS[slide.layout] ?? (slide.appendix ? "Appendix" : "Core idea"));
+}
+
+export function labelWord(english: string): string {
   const words = LABEL_WORDS[deckLanguage] ?? LABEL_WORDS[deckLanguage.split("-")[0]] ?? LABEL_WORDS.en;
   return words[LABEL_WORDS.en.indexOf(english)] ?? english;
 }

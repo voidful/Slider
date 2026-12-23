@@ -14,6 +14,7 @@ import { clampRevealed, getBuildCount } from "./lib/presentationBuilds";
 import { usePointerRest, usePresentationKeyboard, useTouchSwipe, useWheelPageNavigation } from "./lib/usePresentationInput";
 import { useReviewComments } from "./lib/reviewComments";
 import { tweakedMotion, useTweaks } from "./lib/useTweaks";
+import { ui, useUiLanguage } from "./lib/interfaceLanguage";
 
 const STAGE_WIDTH = 1200;
 const STAGE_HEIGHT = 675;
@@ -40,6 +41,7 @@ function calculateStageScale() {
 }
 
 export default function App() {
+  const language = useUiLanguage();
   const [presenterMode] = useState(() => isPresenterWindow());
   const [initialPresenterState] = useState<PresenterSnapshot | null>(() => (presenterMode ? readPresenterSnapshot() : null));
   const [presenterConnected, setPresenterConnected] = useState(false);
@@ -201,8 +203,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = presenterMode ? `${deckTitle} Presenter` : deckTitle;
-  }, [presenterMode]);
+    document.title = presenterMode ? `${deckTitle} · ${ui("Presenter")}` : deckTitle;
+  }, [presenterMode, language]);
 
   useEffect(() => {
     positionRef.current = position;

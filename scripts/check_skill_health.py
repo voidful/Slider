@@ -357,7 +357,7 @@ def main() -> None:
         roundtrip_failures, roundtrip_warnings = [f'Roundtrip command failed: {(exc.stderr or exc.stdout or str(exc)).strip()}'], []
     failures.extend(roundtrip_failures)
     warnings = roundtrip_warnings
-    runs = {name: subprocess.Popen([sys.executable, str(SCRIPTS_DIR / name)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) for name in ('test_layout_stress.py', 'test_motion.py', 'test_react_scenes.py')}
+    runs = {name: subprocess.Popen([sys.executable, str(SCRIPTS_DIR / name)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) for name in ('test_layout_stress.py', 'test_motion.py', 'test_react_scenes.py', 'test_interface_language.py')}
     for name, run in runs.items():
         result = json.loads(run.communicate()[0] or json.dumps({'failures': [f'{name} produced no report'], 'warnings': []}))
         failures.extend(result['failures']); warnings = warnings + result['warnings']

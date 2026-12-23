@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Crosshair, Grid2X2, HelpCircle, Image, Maximize, MessageSquare, Monitor, Palette, SlidersHorizontal, Square, StickyNote, Sun } from "lucide-react";
 import type { BlackoutMode } from "../lib/presenterWindow";
+import { ui, useUiLanguage } from "../lib/interfaceLanguage";
 
 type ControlDockProps = {
   count: number;
@@ -45,10 +46,10 @@ function DockButton({ label, pressed, disabled, onClick, children }: DockButtonP
     <button
       className="dock-button"
       type="button"
-      aria-label={label}
+      aria-label={ui(label)}
       aria-pressed={pressed}
       disabled={disabled}
-      title={label}
+      title={ui(label)}
       onClick={onClick}
     >
       {children}
@@ -86,8 +87,9 @@ export function ControlDock({
   onLaser,
   onBlackout,
 }: ControlDockProps) {
+  const language = useUiLanguage();
   return (
-    <div className="control-dock" role="toolbar" aria-label="Presentation controls">
+    <div className="control-dock" role="toolbar" lang={language} aria-label={ui("Presentation controls")}>
       <DockButton label="Previous presenter beat" onClick={onPrev} disabled={!canPrev}>
         <ChevronLeft aria-hidden="true" />
       </DockButton>

@@ -91,6 +91,12 @@ The roundtrip uses synthetic paper text and images; it verifies integration, not
 - On the demo motivation slide, confirm Right/Space reveals one bullet at a time, Left unwinds builds, and overview jumps show the complete slide.
 - Confirm the presenter window mirrors the current build and consumes builds before slide changes.
 
+## Interface Language
+
+- `python3 scripts/test_interface_language.py` (also run by the health check, a few seconds) compares both dictionaries with the code: nothing missing, nothing unused, the same placeholders, no character of the other script. In Chromium it opens every panel of the HTML deck in Chinese and lists leftover English, checks which language opens, switches both ways, and checks that an exported deck carries no translated words.
+- `python3 scripts/test_react_scenes.py --build` opens both React targets with `?ui=zh-Hant` and switches back to English.
+- By eye, after changing a control: open the deck with `?ui=zh-Hant` and look for labels that wrap or overflow in the toolbar, the editor, and the phone remote.
+
 ## Motion Graphics
 
 - `python3 scripts/check_skill_health.py` checks that the Python catalog matches the HTML, React project, and single-file React engines, and that the render marker, `finishMotion()`, audit hook, `MotionStage` snapshot, and PDF `?motion=none` capture remain.

@@ -116,7 +116,7 @@ Support:
 - space for next,
 - slide counter,
 - progress bar,
-- help toggle,
+- help toggle, with the switch for the interface language (English, 繁體中文, 简体中文),
 - number-key jump,
 - home and end,
 - `#/N` links to slide `N`, and `#/N/B` to its step `B`,

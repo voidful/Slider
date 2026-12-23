@@ -93,9 +93,15 @@ All three targets also play authored motion. `compileScene()` parses a `scene` b
 
 The React targets run a port of that engine, `src/lib/scene.ts`. It borrows the animation bookkeeping and the SVG entrances of `motion.ts` through a small kit, so it imports nothing at run time and can be repeated word for word in the single-file component. `SceneFrame` sets the state after the current step in a layout effect; `MotionStage` commits after its children, so it then plays the beat on top of that state. `scripts/test_react_scenes.py` runs the port inside the HTML deck and compares every drawing, state, and animation with the original.
 
-Focus steps, math, content blocks, slide labels, and deck links work the same way: the project holds the source (`focus.ts`, `math.tsx`, `ContentBlocks.tsx`, `labels.ts`, `deckLocation.ts`), and `--sync` copies the marked regions into the single-file component. `scripts/check_plan.py` reads a plan once for all targets, so they receive the same slides.
+Focus steps, math, content blocks, slide labels, the interface language, and deck links work the same way: the project holds the source (`focus.ts`, `math.tsx`, `ContentBlocks.tsx`, `labels.ts`, `interfaceLanguage.tsx`, `deckLocation.ts`), and `--sync` copies the marked regions into the single-file component. `scripts/check_plan.py` reads a plan once for all targets, so they receive the same slides.
 
 `scripts/simulated_users.py` describes 200 people and writes their plans. `scripts/simulate_users.py` renders them, `scripts/simulate_users.mjs` uses each deck in a browser, and the report lists what each person could not do.
+
+### Interface language
+
+The English sentence is the key: `ui("Next slide")` returns the entry of `UI_WORDS` in the chosen language, and an entry that is missing shows English. `{name}` marks a value to fill in. The HTML deck holds the dictionary in the template; `translateMarkup()` remembers the English of its static markup, so a switch can go both ways. The React targets share `src/lib/interfaceLanguage.tsx`, where `useUiLanguage()` renders the app again. `labels.ts` is separate on purpose: it names things on the slides in the language of the deck.
+
+To add a control, write its English inside `ui()`, add one line with the Traditional and Simplified text to `UI_WORDS`, and run `python3 scripts/test_interface_language.py`. It names every sentence without a translation and every translation that nothing says. A sentence that both dictionaries hold must read the same in both.
 
 ### Presenting tools and guided finishing
 

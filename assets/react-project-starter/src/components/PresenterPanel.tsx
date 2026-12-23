@@ -6,6 +6,7 @@ import { layoutFocus } from "../lib/focus";
 import { currentFocus, currentNote } from "../lib/presentationBuilds";
 import type { BlackoutMode, PresenterSnapshot } from "../lib/presenterWindow";
 import type { Slide, Theme } from "../types";
+import { ui } from "../lib/interfaceLanguage";
 
 type PresenterPanelProps = {
   slides: Slide[];
@@ -44,7 +45,7 @@ function PresenterPreview({ slide, theme, large = false, revealedBuilds }: { sli
     return () => waiting.forEach((img) => img.removeEventListener("load", settle));
   }, [slide, theme, revealedBuilds]);
   if (!slide) {
-    return <div className="presenter-empty-preview">End of deck</div>;
+    return <div className="presenter-empty-preview">{ui("End of deck")}</div>;
   }
   return (
     <div className={large ? "presenter-preview presenter-preview-large" : "presenter-preview"}>
@@ -74,10 +75,10 @@ function PresenterButton({
     <button
       className="presenter-button"
       type="button"
-      aria-label={title}
+      aria-label={ui(title)}
       aria-pressed={pressed}
       disabled={disabled}
-      title={title}
+      title={ui(title)}
       onClick={onClick}
     >
       {children}
@@ -112,18 +113,18 @@ export function PresenterPanel({
   }, []);
 
   return (
-    <section className="presenter-shell" aria-label="Presenter mode">
+    <section className="presenter-shell" aria-label={ui("Presenter mode")}>
       <header className="presenter-topbar">
         <div>
-          <p className="presenter-kicker">Presenter</p>
+          <p className="presenter-kicker">{ui("Presenter")}</p>
           <h1>{state.deckTitle}</h1>
         </div>
         <div className="presenter-status">
-          <span data-connected={connected}>{connected ? "Linked" : "Local preview"}</span>
+          <span data-connected={connected}>{ui(connected ? "Linked" : "Local preview")}</span>
           <time>{new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
           <strong>{formatElapsed(state.startedAt, now)}</strong>
           <span>{String(current + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
-          {state.buildCount ? <span>Build {state.revealed} / {state.buildCount}</span> : null}
+          {state.buildCount ? <span>{ui("Step {step} / {count}", { step: state.revealed, count: state.buildCount })}</span> : null}
         </div>
       </header>
 
@@ -133,22 +134,22 @@ export function PresenterPanel({
 
       <div className="presenter-grid">
         <main className="presenter-current">
-          <p className="presenter-section-label">Now showing</p>
+          <p className="presenter-section-label">{ui("Now showing")}</p>
           <PresenterPreview slide={slide} theme={theme} large revealedBuilds={state.revealed} />
-          {state.blackout ? <div className={`presenter-blackout presenter-blackout-${state.blackout}`}>{state.blackout} screen</div> : null}
+          {state.blackout ? <div className={`presenter-blackout presenter-blackout-${state.blackout}`}>{ui(state.blackout === "black" ? "Black screen" : "White screen")}</div> : null}
         </main>
 
         <aside className="presenter-side">
           <div>
-            <p className="presenter-section-label">{nextSlide ? "Up next" : "Last slide"}</p>
+            <p className="presenter-section-label">{ui(nextSlide ? "Up next" : "Last slide")}</p>
             <PresenterPreview slide={nextSlide} theme={theme} />
           </div>
 
           <div className="presenter-notes">
-            <p className="presenter-section-label">Speaker notes</p>
-            <h2>{slide?.title ?? "End of deck"}</h2>
+            <p className="presenter-section-label">{ui("Speaker notes")}</p>
+            <h2>{slide?.title ?? ui("End of deck")}</h2>
             {stepNote ? <p className="step-note">{stepNote}</p> : null}
-            <p>{slide?.speakerNote || "No speaker notes for this slide."}</p>
+            <p>{slide?.speakerNote || ui("No speaker notes for this slide.")}</p>
             {slide?.evidenceNote ? <p className="presenter-evidence-note">{slide.evidenceNote}</p> : null}
           </div>
 
@@ -163,7 +164,7 @@ export function PresenterPanel({
               }
             }}
           >
-            <label htmlFor="presenter-jump">Jump</label>
+            <label htmlFor="presenter-jump">{ui("Jump")}</label>
             <input
               id="presenter-jump"
               type="number"
@@ -181,10 +182,10 @@ export function PresenterPanel({
       <footer className="presenter-bottombar">
         <div className="presenter-button-row">
           <PresenterButton title="Previous presenter beat" disabled={!canPrev} onClick={onPrev}>
-            <ChevronLeft aria-hidden="true" /> Previous
+            <ChevronLeft aria-hidden="true" /> {ui("Previous")}
           </PresenterButton>
           <PresenterButton title="Next presenter beat" disabled={!canNext} onClick={onNext}>
-            Next <ChevronRight aria-hidden="true" />
+            {ui("Next")} <ChevronRight aria-hidden="true" />
           </PresenterButton>
         </div>
         <div className="presenter-button-row">
@@ -193,17 +194,17 @@ export function PresenterPanel({
             pressed={state.blackout === "black"}
             onClick={() => onBlackout(state.blackout === "black" ? null : "black")}
           >
-            <Square aria-hidden="true" /> Black
+            <Square aria-hidden="true" /> {ui("Black")}
           </PresenterButton>
           <PresenterButton
             title="White screen"
             pressed={state.blackout === "white"}
             onClick={() => onBlackout(state.blackout === "white" ? null : "white")}
           >
-            <Sun aria-hidden="true" /> White
+            <Sun aria-hidden="true" /> {ui("White")}
           </PresenterButton>
           <PresenterButton title="Reset timer" onClick={onResetTimer}>
-            <RotateCcw aria-hidden="true" /> Reset
+            <RotateCcw aria-hidden="true" /> {ui("Reset")}
           </PresenterButton>
         </div>
       </footer>

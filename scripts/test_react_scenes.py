@@ -10,7 +10,7 @@ Three checks keep the three engines from drifting apart:
    tells math from text must agree as well.
 3. --build renders a test deck with both React targets, type-checks and builds them with npm, then presses through every
    step in Chromium, forward and back. Each step must end on the same picture as the deck with motion off. film_strip.py
-   must be able to film both.
+   must be able to film both. Their controls must also open in Chinese.
 """
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ SHARED = {
     "scene engine": PROJECT / "src" / "lib" / "scene.ts",
     "focus steps": PROJECT / "src" / "lib" / "focus.ts",
     "slide labels": PROJECT / "src" / "lib" / "labels.ts",
+    "interface language": PROJECT / "src" / "lib" / "interfaceLanguage.tsx",
     "deck location": PROJECT / "src" / "lib" / "deckLocation.ts",
     "math": PROJECT / "src" / "lib" / "math.tsx",
     "content blocks": PROJECT / "src" / "components" / "ContentBlocks.tsx",
@@ -280,6 +281,16 @@ PRESS = r"""<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{wid
     last='';
     for(let n=0;n<80&&at()!==last;n++){last=at();press(still,'ArrowRight');press(live,'ArrowRight');await sleep(240);report.cases++}
     const d=await settled(6000);if(d||at()!==end)report.failures.push(`cut short, ends at ${at()}: ${d||'expected '+end}`);
+    /* The words around the slide: Chinese when asked for, and English again at the press of a button, without touching the slide. */
+    const zh=document.body.appendChild(document.createElement('iframe'));zh.src='deck.html?motion=none&ui=zh-Hant';await new Promise(r=>zh.onload=r);
+    for(let t=0;t<100&&!stage(zh);t++)await sleep(50);
+    const words=()=>[...zh.contentDocument.querySelectorAll('.control-dock button,.controls-bar button,.help-panel dd,.help-list li')].map(el=>el.getAttribute('aria-label')||el.textContent),chinese=text=>/[\u4e00-\u9fff]/.test(text);
+    press(zh,'?');await sleep(100);
+    const list=words(),slide=stage(zh).innerHTML;
+    report.cases++;if(list.length<12||!list.every(chinese))report.failures.push(`in Chinese, the controls still say ${JSON.stringify(list.filter(text=>!chinese(text)).slice(0,3))}`);
+    zh.contentDocument.querySelector('[data-ui-language="en"]').click();await sleep(100);
+    report.cases++;if(words().some(chinese))report.failures.push(`back in English, the controls still say ${JSON.stringify(words().filter(chinese).slice(0,3))}`);
+    report.cases++;if(stage(zh).innerHTML!==slide)report.failures.push('changing the interface language changed the slide');
     report.ok=!report.failures.length;
   }catch(error){report.failures.push('test error: '+(error&&error.stack||error))}
   await fetch('/report',{method:'POST',body:JSON.stringify(report)});

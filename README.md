@@ -135,6 +135,8 @@ The HTML deck, React project, and single-file React component animate slide tran
 
 Common controls include Left/Right or Space to advance, `O` for overview, `N` for notes, `P` for the presenter window, and `F` for fullscreen; the HTML deck moves auto-advance to `A`. Progressive builds reveal content before moving to the next slide. Use `?` for the current renderer's shortcut list; press `E` in the HTML deck to edit and `G` there for the Guide.
 
+Toolbars, panels, the presenter window, and the phone remote are in English, Traditional Chinese (繁體中文), and Simplified Chinese (简体中文). They follow the browser's language, and a Chinese deck opens with Chinese controls. Change it in Help (`?`), or open the deck with `?ui=zh-Hant`, `?ui=zh-Hans`, or `?ui=en`. The slides stay as written. Details are in [interface language](references/presenter-ux.md#interface-language).
+
 ## Use the helpers directly
 
 Run these commands from a checkout of Slider. Python 3.10+ is needed for the helpers; PDF extraction/cropping also needs PyMuPDF. The browser audit needs a discoverable Chromium/Chrome executable. The React starter uses Node.js and its package-lock dependencies.
@@ -192,6 +194,7 @@ If a paper, figure, runtime, or browser is unavailable, Slider should identify t
 | Browser geometry | `python3 scripts/browser_slide_audit.py deck.html` | Every slide fits the stage with nothing clipped, cut off, or overlapping, and lays out the same at two window sizes |
 | Worst-case layouts | `python3 scripts/test_layout_stress.py` | A 31-slide deck of long, CJK, figure-heavy content passes that audit |
 | Motion | `python3 scripts/test_motion.py` | Every effect, scene beat, chart frame, and focus step ends exactly on its static slide, played out or interrupted, forward or back |
+| Interface language | `python3 scripts/test_interface_language.py` | Every button, panel, and message exists in all three languages, and every panel of the HTML deck opens without leftover English |
 | Motion by eye | `python3 scripts/film_strip.py deck.html --slide 5 --all` | One picture with a row of frames per press, for a person or an agent to read; takes a built React project too |
 | Simulated users | `python3 scripts/simulate_users.py` | 200 generated people with their own plan, language, device, and habits can each do what they came for, in all three outputs. It finds defects and does not measure real satisfaction |
 

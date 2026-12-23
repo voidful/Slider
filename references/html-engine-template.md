@@ -15,6 +15,7 @@ The canonical template (`paper-presentation.html`) already contains:
 - the talk brief at `// @render-brief` (`meta.brief`; `exportHTML()` writes edits back) and the Guide's wording table at `// @copy-rules` (`COPY_RULESET`, written by `scripts/audit_slide_copy.py --sync-template`),
 - keyboard and control bindings, including auto-advance (`A`), the presenter window (`P`), the command menu (Ctrl/⌘ K), deep links, print to PDF, and SnapShare-style phone remote pairing with the bundled controller URL, multi-collaborator identity, an optional TURN relay (`data-remote-ice-servers`, `data-remote-ice-servers-url`; see [phone remote relay](artifact-rendering.md#phone-remote-relay)), and automatic reconnection on both ends,
 - editor module (compact toolbar, faithful filmstrip, slide context actions, drag/keyboard reordering, slide clipboard, undo/redo, collapsible inspector, layout picker, theme panel, image upload and figure-slot replacement, the Guide, comment mode, drafts, and JSON/HTML import/export),
+- the interface in three languages (`UI_WORDS`): `ui("English sentence")` looks up the Chinese, and `setUiLanguage()` changes what is on screen; see [interface language](presenter-ux.md#interface-language),
 - correct fullscreen scaling via `scaleDeck()`,
 - density guard via `fitRenderedSlide()`,
 - thumbnail overview, notes drawer, blackout, laser pointer, annotation canvas, collaborator roster, shared note overlay, draft save/load, and self-contained export function,

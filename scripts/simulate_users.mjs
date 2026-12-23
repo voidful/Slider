@@ -10,6 +10,7 @@ const [jobFile, resultFile] = process.argv.slice(2);
 const { jobs, root, katex, workers, playwright, shots } = JSON.parse(readFileSync(jobFile, "utf8"));
 const { chromium } = require(playwright);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".svg": "image/svg+xml" };
+const LOCALES = { en: "en-US", "zh-Hant": "zh-TW", "zh-Hans": "zh-CN" };// what each person's browser asks for; it also picks the language of the controls
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const server = createServer((request, response) => {
@@ -136,18 +137,18 @@ function inspectSlide([expected, page]) {
   return [...new Set(problems)].slice(0, 6);
 }
 
-/* Where the deck is. The React decks say it aloud for screen readers. */
+/* Where the deck is. The React decks count "3 / 12 · 1/4" in their toolbar, in every interface language. */
 function readPlace() {
   if (document.querySelector("#slide-root")) return { slide: state.currentSlide + 1, step: state.currentBuild, count: slides.length };
-  const words = (document.querySelector(".deck-live") ?? document.querySelector('.sr-only[role="status"]'))?.textContent ?? "";
-  const [, slide, count] = words.match(/Slide (\d+) of (\d+)/) ?? [];
-  return { slide: Number(slide), count: Number(count), step: Number(words.match(/(?:step|build) (\d+) of \d+$/)?.[1] ?? 0) };
+  const words = document.querySelector(".slide-counter, .control-counter")?.textContent ?? "";
+  const [, slide, count, step] = words.match(/^\s*(\d+) *\/ *(\d+)(?: *· *(\d+) *\/ *\d+)?\s*$/) ?? [];
+  return { slide: Number(slide), count: Number(count), step: Number(step ?? 0) };
 }
 
 async function visit(browser, job) {
   const spent = {}, problems = {}, fail = (need, text) => ((problems[need] ??= []).push(text));
   const { target, viewport: [width, height] } = job;
-  const options = { viewport: { width, height }, deviceScaleFactor: job.scale, hasTouch: job.touch, isMobile: job.touch, reducedMotion: job.reduced ? "reduce" : "no-preference", colorScheme: job.darkSystem ? "dark" : "light", acceptDownloads: true };
+  const options = { viewport: { width, height }, deviceScaleFactor: job.scale, hasTouch: job.touch, isMobile: job.touch, locale: LOCALES[job.language] ?? job.language, reducedMotion: job.reduced ? "reduce" : "no-preference", colorScheme: job.darkSystem ? "dark" : "light", acceptDownloads: true };
   const context = await browser.newContext(options);
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => {
     const file = !job.offline && route.request().url().match(/katex@[\d.]+\/dist\/(.+)$/)?.[1];
@@ -196,6 +197,10 @@ async function visit(browser, job) {
       if (now.count !== job.steps.length) fail("open", `${now.count} slides instead of ${job.steps.length}`);
       const lang = await page.evaluate(() => (document.querySelector(".app-shell[lang]") ?? document.documentElement).lang);
       if (lang !== job.language) fail("open", `the deck says its language is "${lang}", not "${job.language}"`);
+      // The controls speak the reader's Chinese, and English to everyone else.
+      const words = await page.evaluate(() => (document.getElementById("next") ?? document.querySelectorAll(".control-dock button, .controls-bar button")[1]).getAttribute("aria-label"));
+      const expected = { "zh-Hant": /^下一(?:張投影片|步)$/, "zh-Hans": /^下一(?:张幻灯片|步)$/ }[job.language] ?? /^Next /;
+      if (!expected.test(words)) fail("open", `the Next button says "${words}" to a reader of ${job.language}`);
     },
     async read() {
       for (let i = 0; i < job.steps.length; i++) {
@@ -257,7 +262,7 @@ async function visit(browser, job) {
     async presenter() {
       await open("motion=none");
       if (target === "single") await page.keyboard.press("n");
-      const [popup] = await Promise.all([page.waitForEvent("popup"), target === "single" ? page.getByText("Open in a window").click() : page.keyboard.press("p")]).catch(() => [null]);
+      const [popup] = await Promise.all([page.waitForEvent("popup"), target === "single" ? page.locator(".notes-button").first().click() : page.keyboard.press("p")]).catch(() => [null]);
       if (!popup) return fail("presenter", "no presenter window opened");
       listen(popup);
       await popup.waitForFunction((note) => document.body?.innerText.includes(note), job.note).catch(() => fail("presenter", "the presenter window does not show the note"));
@@ -371,9 +376,8 @@ async function visit(browser, job) {
     },
     async tab() {
       await open("motion=none");
-      const next = target === "html" ? "Next slide" : /next/i;
       let reached = false;
-      for (let i = 0; i < 40 && !reached; i++) { await page.keyboard.press("Tab"); reached = await page.evaluate((name) => new RegExp(name, "i").test(document.activeElement?.getAttribute("aria-label") ?? "") && document.activeElement.closest(".controls, .control-dock, .controls-bar") !== null, target === "html" ? "^next slide" : "^next"); }
+      for (let i = 0; i < 40 && !reached; i++) { await page.keyboard.press("Tab"); reached = await page.evaluate(() => document.activeElement === (document.getElementById("next") ?? document.querySelectorAll(".control-dock button, .controls-bar button")[1])); }
       if (!reached) return fail("tab", "Tab never reaches the Next button");
       const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== "none"; });
       if (!ring) fail("tab", "the focused button has no visible ring");
@@ -455,7 +459,7 @@ async function visit(browser, job) {
       const title = target === "html" ? page.locator("#slide-root [data-bind='title']").first() : page.locator(".motion-managed [data-review-target='title']").first();
       await title.click({ position: { x: 12, y: 12 } });
       await page.locator(target === "html" ? "#request-composer textarea" : ".review-panel textarea").fill("Say what the number is compared with");
-      await (target === "html" ? page.locator("#request-composer [data-add]") : page.getByRole("button", { name: "Add comment" })).click();
+      await (target === "html" ? page.locator("#request-composer [data-add]") : page.locator(".review-panel .panel-primary-button")).click();
       const list = await page.locator(target === "html" ? "#request-panel" : ".review-panel .review-list").innerText();
       if (!list.includes("Say what the number is compared with")) fail("comment", "the comment is not listed");
       if (target === "html" && !/title/i.test(await page.evaluate(() => requestPrompt()))) fail("comment", "the request does not name the title");
