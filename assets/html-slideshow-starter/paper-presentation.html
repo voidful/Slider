@@ -561,7 +561,7 @@ body.handout-mode .deck-wrapper,body.handout-mode .editor-toolbar,body.handout-m
 .audience-view :focus-visible,.handout :focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 @media print{body.handout-mode .handout section{break-inside:avoid-page}}
 /* Request changes (E): point at the slide, describe the change, copy one prompt for the agent. */
-body.requesting #slide-root [data-bind]{cursor:crosshair}
+body.requesting #slide-root :is([data-bind],.scene-stage){cursor:crosshair}
 body.requesting #slide-root [data-bind]:hover{outline:2px dashed var(--accent);outline-offset:4px;border-radius:4px}
 body.requesting #slide-root [contenteditable="true"]{outline:2px solid var(--accent);outline-offset:4px;cursor:text}
 .request-panel{position:absolute;right:16px;top:16px;z-index:36;width:340px;max-height:calc(100% - 100px);display:none;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.97);box-shadow:0 16px 44px rgba(0,0,0,.16);color:#0f172a;font:13px/1.45 system-ui,-apple-system,sans-serif;backdrop-filter:blur(12px)}
@@ -737,6 +737,7 @@ body.edit-mode.editor-sidebar-closed .editor-sidebar{display:none}
 body.edit-mode.editor-sidebar-closed .editor-main{left:0}
 body.edit-mode.editor-inspector-closed .editor-inspector{display:none}
 body.edit-mode.editor-inspector-closed .editor-main{right:0}
+#edit-slide-root{height:100%}/* the canvas lays out like the stage: figures and scenes fill the same height */
 #edit-deck{position:absolute;left:50%;top:50%;margin-left:-600px;margin-top:-337.5px;flex:0 0 auto}
 .inspector-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);padding:12px 14px;z-index:1}
 .inspector-title{font-size:13px;font-weight:800;color:var(--text)}
@@ -2397,7 +2398,7 @@ function sceneFlow(inner,at,cue,ctx){
   const line=inner.matches(SVG_SHAPES)?inner:inner.querySelector(SVG_SHAPES);
   let length=0;try{length=line.getTotalLength()}catch(_e){}
   if(!length)return 0;
-  const count=Math.max(1,Math.min(12,Number(cue.count)||3)),repeat=Math.max(1,Math.min(6,Number(cue.repeat)||2)),lap=cue.dur||Math.max(700,Math.min(1800,length*2.6)),n=20,dots=[];
+  const count=Math.max(1,Math.min(12,Number(cue.count)||3)),repeat=Math.max(1,Math.min(6,Number(cue.repeat)||1)),lap=cue.dur||Math.max(700,Math.min(1800,length*2.6)),n=20,dots=[];
   const track=Array.from({length:n+1},(_,i)=>{const p=line.getPointAtLength(length*i/n);return{translate:`${p.x.toFixed(2)}px ${p.y.toFixed(2)}px`,opacity:i===0||i===n?0:1}});
   const anims=Array.from({length:count},(_,i)=>{
     const dot=svgNode("circle",{r:Number(cue.r)||6,fill:cue.color||"var(--accent)"});
@@ -5831,8 +5832,22 @@ var commentMode=false;
 const commentButton=document.getElementById("tb-comment"),editorMainEl=document.getElementById("editor-main");
 function openComments(slide){return(slide?.comments||[]).filter(comment=>!comment.resolved)}
 function fieldText(slide,path){const value=path?getByPath(slide,path):null;return typeof value==="string"?value:value&&typeof value==="object"&&typeof value.text==="string"?value.text:""}
-function commentTargetLabel(slide,path){
+/* Which block a click on a scene or chart means, and which part of it: "#keys" in the SVG, a row or series of the chart. */
+function clickTarget(node){
+  const bound=node.closest("[data-bind]"),stage=node.closest(".scene-stage[data-scene]");
+  if(bound||!stage)return{path:bound?.dataset.bind||"",part:""};
+  const index=Number(stage.dataset.scene),block=slides[state.currentSlide]?.contentBlocks?.[index],own=node.closest("[id]");
+  const id=own&&own!==stage&&stage.contains(own)?own.id.replace(/^sc\d+-/,""):"",say=el=>(el?.textContent||"").replace(/\s+/g," ").trim().slice(0,40);
+  let part="";
+  if(block?.type==="chart"){
+    const n=/^[a-z](\d+)/.exec(id)?.[1],name=n==null?"":/^[blvt]/.test(id)?say(stage.querySelector(`[id$="-l${n}"]`)):/^[pme]/.test(id)?say(stage.querySelector(`[id$="-p${n}"]>title`)):"";
+    if(name)part=`“${name}”`;
+  }else if(id){const text=say(node.closest("text")||own);part=`#${id}${text?` “${text}”`:""}`}
+  return{path:`contentBlocks.${index}`,part};
+}
+function commentTargetLabel(slide,path,part){
   const text=fieldText(slide,path).trim();
+  if(part)return`${path} · ${part}`;
   return path?`${path}${text?` · “${text.slice(0,48)}${text.length>48?"…":""}”`:""}`:"Whole slide";
 }
 function toggleCommentMode(force){
@@ -5846,17 +5861,18 @@ editorMainEl.addEventListener("mousedown",e=>{if(commentMode&&e.target.closest("
 editorMainEl.addEventListener("click",e=>{
   if(!commentMode||!e.target.closest("#edit-slide-root"))return;
   e.preventDefault();e.stopPropagation();
-  openCommentComposer(state.currentSlide,e.target.closest("[data-bind]")?.dataset.bind||"",e.clientX,e.clientY);
+  const {path,part}=clickTarget(e.target);
+  openCommentComposer(state.currentSlide,path,e.clientX,e.clientY,part);
 },true);
 function closeCommentComposer(){document.getElementById("comment-composer")?.remove()}
-function openCommentComposer(index,path,x,y){
+function openCommentComposer(index,path,x,y,part=""){
   closeCommentComposer();
   const slide=slides[index];
   if(!slide)return;
   const thread=(slide.comments||[]).filter(comment=>(comment.path||"")===path);
   const box=document.createElement("div");
   box.id="comment-composer";box.className="comment-composer";box.setAttribute("role","dialog");box.setAttribute("aria-label","Comment");
-  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path))}</div>
+  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path,part))}</div>
     ${thread.length?`<div class="comment-thread">${thread.map(comment=>`<div class="comment-entry${comment.resolved?" resolved":""}"><div>${esc(comment.text)}</div><div class="mini-actions"><button type="button" class="mini-btn" data-comment-resolve="${esc(comment.id)}">${comment.resolved?"Reopen":"Resolve"}</button><button type="button" class="mini-btn danger" data-comment-delete="${esc(comment.id)}">Delete</button></div></div>`).join("")}</div>`:""}
     <textarea aria-label="New comment" placeholder="What should change here? Ctrl/⌘ Enter adds it."></textarea>
     <div class="mini-actions"><button type="button" class="mini-btn" data-comment-add>Add comment</button><button type="button" class="mini-btn" data-comment-close>Close</button></div>`;
@@ -5864,11 +5880,11 @@ function openCommentComposer(index,path,x,y){
   box.style.left=`${Math.max(8,Math.min(x+12,window.innerWidth-box.offsetWidth-8))}px`;
   box.style.top=`${Math.max(56,Math.min(y+12,window.innerHeight-box.offsetHeight-8))}px`;
   const input=box.querySelector("textarea");
-  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addComment(index,path,text);closeCommentComposer()};
+  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addComment(index,path,text,part);closeCommentComposer()};
   box.querySelector("[data-comment-add]").addEventListener("click",add);
   box.querySelector("[data-comment-close]").addEventListener("click",closeCommentComposer);
-  box.querySelectorAll("[data-comment-resolve]").forEach(button=>button.addEventListener("click",()=>{setCommentResolved(index,button.dataset.commentResolve);openCommentComposer(index,path,x,y)}));
-  box.querySelectorAll("[data-comment-delete]").forEach(button=>button.addEventListener("click",()=>{deleteComment(index,button.dataset.commentDelete);openCommentComposer(index,path,x,y)}));
+  box.querySelectorAll("[data-comment-resolve]").forEach(button=>button.addEventListener("click",()=>{setCommentResolved(index,button.dataset.commentResolve);openCommentComposer(index,path,x,y,part)}));
+  box.querySelectorAll("[data-comment-delete]").forEach(button=>button.addEventListener("click",()=>{deleteComment(index,button.dataset.commentDelete);openCommentComposer(index,path,x,y,part)}));
   box.addEventListener("keydown",e=>{
     e.stopPropagation();
     if(e.key==="Escape"){e.preventDefault();closeCommentComposer()}
@@ -5876,10 +5892,10 @@ function openCommentComposer(index,path,x,y){
   });
   input.focus();
 }
-function addComment(index,path,text){
+function addComment(index,path,text,part){
   commitEdit();
   const slide=slides[index];
-  (slide.comments||(slide.comments=[])).push({id:`c${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,text,createdAt:new Date().toISOString(),resolved:false});
+  (slide.comments||(slide.comments=[])).push({id:`c${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,...(part?{part}:{}),text,createdAt:new Date().toISOString(),resolved:false});
   afterCommentChange();
 }
 function setCommentResolved(index,id,resolved){
@@ -5910,7 +5926,7 @@ function renderCommentPins(){
   if(!groups.size)return;
   const deckRect=editDeck.getBoundingClientRect(),scale=deckRect.width/1200||1;
   for(const [path,count] of groups){
-    const target=(path&&editRoot.querySelector(`[data-bind="${CSS.escape(path)}"]`))||editRoot.querySelector(".slide")||editDeck;
+    const scene=/^contentBlocks\.(\d+)$/.exec(path),target=(path&&editRoot.querySelector(`[data-bind="${CSS.escape(path)}"]${scene?`,.scene-stage[data-scene="${scene[1]}"]`:""}`))||editRoot.querySelector(".slide")||editDeck;
     const rect=target.getBoundingClientRect(),pin=document.createElement("button");
     pin.type="button";pin.className="comment-pin";pin.textContent=String(count);
     pin.title=`${count} open comment${count===1?"":"s"} · ${path||"whole slide"}`;pin.setAttribute("aria-label",pin.title);
@@ -5921,7 +5937,7 @@ function renderCommentPins(){
   }
 }
 function exportComments(){
-  const comments=slides.flatMap((slide,i)=>openComments(slide).map(comment=>({slide:i+1,slideId:slide.id??null,slideTitle:slide.title||"",path:comment.path||"",currentText:fieldText(slide,comment.path||"")||null,comment:comment.text,id:comment.id,createdAt:comment.createdAt})));
+  const comments=slides.flatMap((slide,i)=>openComments(slide).map(comment=>({slide:i+1,slideId:slide.id??null,slideTitle:slide.title||"",path:comment.path||"",...(comment.part?{part:comment.part}:{}),currentText:fieldText(slide,comment.path||"")||null,comment:comment.text,id:comment.id,createdAt:comment.createdAt})));
   if(state.editMode)closeEditorPopovers();
   if(!comments.length){toast("No open comments to export");return}
   downloadText("slide-comments.json",JSON.stringify({deck:document.title,exportedAt:new Date().toISOString(),howToApply:"Apply each comment to the slide-data field its path names (an empty path means the whole slide). Keep claims, numbers, names, and citations unless the comment asks to change them, and do not invent sources. Then set resolved: true on that entry in slide.comments and re-render.",comments},null,2));
@@ -6563,13 +6579,14 @@ const requestPanel=document.getElementById("request-panel");
 const REQUEST_KEY=`slider-requests:${location.pathname}`;
 function requestItems(){return slides.flatMap((slide,index)=>openComments(slide).map(comment=>({slide,index,comment})))}
 function clip(text,max){const t=String(text||"").replace(/\s+/g," ").trim();return t.length>max?`${t.slice(0,max-1)}…`:t}
+function blockName(slide,{path,part}){const type=/^contentBlocks\.\d+$/.test(path||"")?getByPath(slide,path)?.type:"";return type?` (${type}${part?`, ${part}`:""})`:""}
 function requestPrompt(){
   const items=requestItems();
   if(!items.length)return"";
   const file=decodeURIComponent(location.pathname.split("/").pop()||"")||"the deck";
   const lines=[`Using the Slider skill, revise ${file} (“${document.title}”). Apply each request to the slide data, re-render the HTML, and check that every slide still fits. Keep every claim, number, name, citation, and figure source unless a request changes it; do not invent sources or results.`,""];
   items.forEach(({slide,index,comment},n)=>{
-    const where=`Slide ${index+1} (“${clip(slide.title||"Untitled",60)}”)${comment.path?`, field ${comment.path}`:", whole slide"}`;
+    const where=`Slide ${index+1} (“${clip(slide.title||"Untitled",60)}”)${comment.path?`, field ${comment.path}${blockName(slide,comment)}`:", whole slide"}`;
     if(comment.edit)lines.push(`${n+1}. ${where}: I changed this on screen from “${clip(comment.edit.from,120)}” to “${clip(comment.edit.to,120)}”. Make the same change in the slide data.`);
     else{const now=comment.path?fieldText(slide,comment.path):"";lines.push(`${n+1}. ${where}${now?` (now: “${clip(now,90)}”)`:""}: ${comment.text}`)}
   });
@@ -6587,14 +6604,14 @@ function restoreRequests(){
   }));
 }
 function editablePath(slide,path){const value=getByPath(slide,path);return value&&typeof value==="object"&&typeof value.text==="string"?`${path}.text`:path}
-function addRequest(index,path,text,edit){
+function addRequest(index,path,text,edit,part){
   const slide=slides[index];
-  (slide.comments||(slide.comments=[])).push({id:`r${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,text,request:true,...(edit?{edit}:{}),createdAt:new Date().toISOString(),resolved:false});
+  (slide.comments||(slide.comments=[])).push({id:`r${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`,path,...(part?{part}:{}),text,request:true,...(edit?{edit}:{}),createdAt:new Date().toISOString(),resolved:false});
   saveRequests();renderRequests();
 }
 function renderRequests(){
   const list=document.getElementById("request-list"),items=requestItems();
-  list.innerHTML=items.map(({slide,index,comment})=>`<li><button type="button" data-request-remove="${index}:${esc(comment.id)}" aria-label="Remove request">×</button>${comment.edit?`Changed to “${esc(clip(comment.edit.to,80))}”`:esc(comment.text)}<small>Slide ${index+1} · ${esc(comment.path||"whole slide")}</small></li>`).join("");
+  list.innerHTML=items.map(({slide,index,comment})=>`<li><button type="button" data-request-remove="${index}:${esc(comment.id)}" aria-label="Remove request">×</button>${comment.edit?`Changed to “${esc(clip(comment.edit.to,80))}”`:esc(comment.text)}<small>Slide ${index+1} · ${esc(comment.part?commentTargetLabel(slide,comment.path,comment.part):comment.path||"whole slide")}</small></li>`).join("");
   document.getElementById("request-save").hidden=!items.some(item=>item.comment.edit);
   const button=document.getElementById("edit-mode-btn");
   button.dataset.tip=items.length?`Request changes (${items.length}) · E`:"Request changes · E";
@@ -6608,17 +6625,17 @@ function toggleRequestMode(force){
   else{if(state.playing)stopPlayback();renderRequests()}
 }
 function closeRequestComposer(){document.getElementById("request-composer")?.remove()}
-function openRequestComposer(index,path,x,y){
+function openRequestComposer(index,path,x,y,part=""){
   closeRequestComposer();
   const slide=slides[index];if(!slide)return;
   const box=document.createElement("div");
   box.id="request-composer";box.className="comment-composer";box.setAttribute("role","dialog");box.setAttribute("aria-label","Request a change");
-  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path))}</div><textarea aria-label="Requested change" placeholder="What should change here? Ctrl/⌘ Enter adds it."></textarea><div class="mini-actions"><button type="button" class="mini-btn" data-add>Add request</button><button type="button" class="mini-btn" data-close>Cancel</button></div>`;
+  box.innerHTML=`<div class="comment-target">Slide ${index+1} · ${esc(commentTargetLabel(slide,path,part))}</div><textarea aria-label="Requested change" placeholder="What should change here? Ctrl/⌘ Enter adds it."></textarea><div class="mini-actions"><button type="button" class="mini-btn" data-add>Add request</button><button type="button" class="mini-btn" data-close>Cancel</button></div>`;
   document.body.appendChild(box);
   box.style.left=`${Math.max(8,Math.min(x+12,window.innerWidth-box.offsetWidth-8))}px`;
   box.style.top=`${Math.max(8,Math.min(y+12,window.innerHeight-box.offsetHeight-8))}px`;
   const input=box.querySelector("textarea");
-  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addRequest(index,path,text);closeRequestComposer()};
+  const add=()=>{const text=input.value.trim();if(!text){input.focus();return}addRequest(index,path,text,null,part);closeRequestComposer()};
   box.querySelector("[data-add]").addEventListener("click",add);
   box.querySelector("[data-close]").addEventListener("click",closeRequestComposer);
   box.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){e.preventDefault();closeRequestComposer()}else if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();add()}});
@@ -6644,8 +6661,8 @@ function startInlineFix(el){
 root.addEventListener("click",e=>{
   if(!requestMode||e.target.closest("[contenteditable=\"true\"]"))return;
   e.preventDefault();e.stopPropagation();
-  const target=e.target.closest("[data-bind]");
-  openRequestComposer(state.currentSlide,target?.dataset.bind||"",e.clientX,e.clientY);
+  const {path,part}=clickTarget(e.target);
+  openRequestComposer(state.currentSlide,path,e.clientX,e.clientY,part);
 },true);
 root.addEventListener("dblclick",e=>{
   if(!requestMode)return;

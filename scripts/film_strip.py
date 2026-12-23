@@ -48,6 +48,7 @@ FILM = """<style>.controls,.hint,.toast,.slider-toast{display:none!important}</s
 (function(){
   const shot=window.__shot;
   if(!shot)return;
+  if(shot.count){document.documentElement.dataset.steps=getRevealOrder(slides[shot.slide]).length;return}
   const rest=()=>new Promise(done=>__film.wait(done,0)),TICK=16;
   /* Animations are held still and placed by hand at the time they would have reached. */
   function place(born){
@@ -70,13 +71,11 @@ FILM = """<style>.controls,.hint,.toast,.slider-toast{display:none!important}</s
   }
   function start(){
     finishMotion();
-    const steps=getRevealOrder(slides[shot.slide]).length;
     if(shot.back){if(shot.step>0)goTo(shot.slide,'jump',shot.step);else goTo(shot.slide,'jump',0)}
     else if(shot.step>0)goTo(shot.slide,'jump',shot.step-1);
     else if(shot.slide>0)goTo(shot.slide-1,'jump',getRevealOrder(slides[shot.slide-1]).length);
     else goTo(0,'jump',0);
     finishMotion();
-    return steps;
   }
   async function film(){
     if(document.fonts)await document.fonts.ready;
@@ -84,9 +83,8 @@ FILM = """<style>.controls,.hint,.toast,.slider-toast{display:none!important}</s
     document.getElementById('deck-wrapper').classList.add('simulated-fs');document.body.classList.add('fs-active');
     if(typeof scaleDeck==='function')scaleDeck();
     for(const near of [shot.slide,Math.max(0,shot.slide-1)]){goTo(near,'jump');finishMotion();await rest()}
-    const steps=start(),label=text=>{const tag=document.createElement('div');tag.textContent=text;tag.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;padding:6px 14px;background:#111;color:#ffe14d;font:700 26px/1.2 ui-monospace,Menlo,monospace';document.body.appendChild(tag)};
-    if(shot.step>steps){label('slide '+(shot.slide+1)+' has '+steps+' steps');return}
-    await rest();
+    const label=text=>{const tag=document.createElement('div');tag.textContent=text;tag.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;padding:6px 14px;background:#111;color:#ffe14d;font:700 26px/1.2 ui-monospace,Menlo,monospace';document.body.appendChild(tag)};
+    start();await rest();
     const total=shot.every?0:await play(1e9);
     if(!shot.every){start();await rest()}
     const at=shot.every?shot.every*shot.frame:Math.round(total*shot.frame/Math.max(1,shot.frames-1));
@@ -112,7 +110,8 @@ def strip_page(deck_name: str, shots: list[dict], columns: int, width: int, moti
     return page, columns * (width + 6) + 6, rows * (height + 6) + 6
 
 
-def film_strip(deck: Path, output: Path, slide: int, steps: list[int], back: bool = False, frames: int = 12, columns: int = 4, every: int = 0, width: int = 480, motion: str | None = None) -> None:
+def film_strip(deck: Path, output: Path, slide: int, steps: int | None = None, step: int = 0, back: bool = False, frames: int = 0, every: int = 0, motion: str | None = None) -> None:
+    """Film one press (`step`), or the arrival and the first `steps` presses, one row each."""
     browser = find_browser_executable()
     if not browser:
         raise SystemExit("No Chromium-family browser found.")
@@ -121,22 +120,34 @@ def film_strip(deck: Path, output: Path, slide: int, steps: list[int], back: boo
         raise SystemExit(f"{deck} is not a Slider HTML deck with a motion engine.")
     html = re.sub(r"<head[^>]*>", lambda m: m.group(0) + CLOCK, html, count=1)
     html = html.replace("</body>", FILM + "</body>", 1)
-    shots = [{"slide": slide - 1, "step": step, "back": back, "frame": frame, "frames": frames, "every": every} for step in steps for frame in range(frames)]
     # Beside the deck, so figures it links by relative path still load.
     with tempfile.TemporaryDirectory(prefix=".slider-film-", dir=deck.resolve().parent) as folder:
         copy = deck.resolve().parent / f"{Path(folder).name}.html"
         try:
             copy.write_text(html, encoding="utf-8")
+            flags = ["--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={folder}/profile"]
+            probe = json.dumps({"slide": slide - 1, "count": True}, separators=(",", ":")).replace('"', "%22")
+            dom = subprocess.run([browser, *flags, "--virtual-time-budget=5000", "--dump-dom", f"{copy.as_uri()}#{probe}"], capture_output=True, text=True, timeout=60, check=False).stdout
+            found = re.search(r'<html[^>]*data-steps="(\d+)"', dom)
+            if not found:
+                raise SystemExit("The deck did not load in the browser.")
+            presses = int(found.group(1))
+            if steps is None and step > presses:
+                raise SystemExit(f"Slide {slide} has {presses} presses; --step {step} does not exist.")
+            rows = [step] if steps is None else list(range(min(steps, presses) + 1))
+            frames = frames or (12 if steps is None else 6)
+            columns, width = (min(4, frames), 480) if steps is None else (frames, 320)
+            shots = [{"slide": slide - 1, "step": row, "back": back, "frame": frame, "frames": frames, "every": every} for row in rows for frame in range(frames)]
             page, page_width, page_height = strip_page(f"../{copy.name}", shots, columns, width, motion)
-            sheet = Path(folder) / "strip.html"
+            sheet, picture = Path(folder) / "strip.html", Path(folder) / "strip.png"
             sheet.write_text(page, encoding="utf-8")
-            command = [browser, "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={folder}/profile",
-                       f"--window-size={page_width},{page_height}", "--virtual-time-budget=60000", f"--screenshot={output.resolve()}", sheet.as_uri()]
+            command = [browser, *flags, f"--window-size={page_width},{page_height}", "--virtual-time-budget=60000", f"--screenshot={picture}", sheet.as_uri()]
             result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
+            if result.returncode or not picture.exists():
+                raise SystemExit(f"The browser wrote no picture: {(result.stderr or '').strip().splitlines()[-1:]}")
+            output.write_bytes(picture.read_bytes())
         finally:
             copy.unlink(missing_ok=True)
-    if result.returncode or not output.exists():
-        raise SystemExit(f"The browser wrote no picture: {(result.stderr or '').strip().splitlines()[-1:]}")
 
 
 def main() -> int:
@@ -144,7 +155,7 @@ def main() -> int:
     parser.add_argument("deck", type=Path, help="A rendered Slider HTML deck")
     parser.add_argument("--slide", type=int, required=True, help="Slide number, starting at 1")
     parser.add_argument("--step", type=int, default=0, help="Which press on that slide; 0 is the slide arriving (default)")
-    parser.add_argument("--all", type=int, nargs="?", const=6, metavar="STEPS", help="Rows for the arrival and the first STEPS presses (default 6), six frames each")
+    parser.add_argument("--all", type=int, nargs="?", const=8, metavar="STEPS", help="One row for the arrival and one for each press, up to STEPS (default 8), six frames each")
     parser.add_argument("--back", action="store_true", help="Film the press being undone")
     parser.add_argument("--frames", type=int, help="Frames per press (default 12, or 6 with --all)")
     parser.add_argument("--every", type=int, default=0, metavar="MS", help="Fixed spacing in ms; by default the frames cover the whole motion")
@@ -154,9 +165,7 @@ def main() -> int:
     count = count_embedded_slides(args.deck.read_text(encoding="utf-8"))
     if args.slide < 1 or (count and args.slide > count):
         parser.error(f"--slide must be between 1 and {count}")
-    frames = args.frames or (6 if args.all is not None else 12)
-    steps = list(range(args.all + 1)) if args.all is not None else [args.step]
-    film_strip(args.deck, args.output, args.slide, steps, args.back, frames, frames if args.all is not None else 4, args.every, 320 if args.all is not None else 480, args.motion)
+    film_strip(args.deck, args.output, args.slide, args.all, args.step, args.back, args.frames or 0, args.every, args.motion)
     print(args.output)
     return 0
 

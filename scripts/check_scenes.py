@@ -184,7 +184,11 @@ def main() -> int:
         print(__doc__)
         return 2
     data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    found = scene_warnings(data["slideData"] if isinstance(data, dict) else data)
+    slides = data.get("slideData") if isinstance(data, dict) else data
+    if not isinstance(slides, list):
+        print("The plan needs a 'slideData' array.")
+        return 2
+    found = scene_warnings(slides)
     print("\n".join(found) or "ok: scenes and charts")
     return 1 if found else 0
 

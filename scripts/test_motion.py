@@ -26,6 +26,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from browser_slide_audit import find_browser_executable  # noqa: E402
+from film_strip import film_strip  # noqa: E402
 from render_slideshow_artifact import render_html  # noqa: E402
 
 PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAKUlEQVR4nGP8//8/AzbAhFUUhwQLnMXIyAhh/P//H7tRDFRwFSNWowBtRQkJgwpjswAAAABJRU5ErkJggg=="
@@ -223,6 +224,23 @@ def play(browser: str, page: str, config: dict, timeout_s: int) -> dict:
             server.server_close()
 
 
+def film_failures(page: str) -> list[str]:
+    """film_strip.py must film a press of the scene slide, and say so when a press does not exist."""
+    number = next(n for n, slide in enumerate(deck(), 1) if any(block.get("type") == "scene" for block in slide.get("contentBlocks") or []))
+    with tempfile.TemporaryDirectory(prefix="slider-film-test-") as folder:
+        source, picture = Path(folder) / "deck.html", Path(folder) / "strip.png"
+        source.write_text(page, encoding="utf-8")
+        try:
+            film_strip(source, picture, number, step=1, frames=2)
+        except SystemExit as error:
+            return [f"film strip: {error}"]
+        try:
+            film_strip(source, picture, number, step=99)
+        except SystemExit:
+            return [] if picture.stat().st_size > 5000 else ["film strip: the picture is empty"]
+        return ["film strip: a press that does not exist was filmed"]
+
+
 def run_motion_test(shards: int | None = None) -> dict:
     browser = find_browser_executable()
     if not browser:
@@ -231,9 +249,10 @@ def run_motion_test(shards: int | None = None) -> dict:
     shards = shards or max(4, min(10, 2 * (os.cpu_count() or 4)))
     page = render_html(deck(), "paper-light", "general", "Motion test", {"preset": "editorial"})
     configs = [{"shard": n, "shards": shards} for n in range(shards)] + [{"reduced": True}]
-    with ThreadPoolExecutor(max_workers=len(configs)) as pool:
+    with ThreadPoolExecutor(max_workers=len(configs) + 1) as pool:
+        film = pool.submit(film_failures, page)
         reports = list(pool.map(lambda config: play(browser, page, config, 240), configs))
-    failures = [failure for report in reports for failure in report["failures"]]
+    failures = [failure for report in reports for failure in report["failures"]] + film.result()
     return {"ok": not failures, "cases": sum(report["cases"] for report in reports), "failures": failures, "warnings": []}
 
 

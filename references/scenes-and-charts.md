@@ -9,7 +9,7 @@ Everything in [motion graphics](motion-graphics.md) still holds. The last frame 
 ## Direct a scene in five steps
 
 1. **Write the sentence for each press first.** Three to five sentences the speaker would say anyway. Each becomes a beat's `note`. If a beat has no sentence, it is decoration; drop it.
-2. **Draw the finished frame.** Make one SVG that already reads as a complete figure. Group what moves together, and give each group an `id` that names the thing (`#encoder`, not `#g7`).
+2. **Draw the finished frame.** Make one SVG that already reads as a complete figure. Group what moves together, and give each group an `id` that names the thing (`#encoder`, not `#g7`). The user sees these names too: pressing `E` and clicking a part writes a request that quotes its `id`, or the row label in a chart.
 3. **Choose what changes in each beat.** Something arrives, moves, changes value, is singled out, or the camera moves in. One idea per beat.
 4. **Write the cues.** Start with bare selectors; the engine picks an entrance from the shape. Add `effect`, `at`, and `to` only where the default is not what you mean.
 5. **Look at it.** Run the checks below, then read the film strip frame by frame, and fix what you see.
@@ -45,7 +45,7 @@ A scene that ends zoomed in or dimmed gets one closing beat that restores the wh
 | `dim`, `undim` | Steps the target back, or brings it (or everything, with no target) forward | |
 | `camera` | Moves in on `region: [x, y, w, h]` in viewBox units, or on `target` with `pad`; with neither, returns to the whole | `dur` |
 | `pulse` | One beat of attention on the target | |
-| `flow` | Dots travel along a line: how data moves | `count`, `repeat`, `color`, `r` |
+| `flow` | Dots travel along a line, three dots once by default: how data moves | `count`, `repeat`, `color`, `r` |
 
 In `to`, `x` and `y` are offsets from where the part was drawn, not steps from its last position; `over: "#id"` centers the part on another element; `arc` bends the path. A number in `text` counts to its new value. Two `d` paths with the same commands blend point by point; otherwise the shape swaps halfway.
 
@@ -114,7 +114,7 @@ python3 scripts/film_strip.py deck.html --slide 5 --step 2 --output step.png
 ```
 
 - `check_scenes.py` names cues whose target does not exist, unknown effects, small text, charts without a source, and bars that would hide a small gap. The renderer prints the same lines.
-- `film_strip.py` turns motion into a picture you can open: one row per press with `--all`, or twelve frames of one press. It steps the clock itself, so a frame is exact and the same deck gives the same strip. `--back` films the press undone.
+- `film_strip.py` turns motion into a picture you can open: one row per press with `--all`, or twelve frames of one press. Each frame carries its time, and the last one shows when the press settles. It steps the clock itself, so a frame is exact and the same deck gives the same strip. `--back` films the press undone.
 
 Read the strip as the audience would:
 
