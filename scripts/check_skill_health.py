@@ -19,7 +19,7 @@ REF_LIMITS = {
     'assets/react-project-starter/src/App.tsx': 260,
     'assets/react-project-starter/src/components/SlideRenderer.tsx': 240,
     'scripts/generate_slide_data.py': 470,
-    'scripts/check_skill_health.py': 360,
+    'scripts/check_skill_health.py': 370,
 }
 SAMPLE_TEXT = '''Paper Title Goes Here
 Alice Example, Bob Example
@@ -110,8 +110,12 @@ def assert_motion_contract() -> list[str]:
         found = {'transitions': ids(text, r'MOTION_TRANSITIONS'), 'text effects': ids(text, r'MOTION_TEXT_EFFECTS'), 'presets': re.findall(r'^\s{2}(\w+):\s?\{\s?name:', text, re.M),
                  **{f'{k} effects': ids(text, rf'\b{k}:') for k in ('media', 'data', 'group', 'emphasis')}}
         failures += [f'{label} motion {k} {found[k]} differ from render_slideshow_artifact.py {v}' for k, v in expected.items() if found[k] != v]
-    tokens = {'assets/html-slideshow-starter/paper-presentation.html': ['// @render-motion', 'function finishMotion()', 'id="motion-panel"', 'renderMotionInspector'], 'scripts/browser_slide_audit.py': ["readFunction('finishMotion')"],
+    tokens = {'assets/html-slideshow-starter/paper-presentation.html': ['// @render-motion', 'function finishMotion()', 'id="motion-panel"', 'renderMotionInspector', 'function compileScene', 'function compileChart', 'function playSceneBeat', 'function playFocusMotion', 'function currentNote'], 'scripts/browser_slide_audit.py': ["readFunction('finishMotion')"],
               'assets/react-project-starter/src/lib/presentationConfig.ts': ['// @render-motion'], 'assets/react-slideshow-starter/App.tsx': ['// @render-motion', 'getSnapshotBeforeUpdate', 'Motion.finish()'], 'assets/react-project-starter/src/components/MotionStage.tsx': ['getSnapshotBeforeUpdate', 'finishMotion()'], 'assets/react-project-starter/scripts/export-static.mjs': ['?motion=none']}
+    import check_scenes; html = (ROOT / 'assets/html-slideshow-starter/paper-presentation.html').read_text(encoding='utf-8')
+    effects = (ids(html, r'const SCENE_ENTER') or []) + (ids(html, r'const SCENE_EFFECTS') or [])
+    if effects != list(check_scenes.SCENE_EFFECTS): failures.append(f'HTML scene effects {effects} differ from check_scenes.py {list(check_scenes.SCENE_EFFECTS)}')
+    if ids(html, r'CHART_KINDS') != list(check_scenes.CHART_KINDS): failures.append(f"HTML chart kinds {ids(html, r'CHART_KINDS')} differ from check_scenes.py {list(check_scenes.CHART_KINDS)}")
     missing = {rel: [t for t in needed if t not in (ROOT / rel).read_text(encoding='utf-8')] for rel, needed in tokens.items()}; return failures + [f'Motion contract is incomplete in {rel}: missing {m}' for rel, m in missing.items() if m]
 
 def validate_typescript_files(paths: list[Path]) -> tuple[list[str], list[str]]:
@@ -350,8 +354,12 @@ def main() -> None:
     except subprocess.CalledProcessError as exc:
         roundtrip_failures, roundtrip_warnings = [f'Roundtrip command failed: {(exc.stderr or exc.stdout or str(exc)).strip()}'], []
     failures.extend(roundtrip_failures)
-    stress = json.loads(subprocess.run([sys.executable, str(SCRIPTS_DIR / 'test_layout_stress.py')], capture_output=True, text=True).stdout or '{"failures": ["Layout stress test produced no report"], "warnings": []}')
-    failures.extend(stress['failures']); warnings = roundtrip_warnings + stress['warnings'] + line_count_warnings()
+    warnings = roundtrip_warnings
+    runs = {name: subprocess.Popen([sys.executable, str(SCRIPTS_DIR / name)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) for name in ('test_layout_stress.py', 'test_motion.py')}
+    for name, run in runs.items():
+        result = json.loads(run.communicate()[0] or json.dumps({'failures': [f'{name} produced no report'], 'warnings': []}))
+        failures.extend(result['failures']); warnings = warnings + result['warnings']
+    warnings += line_count_warnings()
     report = {'failures': failures, 'warnings': warnings, 'ok': not failures and (not warnings or not args.strict)}
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if failures or (args.strict and warnings):

@@ -6010,7 +6010,10 @@ function copyFields(slide){
     const base=`contentBlocks.${i}`,content=block.content,kind=["heading","hero-text"].includes(block.type)?"title":"face";
     if(typeof content==="string")out.push([`${base}.content`,content,kind]);
     else if(Array.isArray(content))content.forEach((item,j)=>out.push([`${base}.content.${j}`,text(item),block.type==="bullets"?"bullet":"face"]));
-    else if(content&&typeof content==="object")for(const key of ["caption","label","detail","placeholder","leftLabel","left","rightLabel","right"])if(content[key])out.push([`${base}.content.${key}`,String(content[key]),"face"]);
+    else if(content&&typeof content==="object"){
+      for(const key of ["caption","label","detail","placeholder","leftLabel","left","rightLabel","right"])if(content[key])out.push([`${base}.content.${key}`,String(content[key]),"face"]);
+      if(block.type==="scene"&&Array.isArray(content.beats))content.beats.forEach((beat,j)=>{if(beat&&typeof beat.note==="string"&&beat.note.trim())out.push([`${base}.content.beats.${j}.note`,beat.note,"notes"])});
+    }
   });
   if(typeof slide.speakerNote==="string"&&slide.speakerNote.trim())out.push(["speakerNote",slide.speakerNote,"notes"]);
   return out;
