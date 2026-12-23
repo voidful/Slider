@@ -2,9 +2,9 @@
 
 A `scene` is a figure you direct: one SVG and a list of beats. Each press plays one beat, so the drawing moves with the speaker's words. A `chart` is the same thing built from numbers: you give the data, and the engine draws, orders, and paces it.
 
-Use them when the change is the explanation: how a query finds a key, how a page becomes a slide, how far one result is past the rest. Use a static figure when the audience only needs to look. Both block types work in the HTML deck; React targets skip them, so give those a figure.
+Use them when the change is the explanation: how a query finds a key, how a page becomes a slide, how far one result is past the rest. Use a static figure when the audience only needs to look. Both block types work in the HTML deck and in both [React targets](#in-the-react-targets).
 
-Everything in [motion graphics](motion-graphics.md) still holds. The last frame is the resting layout, Back runs a beat in reverse, and print, overview, thumbnails, and the handout show the finished drawing. Reduced motion keeps the beats and removes the movement.
+Everything in [motion graphics](motion-graphics.md) still holds. The last frame is the resting layout, Back undoes a beat at once, and print, overview, thumbnails, and the handout show the finished drawing. Reduced motion keeps the beats and removes the movement.
 
 ## Direct a scene in five steps
 
@@ -104,6 +104,17 @@ The order of motion is the argument. The baselines arrive first, a dashed line m
 | `size`, `height` | `"half"` for a column (automatic with `placement` left or right); height in chart units |
 
 Highlight the row the title is about, and only that one. The gap badge is computed from the values you pass and keeps their decimals, so check it against the paper's own claim. Keep at most 10 rows or 5 series, and leave the rest to the paper.
+
+## In the React targets
+
+The React project and the single-file component read the same blocks from `contentBlocks` and play them with the same engine. The slide around them differs, because a React slide is built from its layout fields:
+
+- The scene takes the figure slot, so `visual` and `figureLabel` are not shown. A `label` block replaces the eyebrow, and a `heading` block replaces the title. Other block types belong to the HTML deck; the renderer names the slides that have them.
+- With `bullets`, or with the `split` or `diagram` layout, the scene gets about 60% of the width beside the text. The `metrics` and `table-focus` layouts put their cards or table beside it. Anything else gives it the full width. Draw for the space you get: a full-width scene next to bullets has small text.
+- Charts choose their own width from that slot; `size` and `placement` have no effect. Two blocks stand side by side.
+- `revealOrder` works as in the HTML deck, `{"beat": "contentBlocks.N"}` included. Focus steps are skipped.
+- The React project shows each beat's `note` above the speaker notes, in the notes panel (`N`) and the presenter window (`P`). The single-file component has no notes view.
+- `film_strip.py` films the HTML deck only. Render the same plan with `--mode html` to look at the motion.
 
 ## Look before you ship
 

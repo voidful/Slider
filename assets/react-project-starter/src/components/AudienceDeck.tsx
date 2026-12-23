@@ -154,7 +154,7 @@ export function AudienceDeck({
         <ClickNavZones canPrev={canPrev} canNext={canNext} onPrev={onPrev} onNext={onNext} />
         {showHelp ? <HelpPanel onClose={onToggleHelp} /> : null}
         {showOverview ? <OverviewPanel slides={slides} current={currentSlide} onSelect={(index) => { onGoTo(index); onToggleOverview(); }} onClose={onToggleOverview} /> : null}
-        {showNotes ? <NotesPanel current={currentSlide} slide={slide} onClose={onToggleNotes} /> : null}
+        {showNotes ? <NotesPanel current={currentSlide} slide={slide} revealedBuilds={revealedBuilds} onClose={onToggleNotes} /> : null}
         {showReview ? <ReviewPanel comments={review.comments} current={currentSlide} target={review.target} value={review.draft} onValueChange={review.setDraft} onAdd={review.addComment} onDelete={review.deleteComment} onExport={review.exportComments} onClose={onToggleReview} /> : null}
         {showVisualAssets ? <VisualAssetPanel slides={slides} current={currentSlide} onSelect={onGoTo} onClose={onToggleVisualAssets} /> : null}
         {showDesignLock ? <DesignLockPanel design={deckDesign} onClose={onToggleDesignLock} /> : null}

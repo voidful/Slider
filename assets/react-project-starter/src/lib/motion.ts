@@ -9,6 +9,7 @@
  * finishMotion() snaps everything to the final frame and runs before each slide/build commit.
  */
 import type { Slide } from "../types";
+import { createScenes, type EnterOptions } from "./scene";
 
 export const MOTION_PRESET_IDS = ["none", "subtle", "editorial", "kinetic", "cinematic", "digital"] as const;
 export const MOTION_TRANSITIONS = ["none", "fade", "flow", "rise", "push", "wipe", "swell", "curtain", "circle", "doors", "slices", "zoom", "depth", "glitch", "pixel", "morph"] as const;
@@ -43,8 +44,8 @@ export const MOTION_PRESETS: Record<MotionPresetId, MotionPreset> = {
 
 /* React project markup (SlideRenderer.tsx). */
 const SEL = {
-  targets: ".eyebrow,.cover-title,.slide-title,.subtitle,.key-message,.bullet-list li,.figure-frame,.figure-placeholder,.metric-card,.data-table tr,.data-table-frame figcaption,.limitation-panel,.binding-note",
-  owners: ".metric-card,.figure-frame,.figure-placeholder",
+  targets: ".eyebrow,.cover-title,.slide-title,.subtitle,.key-message,.bullet-list li,.scene-frame,.figure-frame,.figure-placeholder,.metric-card,.data-table tr,.data-table-frame figcaption,.limitation-panel,.binding-note",
+  owners: ".metric-card,.scene-frame,.figure-frame,.figure-placeholder",
   kicker: ".eyebrow",
   hero: ".cover-title",
   title: ".slide-title",
@@ -64,8 +65,10 @@ function spring(zeta: number, fallback: string) {
   const at = (t: number) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + ((zeta * w) / wd) * Math.sin(wd * t));
   return `linear(${Array.from({ length: 33 }, (_, i) => (i === 32 ? 1 : +at(i / 32).toFixed(4))).join(",")})`;
 }
-const EASE = { out: "cubic-bezier(.22,1,.36,1)", expo: "cubic-bezier(.16,1,.3,1)", inOut: "cubic-bezier(.65,0,.35,1)", in: "cubic-bezier(.55,0,1,.45)", soft: "cubic-bezier(.33,1,.68,1)", spring: spring(0.82, "cubic-bezier(.22,1,.36,1)"), pop: spring(0.6, "cubic-bezier(.34,1.56,.64,1)") };
-const GAPS: Record<MotionChannel, number> = { kicker: 70, title: 120, hero: 150, text: 110, media: 150, group: 95, emphasis: 110, data: 0 };
+const EASE = { out: "cubic-bezier(.22,1,.36,1)", expo: "cubic-bezier(.16,1,.3,1)", inOut: "cubic-bezier(.65,0,.35,1)", in: "cubic-bezier(.55,0,1,.45)", soft: "cubic-bezier(.33,1,.68,1)", card: "cubic-bezier(.215,.61,.355,1)", spring: spring(0.82, "cubic-bezier(.22,1,.36,1)"), pop: spring(0.6, "cubic-bezier(.34,1.56,.64,1)") };
+const easeOf = (name?: string): string | undefined => (name ? (EASE as Record<string, string>)[name] : undefined);
+type PlayChannel = MotionChannel | "scene"; // a scene follows the media setting, but directs itself
+const GAPS: Record<PlayChannel, number> = { kicker: 70, title: 120, hero: 150, text: 110, media: 150, group: 95, emphasis: 110, data: 0, scene: 200 };
 const BLOCKERS = "img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
 const CJK = /[\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef\uac00-\ud7af]/;
 const CLOSE = /^[、。，．・：；？！ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ」』）】〉》〕｝〗〙〛’”…‥,.;:!?)\]}%％]$/;
@@ -720,8 +723,9 @@ function svgBox(el: SVGGraphicsElement) {
 }
 type VectorUnit = { el: SVGGraphicsElement; kind: string; x: number; y: number; w: number; h: number; order: number; at: number; end: number };
 /* Classifies every visible leaf from its geometry, then staggers the leaves in document order. Authors can override with
-   data-motion="draw|pop|grow-up|grow-right|wipe|fade|none" and data-motion-order. Returns 0 when the figure is too dense. */
-function drawVector(svg: SVGSVGElement, t: number, ctx: Ctx) {
+   data-motion="draw|pop|grow-up|grow-right|wipe|fade|none" and data-motion-order. Returns 0 when the figure is too dense.
+   scope limits the drawing to one group: a scene draws itself group by group. */
+function drawVector(svg: SVGSVGElement, t: number, ctx: Ctx, scope: Element = svg) {
   const leaves: SVGGraphicsElement[] = [];
   const walk = (node: Element) => {
     for (const el of Array.from(node.children)) {
@@ -730,7 +734,7 @@ function drawVector(svg: SVGSVGElement, t: number, ctx: Ctx) {
       else if (el.localName !== "g" || el.children.length) leaves.push(el as SVGGraphicsElement);
     }
   };
-  walk(svg);
+  walk(scope);
   const frame = svg.getBoundingClientRect();
   const W = svg.clientWidth || frame.width;
   const H = svg.clientHeight || frame.height;
@@ -796,12 +800,13 @@ function svgHost(el: SVGGraphicsElement): SVGGraphicsElement {
   wrap.appendChild(el);
   return wrap;
 }
-/* One SVG entrance. Returns its duration at 1x speed. */
-function vectorEnter(el: SVGGraphicsElement, kind: string, at: number, ctx: Ctx): number {
+/* One SVG entrance: shared by self-drawing figures, scenes, and charts. Returns its duration at 1x speed. */
+function vectorEnter(el: SVGGraphicsElement, kind: string, at: number, ctx: Ctx, options: EnterOptions = {}): number {
   const shown = getComputedStyle(el).opacity;
   const boxed = !/^(?:draw|fade|base|wipe)$/.test(kind);
-  const go = (frames: Keyframe[], duration: number, easing: string) => {
-    animate(el, boxed ? frames.map((frame) => ({ transformBox: "fill-box", transformOrigin: "50% 50%", ...frame })) : frames, { duration: ctx.S(duration), delay: ctx.S(at), easing });
+  const go = (frames: Keyframe[], ms: number, easing: string) => {
+    const duration = options.dur || ms;
+    animate(el, boxed ? frames.map((frame) => ({ transformBox: "fill-box", transformOrigin: "50% 50%", ...frame })) : frames, { duration: ctx.S(duration), delay: ctx.S(at), easing: easeOf(options.ease) ?? easing });
     return duration;
   };
   switch (kind) {
@@ -817,13 +822,17 @@ function vectorEnter(el: SVGGraphicsElement, kind: string, at: number, ctx: Ctx)
       return go([{ opacity: 0, scale: ".72" }, { opacity: shown, offset: 0.35 }, { opacity: shown, scale: "1" }], 660, EASE.pop);
     case "grow-up":
       return go([{ scale: "1 0", transformOrigin: "50% 100%" }, { scale: "1 1", transformOrigin: "50% 100%" }], 900, EASE.expo);
+    case "grow-down":
+      return go([{ scale: "1 0", transformOrigin: "50% 0%" }, { scale: "1 1", transformOrigin: "50% 0%" }], 900, EASE.expo);
     case "grow-right":
       return go([{ scale: "0 1", transformOrigin: "0% 50%" }, { scale: "1 1", transformOrigin: "0% 50%" }], 900, EASE.expo);
+    case "grow-left":
+      return go([{ scale: "0 1", transformOrigin: "100% 50%" }, { scale: "1 1", transformOrigin: "100% 50%" }], 900, EASE.expo);
     case "wipe":
       return go([{ clipPath: "inset(-20% 100% -20% -2%)" }, { clipPath: "inset(-20% -2% -20% -2%)" }], 700, EASE.inOut);
     case "draw": {
       const strokes = el instanceof SVGGeometryElement ? [el] : Array.from(el.querySelectorAll<SVGGeometryElement>(SVG_SHAPES));
-      const longest = Math.max(0, ...strokes.map((line) => traceStroke(line, at, ctx)));
+      const longest = Math.max(0, ...strokes.map((line) => traceStroke(line, at, ctx, options)));
       el.querySelectorAll<SVGGraphicsElement>("text").forEach((node) => vectorEnter(node, "text", at + longest * 0.5, ctx));
       return longest || go([{ opacity: 0 }, { opacity: shown }], 420, "ease-out");
     }
@@ -832,7 +841,7 @@ function vectorEnter(el: SVGGraphicsElement, kind: string, at: number, ctx: Ctx)
   }
 }
 /* Traces one outline with a dash as long as the path; a fill, dash pattern, or arrow marker arrives with the end of the line. */
-function traceStroke(line: SVGGeometryElement, at: number, ctx: Ctx) {
+function traceStroke(line: SVGGeometryElement, at: number, ctx: Ctx, options: EnterOptions = {}) {
   const cs = getComputedStyle(line);
   let length = 0;
   try {
@@ -840,8 +849,8 @@ function traceStroke(line: SVGGeometryElement, at: number, ctx: Ctx) {
   } catch {
     /* nothing to trace */
   }
-  const ms = Math.max(320, Math.min(1100, 280 + length * 0.9 * Math.min(1.5, Math.abs(line.getCTM()?.a || 1))));
-  const timing = { duration: ctx.S(ms), delay: ctx.S(at), easing: EASE.inOut };
+  const ms = options.dur || Math.max(320, Math.min(1100, 280 + length * 0.9 * Math.min(1.5, Math.abs(line.getCTM()?.a || 1))));
+  const timing = { duration: ctx.S(ms), delay: ctx.S(at), easing: easeOf(options.ease) ?? EASE.inOut };
   if (!length || cs.stroke === "none" || cs.strokeDasharray !== "none" || cs.vectorEffect === "non-scaling-stroke") {
     animate(line, [{ opacity: 0 }, { opacity: cs.opacity }], { ...timing, easing: "ease-out" });
     return ms;
@@ -1044,8 +1053,13 @@ const fxSweep: Fx = (el, t, ctx) => {
   return t + 820;
 };
 
+/* Scenes and charts play on this engine: same bookkeeping, same SVG entrances, same ending on the static layout. */
+const scenes = createScenes<Ctx>({ animate, job, endJob, after, parseSvg, svgBox, drawVector, vectorEnter, graphemes, font: () => getComputedStyle(document.body).fontFamily, ease: EASE, number: NUMBER, cjk: CJK, skip: SVG_SKIP, shapes: SVG_SHAPES });
+export const { isBlock: isSceneBlock, compile: compileScene, apply: applySceneState, summary: chartSummary, sourceLine, nextId: nextSceneId, markupFor: sceneMarkup } = scenes;
+
 /* ── Choreography: reading-order stagger, compressed so long slides settle quickly ── */
-function channelOf(el: Element): MotionChannel {
+function channelOf(el: Element): PlayChannel {
+  if (el.matches(".scene-frame")) return "scene";
   if (el.matches(SEL.kicker)) return "kicker";
   if (el.matches(SEL.hero)) return "hero";
   if (el.matches(SEL.title)) return "title";
@@ -1061,7 +1075,8 @@ function collectTargets(scope: Element) {
     return !(owner && scope.contains(owner));
   });
 }
-function playTarget(el: HTMLElement, channel: MotionChannel, t: number, profile: ResolvedMotion, ctx: Ctx) {
+function playTarget(el: HTMLElement, channel: PlayChannel, t: number, profile: ResolvedMotion, ctx: Ctx) {
+  if (channel === "scene") return profile.media === "none" ? t : scenes.arrive(el, t, ctx);
   const effect = profile[channel];
   if (channel === "media") return MEDIA_FX[effect]?.(el, t, ctx) ?? t;
   if (channel === "group") {
@@ -1087,7 +1102,7 @@ function playTarget(el: HTMLElement, channel: MotionChannel, t: number, profile:
 }
 function playEntrance(scope: Element, profile: ResolvedMotion, startAt = 0, targets?: HTMLElement[]) {
   const ctx = context(profile, scope);
-  const plan: [HTMLElement, MotionChannel, number][] = [];
+  const plan: [HTMLElement, PlayChannel, number][] = [];
   let cursor = 0;
   for (const el of targets ?? collectTargets(scope)) {
     if (morphedWithin(el, scope)) continue;
@@ -1483,6 +1498,8 @@ const TRANSITION_FX: Record<string, (c: TransitionCtx) => number> = {
   },
 };
 
+/** One presenter step: a target to reveal, or one beat of the scene at that target. */
+export type MotionStep = { target: string; beat?: number };
 export type MotionLayers = { deck: HTMLElement; under: HTMLElement; over: HTMLElement };
 
 function runTransition(id: MotionTransition, ghost: HTMLElement, incoming: HTMLElement, dir: number, profile: ResolvedMotion, layers: MotionLayers) {
@@ -1516,10 +1533,15 @@ export function playSlideMotion({ ghost, incoming, dir, entrance, force, profile
   if (entrance) playEntrance(incoming, profile, reveal);
 }
 
-/** Animates build targets revealed between `previous` and the current build count. */
-export function playBuildMotion(stage: HTMLElement, targets: string[], profile: ResolvedMotion) {
+/** Animates the steps taken between two build counts: a revealed target enters, and a scene plays its next beat. */
+export function playBuildMotion(stage: HTMLElement, steps: MotionStep[], profile: ResolvedMotion) {
   const list: HTMLElement[] = [];
-  for (const target of targets) {
+  for (const { target, beat } of steps) {
+    if (beat !== undefined) {
+      const scene = stage.querySelector(`.scene-stage[data-scene="${CSS.escape(target)}"]`);
+      if (scene && profile.media !== "none") scenes.play(scene, beat, context(profile, stage));
+      continue;
+    }
     stage.querySelectorAll<HTMLElement>(`[data-build-target="${CSS.escape(target)}"]`).forEach((el) => {
       if (el.matches(SEL.targets)) list.push(el);
       else list.push(...collectTargets(el));

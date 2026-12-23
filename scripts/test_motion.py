@@ -21,6 +21,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Callable
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -181,15 +182,17 @@ PROBE = r"""
 """
 
 
-def play(browser: str, page: str, config: dict, timeout_s: int) -> dict:
-    """Run one browser in real time (animations need real frames) and wait for the page to post its report."""
+def browse(browser: str, serve: Callable[[str], tuple[bytes, str] | None], timeout_s: int, flags: tuple[str, ...] = ()) -> dict:
+    """Open / in one real-time browser (animations need real frames) and wait for the page to post its report.
+
+    serve(path) returns the body and content type of a request, or None for a 404."""
     inbox: queue.Queue[dict] = queue.Queue()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            body = page.replace("</body>", PROBE.replace("__CONFIG__", json.dumps({**config, "reply": "/report"})) + "</body>", 1).encode() if self.path == "/" else b""
+            body, kind = serve(self.path.split("?")[0]) or (b"", "text/plain")
             self.send_response(200 if body else 404)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -206,13 +209,13 @@ def play(browser: str, page: str, config: dict, timeout_s: int) -> dict:
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory(prefix="slider-motion-", ignore_cleanup_errors=True) as profile:
-        flags = ["--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", "--disable-background-networking", "--no-proxy-server",
-                 "--remote-debugging-port=0", f"--user-data-dir={profile}", "--window-size=1280,760", *(["--force-prefers-reduced-motion"] if config.get("reduced") else [])]
-        process = subprocess.Popen([browser, *flags, f"http://127.0.0.1:{server.server_port}/"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        base = ["--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", "--disable-background-networking", "--no-proxy-server",
+                 "--remote-debugging-port=0", f"--user-data-dir={profile}", "--window-size=1280,760"]
+        process = subprocess.Popen([browser, *base, *flags, f"http://127.0.0.1:{server.server_port}/"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             return inbox.get(timeout=timeout_s)
         except queue.Empty:
-            return {"ok": False, "cases": 0, "failures": [f"no report after {timeout_s}s from {config}"]}
+            return {"ok": False, "cases": 0, "failures": [f"no report after {timeout_s}s"]}
         finally:
             process.terminate()
             try:
@@ -222,6 +225,15 @@ def play(browser: str, page: str, config: dict, timeout_s: int) -> dict:
                 process.wait()
             server.shutdown()
             server.server_close()
+
+
+def play(browser: str, page: str, config: dict, timeout_s: int) -> dict:
+    """Run one share of the cases on the deck."""
+    body = page.replace("</body>", PROBE.replace("__CONFIG__", json.dumps({**config, "reply": "/report"})) + "</body>", 1).encode()
+    report = browse(browser, lambda path: (body, "text/html; charset=utf-8") if path == "/" else None, timeout_s, ("--force-prefers-reduced-motion",) if config.get("reduced") else ())
+    if not report["cases"]:
+        report["failures"] = [f"{failure} from {config}" for failure in report["failures"]]
+    return report
 
 
 def film_failures(page: str) -> list[str]:

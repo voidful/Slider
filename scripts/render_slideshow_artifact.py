@@ -143,6 +143,16 @@ def motion_warnings(slides: list[dict[str, Any]]) -> list[str]:
     return warnings
 
 
+def react_warnings(slides: list[dict[str, Any]]) -> list[str]:
+    """Name the blocks a React target leaves out: it draws scenes and charts, and the other blocks belong to the HTML deck."""
+    drawn = {"scene", "chart", "label", "heading"}
+    left_out = {idx: sorted({str(block.get("type")) for block in slide.get("contentBlocks") or [] if isinstance(block, dict)} - drawn) for idx, slide in enumerate(slides, 1) if isinstance(slide, dict)}
+    named = [f"s{idx:02d} ({', '.join(types)})" for idx, types in left_out.items() if types]
+    if not named:
+        return []
+    return [f"react: only scene and chart blocks (with their label and heading) are drawn from contentBlocks. Give these slides layout fields such as bullets, metrics, visual, or table: {'; '.join(named)}."]
+
+
 STRONG_TRANSITIONS = {"swell", "curtain", "circle", "doors", "slices", "zoom", "depth", "glitch", "pixel"}
 ACCENT_LAYOUTS = {"cover", "takeaway", "experiment-headline", "limitations"}
 ACCENT_ROLES = {"title", "main-result", "limitation", "takeaway"}
@@ -318,7 +328,7 @@ def render_react(slides: list[dict[str, Any]], theme: str, venue: str, motion: d
     template = replace_regex(
         template,
         r'const slideData: Slide\[\] = \[.*?\];\s*// @render-slide-data',
-        f"const slideData: Slide[] = {rendered};",
+        f"const slideData: Slide[] = {rendered} as unknown as Slide[];",
     )
     return strip_render_markers(template)
 
@@ -467,7 +477,8 @@ def render_html(slides: list[dict[str, Any]], theme: str, venue: str, title: str
 
 def to_ts_module(slides: list[dict[str, Any]]) -> str:
     rendered = json.dumps(slides, indent=2, ensure_ascii=False)
-    return 'import type { Slide } from "../types";\n\nexport const slideData: Slide[] = ' + rendered + ';\n'
+    # A plan also carries fields for the HTML deck and the audits; the cast keeps `tsc` from rejecting them.
+    return 'import type { Slide } from "../types";\n\nexport const slideData: Slide[] = ' + rendered + ' as unknown as Slide[];\n'
 
 
 def to_deck_design_module(deck_design: dict[str, Any] | None) -> str:
@@ -583,7 +594,7 @@ def main() -> None:
 
     if args.mode == "react":
         rendered = render_react(slide_data, theme=theme, venue=venue, motion=motion)
-        for warning in motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
+        for warning in react_warnings(slide_data) + motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
             print(f"[WARN] {warning}", file=sys.stderr)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8")
@@ -795,7 +806,7 @@ def main() -> None:
         return
 
     touched = render_react_project(slide_data, theme=theme, venue=venue, title=title, output_dir=args.output, deck_design=deck_design, motion=motion)
-    for warning in motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
+    for warning in react_warnings(slide_data) + motion_warnings(slide_data) + motion_suggestions(slide_data, motion) + copy_warnings(slide_data):
         print(f"[WARN] {warning}", file=sys.stderr)
     print(json.dumps({"output_dir": str(args.output), "files": [str(path) for path in touched]}, ensure_ascii=False, indent=2))
 

@@ -59,8 +59,15 @@ export type Slide = {
   visualBindingStatus?: { status?: "bound" | "placeholder"; confidence?: "high" | "medium" | "low"; reason?: string; candidateScore?: number; exportScore?: number; bindingScore?: number; policy?: string; fallbackStrategy?: string };
   appendix?: boolean;
   evidenceNote?: string;
-  /** Semantic targets revealed one presenter beat at a time. */
-  /** Reveal targets; focus steps ({ focus, region, note }) run in the HTML deck and are skipped here. */
+  /**
+   * The HTML deck's blocks. This project shows the scene and chart blocks (references/scenes-and-charts.md) in the slide's
+   * figure slot, with the slide's label and heading blocks; the other blocks belong to the HTML deck.
+   */
+  contentBlocks?: ContentBlock[];
+  /**
+   * Presenter steps in order: a target name reveals it, { beat: "contentBlocks.N" } places the next beat of a scene. Beats left
+   * out follow at the end. Focus steps ({ focus, region }) run in the HTML deck and are skipped here.
+   */
   revealOrder?: Array<string | RevealStep>;
   /** Narrative role from slide planning; opener, main result, limitation, and takeaway are accent slides. */
   pageRole?: string;
@@ -74,4 +81,6 @@ export type Slide = {
   morph?: Record<string, string>;
 };
 
-export type RevealStep = { reveal?: string; focus?: string; region?: number[]; note?: string };
+export type ContentBlock = { type: string; content?: unknown; placement?: string };
+
+export type RevealStep = { reveal?: string; beat?: string; focus?: string; region?: number[]; note?: string };

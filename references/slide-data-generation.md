@@ -76,8 +76,8 @@ Each item in `contentBlocks[]`:
 | `quote` | string | Pull quote |
 | `comparison` | `{leftLabel, left, rightLabel, right}` | Side-by-side comparison |
 | `timeline` | string[] | Process/pipeline steps |
-| `scene` | `{svg, beats, alt, caption, source}` | A directed figure: one SVG, one beat per press. HTML deck only. See [scenes and charts](scenes-and-charts.md) |
-| `chart` | `{kind, data or frames or series, source, …}` | A chart built from numbers: baselines first, then the highlighted result and its gap. HTML deck only. See [charts](scenes-and-charts.md#charts) |
+| `scene` | `{svg, beats, alt, caption, source}` | A directed figure: one SVG, one beat per press. Works in every render target. See [scenes and charts](scenes-and-charts.md) |
+| `chart` | `{kind, data or frames or series, source, …}` | A chart built from numbers: baselines first, then the highlighted result and its gap. Works in every render target. See [charts](scenes-and-charts.md#charts) |
 | `spacer` | — | Intentional whitespace |
 | `custom-html` | string | Raw HTML escape hatch (use sparingly) |
 

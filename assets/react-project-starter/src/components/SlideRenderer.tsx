@@ -2,7 +2,8 @@ import { Image as ImageIcon } from "lucide-react";
 import type { Metric, Slide, SlideTable, Theme, VisualAsset } from "../types";
 import { venueLabels } from "../lib/presets";
 import { venuePreset } from "../lib/presentationConfig";
-import { isBuildTargetVisible } from "../lib/presentationBuilds";
+import { besideScene, isBuildTargetVisible, sceneIndexes } from "../lib/presentationBuilds";
+import { SceneFrame } from "./SceneFrame";
 
 function staggerClass(index: number) {
   return `stagger-${(index % 4) + 1}`;
@@ -111,6 +112,44 @@ function DataTable({ slide, table, revealedBuilds }: { slide: Slide; table?: Sli
   );
 }
 
+const SCENE_EYEBROWS: Partial<Record<Slide["layout"], string>> = { split: "Key point", diagram: "Key point", metrics: "Main result", "table-focus": "Comparison", limitations: "Boundaries" };
+
+/** A slide with scene or chart blocks: they take the figure slot, and the full width when nothing stands beside them. */
+function SceneSlide({ slide, themeClass, revealedBuilds }: { slide: Slide; themeClass: string; revealedBuilds?: number }) {
+  const own = (type: string) => slide.contentBlocks?.find((block) => block.type === type && typeof block.content === "string")?.content as string | undefined;
+  const beside = besideScene(slide);
+  const head = (
+    <>
+      <p className="eyebrow stagger-1">{own("label") ?? SCENE_EYEBROWS[slide.layout] ?? (slide.appendix ? "Appendix" : "Core idea")}</p>
+      <h2 className="slide-title stagger-2" data-review-target="title" data-review-label="Title">{own("heading") ?? slide.title}</h2>
+      {slide.keyMessage ? <p className="key-message stagger-3" data-review-target="keyMessage" data-review-label="Key message" {...buildProps(slide, "keyMessage", revealedBuilds)}>{slide.keyMessage}</p> : null}
+    </>
+  );
+  const scenes = <div className="scene-slot">{sceneIndexes(slide).map((index) => <SceneFrame key={index} slide={slide} index={index} revealedBuilds={revealedBuilds} />)}</div>;
+  if (beside === "copy") {
+    return (
+      <div className={`${themeClass} split-layout scene-split`} data-slide-layout="scene">
+        <div className="slide-copy">
+          {head}
+          <BulletList slide={slide} bullets={slide.bullets} revealedBuilds={revealedBuilds} />
+        </div>
+        {scenes}
+      </div>
+    );
+  }
+  return (
+    <div className={`${themeClass} scene-layout`} data-slide-layout="scene">
+      {head}
+      {beside ? (
+        <div className="scene-row">
+          {beside === "metrics" ? <MetricsGrid slide={slide} revealedBuilds={revealedBuilds} /> : <DataTable slide={slide} table={slide.table} revealedBuilds={revealedBuilds} />}
+          {scenes}
+        </div>
+      ) : scenes}
+    </div>
+  );
+}
+
 export function SlideRenderer({ slide, theme, revealedBuilds }: { slide?: Slide; theme: Theme; revealedBuilds?: number }) {
   if (!slide) {
     return (
@@ -122,6 +161,7 @@ export function SlideRenderer({ slide, theme, revealedBuilds }: { slide?: Slide;
     );
   }
   const themeClass = `slide-content slide-${theme}`;
+  if (sceneIndexes(slide).length) return <SceneSlide slide={slide} themeClass={themeClass} revealedBuilds={revealedBuilds} />;
 
   switch (slide.layout) {
     case "cover":
