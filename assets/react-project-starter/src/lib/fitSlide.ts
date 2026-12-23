@@ -71,6 +71,7 @@ export function fitSlide(stage: HTMLElement | null) {
   probe.setAttribute("aria-hidden", "true");
   probe.style.visibility = "hidden";
   probe.style.pointerEvents = "none";
+  probe.querySelectorAll(".mo-vector,.mo-tile").forEach((node) => node.remove()); // a figure may be drawing itself
   deck.appendChild(probe);
   let density = "";
   let overflow = true;

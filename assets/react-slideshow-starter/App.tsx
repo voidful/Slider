@@ -835,6 +835,16 @@ body {
 .mo-scr::after { content: attr(data-g); position: absolute; top: 0; left: 50%; transform: translateX(-50%); color: var(--accent); -webkit-text-fill-color: var(--accent); }
 .mo-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .mo-masking { -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--mo-p, 130%) - 26%), transparent var(--mo-p, 130%)); mask-image: linear-gradient(90deg, #000 calc(var(--mo-p, 130%) - 26%), transparent var(--mo-p, 130%)); }
+.mo-backdrop, .mo-band, .mo-space { position: absolute; inset: 0; }
+.mo-space { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--deck-text, #111827) 14%, #94a3b8), color-mix(in srgb, var(--deck-text, #111827) 36%, #64748b)); }
+.mo-plane { box-shadow: 0 34px 90px rgba(15,23,42,.28); backface-visibility: hidden; }
+.mo-wait { opacity: 0 !important; }
+.mo-host { position: relative; }
+.mo-vector { all: initial; position: absolute; display: block; pointer-events: none; }
+.mo-tile { position: absolute; max-width: none; max-height: none; pointer-events: none; }
+.mo-roll { position: relative; clip-path: inset(0 -0.12em); -webkit-text-fill-color: transparent; }
+.mo-reel { position: absolute; top: 0; left: -0.5em; right: -0.5em; text-align: center; -webkit-text-fill-color: currentColor; }
+.mo-reel > span { display: block; }
 .timeline-arrow { transform-origin: 0 50%; }
 
 .motion-panel { position: absolute; right: 20px; bottom: 72px; z-index: 35; width: 320px; padding: 14px 16px 16px; border: 1px solid var(--toolbar-border); border-radius: 12px; background: var(--toolbar-bg); color: var(--toolbar-text); box-shadow: var(--toolbar-shadow); font-size: 13px; line-height: 1.4; }
@@ -897,15 +907,15 @@ function buildProps(slide: Slide, target: string, revealed?: number) {
    text nodes are restored rather than replaced, and navigation finishes running motion before it commits. */
 
 const MOTION_PRESET_IDS = ["none", "subtle", "editorial", "kinetic", "cinematic", "digital"] as const;
-const MOTION_TRANSITIONS = ["none", "fade", "rise", "push", "wipe", "curtain", "circle", "doors", "slices", "zoom", "glitch", "pixel", "morph"] as const;
+const MOTION_TRANSITIONS = ["none", "fade", "flow", "rise", "push", "wipe", "swell", "curtain", "circle", "doors", "slices", "zoom", "depth", "glitch", "pixel", "morph"] as const;
 const MOTION_TEXT_EFFECTS = ["none", "fade-up", "rise", "blur", "spread", "merge", "scramble", "typewriter", "lines", "soft"] as const;
 const MOTION_CHANNELS = {
   kicker: MOTION_TEXT_EFFECTS,
   title: MOTION_TEXT_EFFECTS,
   hero: MOTION_TEXT_EFFECTS,
   text: MOTION_TEXT_EFFECTS,
-  media: ["none", "fade-up", "clip", "mask", "zoom"],
-  data: ["none", "count", "scramble"],
+  media: ["none", "fade-up", "clip", "mask", "zoom", "draw"],
+  data: ["none", "count", "roll", "scramble"],
   group: ["none", "fade-up", "stagger"],
   emphasis: ["none", "sweep"],
 } as const;
@@ -921,9 +931,9 @@ type NavKind = "next" | "prev" | "goto";
 const MOTION_PRESETS: Record<MotionPresetId, MotionProfile & { name: string; note: string }> = {
   none: { name: "None", note: "Instant cuts", transition: "none", accent: "none", kicker: "none", title: "none", hero: "none", text: "none", media: "none", data: "none", group: "none", emphasis: "none" },
   subtle: { name: "Subtle", note: "Short fades", transition: "fade", accent: "rise", kicker: "fade-up", title: "fade-up", hero: "fade-up", text: "fade-up", media: "fade-up", data: "none", group: "fade-up", emphasis: "none" },
-  editorial: { name: "Editorial", note: "Push, rising words", transition: "push", accent: "curtain", kicker: "fade-up", title: "rise", hero: "spread", text: "soft", media: "mask", data: "count", group: "stagger", emphasis: "sweep" },
-  kinetic: { name: "Kinetic", note: "Wipes, blur letters", transition: "wipe", accent: "circle", kicker: "rise", title: "blur", hero: "merge", text: "lines", media: "clip", data: "count", group: "stagger", emphasis: "sweep" },
-  cinematic: { name: "Cinematic", note: "Zoom-through, doors", transition: "zoom", accent: "doors", kicker: "fade-up", title: "spread", hero: "blur", text: "soft", media: "zoom", data: "count", group: "stagger", emphasis: "none" },
+  editorial: { name: "Editorial", note: "Flow, self-drawing figures", transition: "flow", accent: "swell", kicker: "fade-up", title: "rise", hero: "rise", text: "soft", media: "draw", data: "roll", group: "stagger", emphasis: "sweep" },
+  kinetic: { name: "Kinetic", note: "Wipes, blur letters", transition: "wipe", accent: "circle", kicker: "rise", title: "blur", hero: "merge", text: "lines", media: "draw", data: "roll", group: "stagger", emphasis: "sweep" },
+  cinematic: { name: "Cinematic", note: "Camera depth, doors", transition: "depth", accent: "doors", kicker: "fade-up", title: "spread", hero: "spread", text: "soft", media: "zoom", data: "count", group: "stagger", emphasis: "none" },
   digital: { name: "Digital", note: "Glitch, scramble", transition: "glitch", accent: "pixel", kicker: "typewriter", title: "scramble", hero: "scramble", text: "blur", media: "clip", data: "scramble", group: "stagger", emphasis: "sweep" },
 };
 
@@ -940,10 +950,19 @@ const Motion = (() => {
     emphasis: ".callout-box,.limitation-panel",
     bullet: ".bullet-item",
     data: ".metric-value,.slide-hero-number",
+    best: "tr:has(.table-cell-best)",
   };
   const KEYS = ["transition", "accent", ...Object.keys(MOTION_CHANNELS)] as (keyof MotionProfile)[];
-  const EASE = { out: "cubic-bezier(.22,1,.36,1)", expo: "cubic-bezier(.16,1,.3,1)", inOut: "cubic-bezier(.65,0,.35,1)", in: "cubic-bezier(.55,0,1,.45)", soft: "cubic-bezier(.33,1,.68,1)", card: "cubic-bezier(.215,.61,.355,1)" };
-  const GAPS: Record<MotionChannel, number> = { kicker: 70, title: 120, hero: 150, text: 110, media: 130, group: 80, emphasis: 110, data: 0 };
+  /* Spring curves as CSS linear() easings; zeta is the damping ratio (1 = no overshoot). Browsers without linear() get the closest bezier. */
+  function spring(zeta: number, fallback: string) {
+    if (typeof CSS === "undefined" || !CSS.supports?.("transition-timing-function", "linear(0,1)")) return fallback;
+    const w = 6.6 / zeta;
+    const wd = w * Math.sqrt(1 - zeta * zeta);
+    const at = (t: number) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + ((zeta * w) / wd) * Math.sin(wd * t));
+    return `linear(${Array.from({ length: 33 }, (_, i) => (i === 32 ? 1 : +at(i / 32).toFixed(4))).join(",")})`;
+  }
+  const EASE = { out: "cubic-bezier(.22,1,.36,1)", expo: "cubic-bezier(.16,1,.3,1)", inOut: "cubic-bezier(.65,0,.35,1)", in: "cubic-bezier(.55,0,1,.45)", soft: "cubic-bezier(.33,1,.68,1)", spring: spring(0.82, "cubic-bezier(.22,1,.36,1)"), pop: spring(0.6, "cubic-bezier(.34,1.56,.64,1)") };
+  const GAPS: Record<MotionChannel, number> = { kicker: 70, title: 120, hero: 150, text: 110, media: 150, group: 95, emphasis: 110, data: 0 };
   const BLOCKERS = "img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
   const CJK = /[\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef\uac00-\ud7af]/;
   const CLOSE = /^[、。，．・：；？！ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ」』）】〉》〕｝〗〙〛’”…‥,.;:!?)\]}%％]$/;
@@ -1051,6 +1070,9 @@ const Motion = (() => {
     const list = anims.filter((anim): anim is Animation => Boolean(anim));
     if (!list.length) return endJob(entry);
     void Promise.all(list.map((anim) => anim.finished.catch(() => undefined))).then(() => endJob(entry));
+  }
+  function after(anims: (Animation | null)[], stop: () => void) {
+    waitFor(job(stop), anims);
   }
   function trackSplit(split: { restore: () => void }, make: () => (Animation | null)[]) {
     const entry = job(split.restore);
@@ -1304,14 +1326,17 @@ const Motion = (() => {
       row.units.push(unit);
     }
     trackSplit(split, () =>
-      rows.flatMap((row) =>
-        row.units.map((unit) => {
-          const dx = ((row.min + row.max) / 2 - (unit.offsetLeft + unit.offsetWidth / 2)) * 0.9;
-          return animate(unit, [{ opacity: 0, filter: "blur(8px)", transform: `translateX(${dx.toFixed(1)}px)` }, { opacity: 1, offset: 0.45 }, { opacity: 1, filter: "blur(0px)", transform: "none" }], { duration: ctx.S(1000), delay: ctx.S(t), easing: EASE.expo });
-        }),
-      ),
+      rows.flatMap((row, r) => {
+        const center = (row.min + row.max) / 2;
+        const half = Math.max(1, (row.max - row.min) / 2);
+        return row.units.map((unit) => {
+          const off = unit.offsetLeft + unit.offsetWidth / 2 - center;
+          const delay = t + r * 90 + (Math.abs(off) / half) * 190;
+          return animate(unit, [{ opacity: 0, filter: "blur(5px)", transform: `translateX(${(-off * 0.16).toFixed(1)}px)` }, { opacity: 1, filter: "blur(0px)", offset: 0.6 }, { opacity: 1, filter: "blur(0px)", transform: "none" }], { duration: ctx.S(1050), delay: ctx.S(delay), easing: EASE.out });
+        });
+      }),
     );
-    return t + 1000;
+    return t + (rows.length - 1) * 90 + 1240;
   };
   const fxMerge: Fx = (el, t, ctx) => {
     const split = splitLines(el);
@@ -1433,21 +1458,424 @@ const Motion = (() => {
     animate(el, [{ opacity: 0, transform: "scale(1.06)", filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: ctx.S(900), delay: ctx.S(t), easing: EASE.out });
     return t + 900;
   };
-  const MEDIA_FX: Record<string, Fx> = { "fade-up": fxFadeUp, clip: fxClip, mask: fxMask, zoom: fxZoom };
+  /* ── Figures that draw themselves ──
+     draw reads the figure and picks the motion its content calls for: an SVG figure traces its strokes, grows its bars, and
+     pops its boxes in the order they were authored; a bitmap assembles panel by panel along its own white gutters. React keeps
+     its <img>: the drawing plays in nodes laid over it, and the untouched original is what stays. */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SVG_SKIP = "defs,clipPath,mask,marker,symbol,pattern,linearGradient,radialGradient,filter,title,desc,metadata,style";
+  const SVG_SHAPES = "path,line,polyline,polygon,rect,circle,ellipse";
+  /* Hides el until t, then measures and runs: images have decoded by then, and nothing is measured that may not play. */
+  function defer(el: HTMLElement, t: number, ctx: Ctx, run: () => void) {
+    let timer = 0;
+    el.classList.add("mo-wait");
+    const entry = job(() => {
+      window.clearTimeout(timer);
+      el.classList.remove("mo-wait");
+    });
+    const img = el.querySelector("img");
+    const deadline = performance.now() + ctx.S(t) + 500;
+    const tick = () => {
+      if (img && !img.complete && performance.now() < deadline) {
+        timer = window.setTimeout(tick, 30);
+        return;
+      }
+      endJob(entry);
+      if (!el.isConnected) return;
+      try {
+        run();
+      } catch {
+        /* a failed drawing leaves the figure static */
+      }
+    };
+    timer = window.setTimeout(tick, ctx.S(t));
+  }
+  const fxDraw: Fx = (el, t, ctx) => {
+    if (!el.querySelector("img")) return fxMask(el, t, ctx);
+    defer(el, t, ctx, () => {
+      const img = el.querySelector("img");
+      const caption = el.querySelector("figcaption");
+      if (!img) return;
+      animate(el, [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(560), easing: EASE.out });
+      const end = drawVectorImage(img, 120, ctx) || assembleImage(img, 100, ctx) || revealImage(img, 60, ctx);
+      if (caption) animate(caption, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(520), delay: ctx.S(Math.max(260, end - 420)), easing: EASE.out });
+    });
+    return t + 1500;
+  };
+  function revealImage(img: HTMLElement, t: number, ctx: Ctx) {
+    animate(img, [{ clipPath: "inset(0% 100% 0% 0%)", transform: "scale(1.05)" }, { clipPath: "inset(0% 0% 0% 0%)", transform: "none" }], { duration: ctx.S(1050), delay: ctx.S(t), easing: EASE.inOut });
+    return t + 1050;
+  }
+  function parseSvg(source: string): SVGSVGElement | null {
+    const text = source.replace(/<svg\b(?![^>]*\sxmlns=)/i, `<svg xmlns="${SVG_NS}"`);
+    const parser = new DOMParser();
+    let svg: Element | null = parser.parseFromString(text, "image/svg+xml").documentElement;
+    if (!svg || svg.localName !== "svg" || svg.querySelector("parsererror")) svg = parser.parseFromString(text, "text/html").querySelector("svg");
+    if (!svg) return null;
+    svg.querySelectorAll("script,foreignObject,iframe,animate,animateTransform,animateMotion,set").forEach((node) => node.remove());
+    for (const node of [svg, ...Array.from(svg.querySelectorAll("*"))]) {
+      for (const attr of Array.from(node.attributes)) {
+        if (/^on/i.test(attr.name) || (/^(?:xlink:)?href$/i.test(attr.name) && !/^(?:#|data:image\/)/i.test(attr.value.trim()))) node.removeAttribute(attr.name);
+      }
+    }
+    svg.querySelectorAll("style").forEach((node) => {
+      node.textContent = (node.textContent ?? "").replace(/@import[^;]*;?/gi, "").replace(/url\(\s*['"]?(?!#|data:)[^)]*\)/gi, "none");
+    });
+    if (!svg.getAttribute("viewBox")) {
+      const w = parseFloat(svg.getAttribute("width") ?? "");
+      const h = parseFloat(svg.getAttribute("height") ?? "");
+      if (w && h) svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    }
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", "100%");
+    return document.importNode(svg, true) as unknown as SVGSVGElement;
+  }
+  /* A sanitized copy of the SVG plays in a shadow root exactly over the <img>, then dissolves into it. */
+  function drawVectorImage(img: HTMLImageElement, t: number, ctx: Ctx) {
+    const src = img.getAttribute("src") ?? "";
+    const head = /^data:image\/svg\+xml([^,]*),/i.exec(src);
+    const parent = img.parentElement;
+    if (!head || !img.offsetWidth || !parent) return 0;
+    let text = "";
+    try {
+      const body = src.slice(head[0].length);
+      text = /;base64/i.test(head[1]) ? new TextDecoder().decode(Uint8Array.from(atob(body), (ch) => ch.charCodeAt(0))) : decodeURIComponent(body);
+    } catch {
+      return 0;
+    }
+    const svg = parseSvg(text);
+    if (!svg) return 0;
+    const host = document.createElement("div");
+    host.className = "mo-vector";
+    host.setAttribute("aria-hidden", "true");
+    parent.classList.add("mo-host");
+    Object.assign(host.style, { left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px` });
+    host.attachShadow({ mode: "open" }).appendChild(svg);
+    parent.appendChild(host);
+    const drop = () => {
+      host.remove();
+      parent.classList.remove("mo-host");
+    };
+    const end = drawVector(svg, t, ctx);
+    if (!end) {
+      drop();
+      return 0;
+    }
+    const total = end + 200;
+    after(
+      [
+        animate(img, [{ opacity: 0 }, { opacity: 0, offset: 1 - 200 / total }, { opacity: 1, offset: 1 - 100 / total }, { opacity: 1 }], { duration: ctx.S(total), easing: "linear" }),
+        animate(host, [{ opacity: 1 }, { opacity: 1, offset: 1 - 100 / total }, { opacity: 0 }], { duration: ctx.S(total), easing: "linear", fill: "both" }),
+      ],
+      drop,
+    );
+    return end;
+  }
+  function svgBox(el: SVGGraphicsElement) {
+    const b = el.getBBox();
+    const m = el.getCTM() ?? { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+    const xs = corners.map((p) => p[0]);
+    const ys = corners.map((p) => p[1]);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  }
+  type VectorUnit = { el: SVGGraphicsElement; kind: string; x: number; y: number; w: number; h: number; order: number; at: number; end: number };
+  /* Classifies every visible leaf from its geometry, then staggers the leaves in document order. Authors can override with
+     data-motion="draw|pop|grow-up|grow-right|wipe|fade|none" and data-motion-order. Returns 0 when the figure is too dense. */
+  function drawVector(svg: SVGSVGElement, t: number, ctx: Ctx) {
+    const leaves: SVGGraphicsElement[] = [];
+    const walk = (node: Element) => {
+      for (const el of Array.from(node.children)) {
+        if (el.matches(SVG_SKIP)) continue;
+        if (/^(?:g|a|svg|switch)$/.test(el.localName) && el.children.length && !el.matches('[data-motion],[id^="text_"]')) walk(el);
+        else if (el.localName !== "g" || el.children.length) leaves.push(el as SVGGraphicsElement);
+      }
+    };
+    walk(svg);
+    const frame = svg.getBoundingClientRect();
+    const W = svg.clientWidth || frame.width;
+    const H = svg.clientHeight || frame.height;
+    if (!leaves.length || leaves.length > 420 || !W) return 0;
+    const units: VectorUnit[] = leaves
+      .map((el, i) => {
+        const box = svgBox(el);
+        const cs = getComputedStyle(el);
+        const hint = el.getAttribute("data-motion");
+        const filled = cs.fill !== "none" && Number(cs.fillOpacity) > 0 && !/^rgba\(.*, 0\)$/.test(cs.fill);
+        const stroked = cs.stroke !== "none" && parseFloat(cs.strokeWidth) > 0;
+        const area = box.w * box.h;
+        let kind = "box";
+        if (hint) kind = hint;
+        else if (el.localName === "text" || /^text_/.test(el.id)) kind = "text";
+        else if (el.localName === "image" || (el.localName === "use" && area > 0.2 * W * H)) kind = "fade";
+        else if (area > 0.8 * W * H) kind = "base";
+        else if (!filled && stroked) kind = "draw";
+        else if (Math.max(box.w, box.h) < 0.035 * W) kind = "dot";
+        return { el, kind, ...box, order: Number(el.getAttribute("data-motion-order") ?? i), at: t, end: 0 };
+      })
+      .filter((unit) => unit.kind !== "none")
+      .sort((a, b) => a.order - b.order);
+    if (!units.length) return 0;
+    /* Boxes that share a baseline and a thickness but differ in length are bars, so they grow from that baseline. */
+    const boxes = units.filter((unit) => unit.kind === "box");
+    const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+    const varies = (list: VectorUnit[], key: "w" | "h") => {
+      const sizes = list.map((unit) => unit[key]);
+      return list.length > 1 && Math.max(...sizes) - Math.min(...sizes) > 0.05 * Math.max(...sizes);
+    };
+    for (const u of boxes) {
+      const column = boxes.filter((o) => near(o.y + o.h, u.y + u.h, 1.5) && near(o.w, u.w, Math.max(1.5, u.w * 0.12)));
+      const row = boxes.filter((o) => near(o.x, u.x, 1.5) && near(o.h, u.h, Math.max(1.5, u.h * 0.12)));
+      if (varies(column, "h")) u.kind = "grow-up";
+      else if (varies(row, "w")) u.kind = "grow-right";
+    }
+    const paced = units.filter((unit) => unit.kind !== "base");
+    const span = Math.max(240, Math.min(900, paced.length * 46));
+    let previous: VectorUnit | null = null;
+    for (const u of units) {
+      if (u.kind !== "base") {
+        u.at = t + span * (paced.length > 1 ? paced.indexOf(u) / (paced.length - 1) : 0);
+        if (u.kind === "text") {
+          const cx = u.x + u.w / 2;
+          const cy = u.y + u.h / 2;
+          const home = boxes.filter((b) => cx > b.x && cx < b.x + b.w && cy > b.y && cy < b.y + b.h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+          if (home && home.end) u.at = Math.max(u.at, home.at + 90);
+        }
+        /* An arrowhead lands when its line reaches it. */
+        if (u.kind === "dot" && previous?.kind === "draw") u.at = Math.max(u.at, previous.end - 140);
+      }
+      u.end = u.at + vectorEnter(svgHost(u.el), u.kind, u.at, ctx);
+      previous = u;
+    }
+    return Math.max(...units.map((unit) => unit.end));
+  }
+  /* Scale and translate use the individual CSS properties, which compose with a transform attribute only from outside it. */
+  function svgHost(el: SVGGraphicsElement): SVGGraphicsElement {
+    if (!el.hasAttribute("transform")) return el;
+    const wrap = document.createElementNS(SVG_NS, "g");
+    el.replaceWith(wrap);
+    wrap.appendChild(el);
+    return wrap;
+  }
+  /* One SVG entrance. Returns its duration at 1x speed. */
+  function vectorEnter(el: SVGGraphicsElement, kind: string, at: number, ctx: Ctx): number {
+    const shown = getComputedStyle(el).opacity;
+    const boxed = !/^(?:draw|fade|base|wipe)$/.test(kind);
+    const go = (frames: Keyframe[], duration: number, easing: string) => {
+      animate(el, boxed ? frames.map((frame) => ({ transformBox: "fill-box", transformOrigin: "50% 50%", ...frame })) : frames, { duration: ctx.S(duration), delay: ctx.S(at), easing });
+      return duration;
+    };
+    switch (kind) {
+      case "base":
+        return go([{ opacity: 0 }, { opacity: shown }], 320, "ease-out");
+      case "text":
+      case "rise":
+        return go([{ opacity: 0, translate: "0 12px" }, { opacity: shown, translate: "0 0" }], 480, EASE.out);
+      case "dot":
+        return go([{ opacity: 0, scale: "0" }, { opacity: shown, offset: 0.3 }, { opacity: shown, scale: "1" }], 460, EASE.pop);
+      case "box":
+      case "pop":
+        return go([{ opacity: 0, scale: ".72" }, { opacity: shown, offset: 0.35 }, { opacity: shown, scale: "1" }], 660, EASE.pop);
+      case "grow-up":
+        return go([{ scale: "1 0", transformOrigin: "50% 100%" }, { scale: "1 1", transformOrigin: "50% 100%" }], 900, EASE.expo);
+      case "grow-right":
+        return go([{ scale: "0 1", transformOrigin: "0% 50%" }, { scale: "1 1", transformOrigin: "0% 50%" }], 900, EASE.expo);
+      case "wipe":
+        return go([{ clipPath: "inset(-20% 100% -20% -2%)" }, { clipPath: "inset(-20% -2% -20% -2%)" }], 700, EASE.inOut);
+      case "draw": {
+        const strokes = el instanceof SVGGeometryElement ? [el] : Array.from(el.querySelectorAll<SVGGeometryElement>(SVG_SHAPES));
+        const longest = Math.max(0, ...strokes.map((line) => traceStroke(line, at, ctx)));
+        el.querySelectorAll<SVGGraphicsElement>("text").forEach((node) => vectorEnter(node, "text", at + longest * 0.5, ctx));
+        return longest || go([{ opacity: 0 }, { opacity: shown }], 420, "ease-out");
+      }
+      default:
+        return go([{ opacity: 0 }, { opacity: shown }], 420, "ease-out");
+    }
+  }
+  /* Traces one outline with a dash as long as the path; a fill, dash pattern, or arrow marker arrives with the end of the line. */
+  function traceStroke(line: SVGGeometryElement, at: number, ctx: Ctx) {
+    const cs = getComputedStyle(line);
+    let length = 0;
+    try {
+      length = Number(line.getAttribute("pathLength")) || line.getTotalLength();
+    } catch {
+      /* nothing to trace */
+    }
+    const ms = Math.max(320, Math.min(1100, 280 + length * 0.9 * Math.min(1.5, Math.abs(line.getCTM()?.a || 1))));
+    const timing = { duration: ctx.S(ms), delay: ctx.S(at), easing: EASE.inOut };
+    if (!length || cs.stroke === "none" || cs.strokeDasharray !== "none" || cs.vectorEffect === "non-scaling-stroke") {
+      animate(line, [{ opacity: 0 }, { opacity: cs.opacity }], { ...timing, easing: "ease-out" });
+      return ms;
+    }
+    const pad = (parseFloat(cs.strokeWidth) || 1) * 2 + 2;
+    const dash = `${length} ${length + pad * 2}`;
+    animate(line, [{ strokeDasharray: dash, strokeDashoffset: length + pad }, { strokeDasharray: dash, strokeDashoffset: 0 }], timing);
+    if (cs.fill !== "none" && Number(cs.fillOpacity) > 0) animate(line, [{ fillOpacity: 0 }, { fillOpacity: 0, offset: 0.5 }, { fillOpacity: cs.fillOpacity }], { ...timing, easing: "linear" });
+    for (const key of ["markerStart", "markerEnd"] as const) {
+      const lands = key === "markerEnd" ? 0.9 : 0.05;
+      if (cs[key] && cs[key] !== "none") animate(line, [{ [key]: "none" }, { [key]: "none", offset: lands }, { [key]: cs[key], offset: lands + 0.001 }, { [key]: cs[key] }], { ...timing, easing: "linear" });
+    }
+    return ms;
+  }
+  /* Bitmap figures: a recursive X-Y cut (document layout analysis) finds the white gutters between panels. */
+  type Panel = [number, number, number, number];
+  const panelCache = new Map<string, Panel[]>();
+  function imagePanels(img: HTMLImageElement): Panel[] {
+    const src = img.currentSrc || img.src;
+    const known = panelCache.get(src);
+    if (known) return known;
+    let cells: Panel[] = [];
+    try {
+      const w = Math.min(240, img.naturalWidth);
+      const h = Math.max(1, Math.round((w * img.naturalHeight) / img.naturalWidth));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const g = canvas.getContext("2d", { willReadFrequently: true });
+      if (g) {
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, w, h);
+        g.drawImage(img, 0, 0, w, h);
+        const px = g.getImageData(0, 0, w, h).data;
+        const base = [0, 1, 2].map((c) => [0, w - 1, (h - 1) * w, h * w - 1].map((i) => px[i * 4 + c]).sort((a, b) => a - b)[2]);
+        const ink = (x: number, y: number) => {
+          const i = (y * w + x) * 4;
+          return Math.abs(px[i] - base[0]) + Math.abs(px[i + 1] - base[1]) + Math.abs(px[i + 2] - base[2]) > 42;
+        };
+        /* Widest blank run strictly inside the cell, along one axis. */
+        const gutter = (from: number, to: number, blank: (i: number) => boolean) => {
+          let best = { size: 0, at: 0 };
+          let start = -1;
+          let seen = false;
+          for (let i = from; i < to; i++) {
+            if (blank(i)) {
+              if (start < 0) start = i;
+              continue;
+            }
+            if (seen && start >= 0 && i - start > best.size) best = { size: i - start, at: Math.round(start + (i - start) / 2) };
+            seen = true;
+            start = -1;
+          }
+          return best;
+        };
+        const clear = (from: number, to: number, hit: (i: number) => boolean) => {
+          for (let i = from; i < to; i++) if (hit(i)) return false;
+          return true;
+        };
+        const cut = (x0: number, y0: number, x1: number, y1: number, depth: number) => {
+          const col = gutter(x0, x1, (x) => clear(y0, y1, (y) => ink(x, y)));
+          const row = gutter(y0, y1, (y) => clear(x0, x1, (x) => ink(x, y)));
+          const cs = col.size >= w * 0.018 ? col.size / w : 0;
+          const rs = row.size >= h * 0.03 ? row.size / h : 0;
+          if (depth >= 4 || (!cs && !rs) || cells.length > 12) cells.push([x0 / w, y0 / h, x1 / w, y1 / h]);
+          else if (cs >= rs) {
+            cut(x0, y0, col.at, y1, depth + 1);
+            cut(col.at, y0, x1, y1, depth + 1);
+          } else {
+            cut(x0, y0, x1, row.at, depth + 1);
+            cut(x0, row.at, x1, y1, depth + 1);
+          }
+        };
+        cut(0, 0, w, h, 0);
+      }
+    } catch {
+      cells = [];
+    }
+    if (cells.length > 14) cells = [];
+    panelCache.set(src, cells);
+    return cells;
+  }
+  function assembleImage(img: HTMLImageElement, t: number, ctx: Ctx) {
+    const parent = img.parentElement;
+    if (!parent || !img.naturalWidth || !img.offsetWidth) return 0;
+    const cells = imagePanels(img);
+    if (cells.length < 2) return 0;
+    parent.classList.add("mo-host");
+    const step = Math.min(150, 900 / cells.length);
+    const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+    const fit = getComputedStyle(img).objectFit;
+    const tiles: HTMLElement[] = [];
+    const anims = cells.map(([x0, y0, x1, y1], i) => {
+      const tile = document.createElement("img");
+      tile.src = img.src;
+      tile.alt = "";
+      tile.className = "mo-tile";
+      tile.dataset.fitBound = "1";
+      tile.setAttribute("aria-hidden", "true");
+      Object.assign(tile.style, { left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px`, objectFit: fit, clipPath: `inset(${pct(y0)} ${pct(1 - x1)} ${pct(1 - y1)} ${pct(x0)})`, transformOrigin: `${pct((x0 + x1) / 2)} ${pct((y0 + y1) / 2)}` });
+      parent.appendChild(tile);
+      tiles.push(tile);
+      return animate(tile, [{ opacity: 0, transform: "translateY(20px) scale(.94)" }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: "none" }], { duration: ctx.S(760), delay: ctx.S(t + i * step), easing: EASE.spring, fill: "both" });
+    });
+    const end = t + (cells.length - 1) * step + 760;
+    anims.push(animate(img, [{ opacity: 0 }, { opacity: 0 }], { duration: ctx.S(end), easing: "linear" }));
+    after(anims, () => {
+      tiles.forEach((tile) => tile.remove());
+      parent.classList.remove("mo-host");
+    });
+    return end;
+  }
+  const MEDIA_FX: Record<string, Fx> = { "fade-up": fxFadeUp, clip: fxClip, mask: fxMask, zoom: fxZoom, draw: fxDraw };
+  /* Cards and table rows land on springs. The entrance also says what the group means: comparison sides arrive from
+     their own side, pipeline steps hand over to the next one through the arrow, and the best row lights up last. */
   const fxCard: Fx = (el, t, ctx) => {
     if (el.matches(".timeline-arrow")) {
-      animate(el, [{ opacity: 0, transform: "scaleX(0)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(420), delay: ctx.S(t), easing: EASE.out });
+      animate(el, [{ opacity: 0, transform: "translateX(-14px) scaleX(.2)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: ctx.S(420), delay: ctx.S(t), easing: EASE.expo });
       return t + 420;
     }
-    const row = el.tagName === "TR";
-    animate(
-      el,
-      row
-        ? [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }]
-        : [{ opacity: 0, transform: "translateY(24px) scale(.96)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }],
-      { duration: ctx.S(row ? 560 : 720), delay: ctx.S(t), easing: EASE.card },
+    if (el.matches(".timeline-step-card")) {
+      animate(el, [{ opacity: 0, transform: "translateX(-20px) scale(.9)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: ctx.S(680), delay: ctx.S(t), easing: EASE.pop });
+      animate(el, [{ boxShadow: `0 0 0 0 ${ctx.accent}` }, { boxShadow: `0 0 0 3px ${ctx.accent}`, offset: 0.3 }, { boxShadow: "0 0 0 3px transparent" }], { duration: ctx.S(760), delay: ctx.S(t + 60), easing: "ease-out", fill: "none" });
+      return t + 820;
+    }
+    if (el.tagName === "TR") {
+      animate(el, [{ opacity: 0, transform: "translateX(-22px)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(620), delay: ctx.S(t), easing: EASE.out });
+      if (!el.matches(SEL.best)) return t + 620;
+      Array.from(el.children).forEach((cell, i) =>
+        animate(cell, [{ backgroundColor: "transparent", boxShadow: `inset 0 0 0 0 ${ctx.accent}` }, { boxShadow: `inset 0 -3px 0 0 ${ctx.accent}`, offset: 0.45 }, { backgroundColor: getComputedStyle(cell).backgroundColor, boxShadow: "inset 0 0 0 0 transparent" }], { duration: ctx.S(820), delay: ctx.S(t + 420 + i * 70), easing: EASE.soft }),
+      );
+      return t + 1240 + el.children.length * 70;
+    }
+    const from = el.parentElement?.matches(".comparison-grid") ? `translateX(${el.previousElementSibling ? 52 : -52}px)` : "translateY(34px) scale(.94)";
+    animate(el, [{ opacity: 0, transform: from }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: "none" }], { duration: ctx.S(860), delay: ctx.S(t), easing: EASE.spring });
+    return t + 860;
+  };
+  /* Odometer digits: each digit column rolls to its value, so the figure shown at rest is the reported one, digit for digit. */
+  const fxRoll: Fx = (el, t, ctx) => {
+    const text = (el.textContent ?? "").trim();
+    if (!/\d/.test(text) || text.length > 18) return fxRise(el, t, ctx);
+    const split = splitText(el, { chars: true });
+    if (!split) return fxCount(el, t, ctx);
+    const digits = split.units.filter((unit) => /^\d$/.test(unit.textContent ?? ""));
+    let end = t;
+    trackSplit(split, () =>
+      split.units.map((unit, i) => {
+        const k = digits.indexOf(unit);
+        if (k < 0) {
+          end = Math.max(end, t + 900);
+          return animate(unit, [{ opacity: 0, transform: "translateY(.35em)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(520), delay: ctx.S(t + 180 + i * 40), easing: EASE.out });
+        }
+        const digit = Number(unit.textContent);
+        const turns = 5 + k * 3;
+        const height = unit.offsetHeight;
+        const reel = document.createElement("span");
+        reel.className = "mo-reel";
+        for (let n = turns; n >= 0; n--) {
+          const cell = document.createElement("span");
+          cell.textContent = String((digit - n + 100) % 10);
+          cell.style.height = cell.style.lineHeight = `${height}px`;
+          reel.appendChild(cell);
+        }
+        unit.classList.add("mo-roll");
+        unit.appendChild(reel);
+        const duration = 1000 + k * 160;
+        end = Math.max(end, t + duration);
+        return animate(reel, [{ transform: "none" }, { transform: `translateY(${-turns * height}px)` }], { duration: ctx.S(duration), delay: ctx.S(t), easing: EASE.expo, fill: "both" });
+      }),
     );
-    return t + 720;
+    return end;
   };
   /* Counts on the existing text node so React keeps its reference. */
   const fxCount: Fx = (el, t, ctx) => {
@@ -1512,10 +1940,11 @@ const Motion = (() => {
     if (channel === "media") return MEDIA_FX[effect]?.(el, t, ctx) ?? t;
     if (channel === "group") {
       let end = effect === "stagger" ? fxCard(el, t, ctx) : effect === "fade-up" ? fxFadeUp(el, t, ctx, 12) : t;
-      if (profile.data === "count" || profile.data === "scramble") {
+      const fx = ({ count: fxCount, roll: fxRoll, scramble: fxScramble } as Record<string, Fx>)[profile.data];
+      if (fx) {
         const values = [el, ...Array.from(el.querySelectorAll<HTMLElement>(SEL.data))].filter((node) => node.matches(SEL.data));
         values.forEach((value) => {
-          end = Math.max(end, profile.data === "count" ? fxCount(value, t, ctx) : fxScramble(value, t + 80, ctx));
+          end = Math.max(end, fx(value, t + (profile.data === "count" ? 0 : 80), ctx));
         });
       }
       return end;
@@ -1531,7 +1960,7 @@ const Motion = (() => {
     if (el.matches(SEL.bullet)) {
       const dot = el.querySelector(".bullet-dot");
       const text = el.lastElementChild as HTMLElement | null;
-      if (dot) animate(dot, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(460), delay: ctx.S(t), easing: EASE.out });
+      if (dot) animate(dot, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(620), delay: ctx.S(t), easing: EASE.pop });
       return text && text !== dot ? fx(text, t + 40, ctx) : t;
     }
     return fx(el, t, ctx);
@@ -1589,7 +2018,7 @@ const Motion = (() => {
     });
     return keyed;
   }
-  function morphPairs(ghost: HTMLElement, incoming: HTMLElement) {
+  function morphPairs(ghost: HTMLElement, incoming: HTMLElement, titles = true) {
     const from = morphKeys(ghost);
     const pairs: [HTMLElement, HTMLElement][] = [];
     const used = new Set<Element>();
@@ -1603,7 +2032,7 @@ const Motion = (() => {
       }
     };
     for (const [key, b] of morphKeys(incoming)) pair(from.get(key), b);
-    const titleB = incoming.querySelector<HTMLElement>(MORPH.title);
+    const titleB = titles ? incoming.querySelector<HTMLElement>(MORPH.title) : null;
     if (titleB && !titleB.closest('[data-build-state="pending"]')) pair(ghost.querySelector<HTMLElement>(MORPH.title), titleB);
     return pairs;
   }
@@ -1654,6 +2083,28 @@ const Motion = (() => {
     layer.appendChild(holder);
     return holder;
   }
+  /* Styled clones carry each pair from the old box to the new one; the real target stays hidden until they land. */
+  function flyMorph(c: TransitionCtx, pairs: [HTMLElement, HTMLElement][], ms: number) {
+    if (!pairs.length) return;
+    const duration = c.S(ms);
+    const timing: KeyframeAnimationOptions = { duration, easing: "cubic-bezier(.6,0,.12,1)", fill: "both" };
+    for (const f of morphFlights(c, pairs)) {
+      f.cloneB.style.transformOrigin = `${f.inkB.x - f.boxB.x}px ${f.inkB.y - f.boxB.y}px`;
+      const start = `translate(${f.inkA.x - f.inkB.x}px,${f.inkA.y - f.inkB.y}px) scale(${f.sx},${f.sy})`;
+      f.a.style.visibility = "hidden";
+      morphed.add(f.b);
+      c.add(animate(f.b, [{ opacity: 0 }, { opacity: 0 }], { duration, easing: "linear" }));
+      c.over.appendChild(f.cloneB);
+      if (f.same || !f.cloneA) {
+        c.add(animate(f.cloneB, [{ transform: start }, { transform: "none" }], timing));
+        continue;
+      }
+      f.cloneA.style.transformOrigin = `${f.inkA.x - f.boxA.x}px ${f.inkA.y - f.boxA.y}px`;
+      c.over.insertBefore(f.cloneA, f.cloneB);
+      c.add(animate(f.cloneA, [{ transform: "none", opacity: 1 }, { transform: `translate(${f.inkB.x - f.inkA.x}px,${f.inkB.y - f.inkA.y}px) scale(${1 / f.sx},${1 / f.sy})`, opacity: 0 }], timing));
+      c.add(animate(f.cloneB, [{ transform: start, opacity: 0 }, { transform: "none", opacity: 1 }], timing));
+    }
+  }
   const TRANSITION_FX: Record<string, (c: TransitionCtx) => number> = {
     fade(c) {
       c.over.appendChild(c.ghost);
@@ -1669,7 +2120,7 @@ const Motion = (() => {
     push(c) {
       const d = c.dir;
       c.under.appendChild(c.ghost);
-      c.add(animate(c.ghost, [{ transform: "none", filter: "brightness(1)" }, { transform: `translateX(${-30 * d}%)`, filter: "brightness(.62)" }], { duration: c.S(720), easing: EASE.inOut, fill: "forwards" }));
+      c.add(animate(c.ghost, [{ transform: "none", filter: "brightness(1)" }, { transform: `translateX(${-26 * d}%)`, filter: "brightness(.86)" }], { duration: c.S(720), easing: EASE.inOut, fill: "forwards" }));
       c.add(animate(c.incoming, [{ transform: `translateX(${100 * d}%)`, boxShadow: `${-28 * d}px 0 56px rgba(15,23,42,.24)` }, { transform: "none", boxShadow: `${-28 * d}px 0 56px rgba(15,23,42,0)` }], { duration: c.S(720), easing: EASE.inOut }));
       return 300;
     },
@@ -1829,28 +2280,80 @@ const Motion = (() => {
       c.add(animate(c.ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: c.S(duration * 0.42), easing: "steps(1,end)", fill: "forwards" }));
       return duration * 0.55;
     },
+    /* Elements, not slides, move: shared ones travel, the rest leave in reading order, and the new ones arrive on the same
+       current. The page itself stays still, so there is no blank plane between two slides. */
+    flow(c) {
+      const d = c.dir;
+      const backdrop = document.createElement("div");
+      c.over.appendChild(c.ghost);
+      backdrop.className = "mo-backdrop";
+      backdrop.style.background = getComputedStyle(c.ghost).background;
+      c.under.appendChild(backdrop);
+      c.ghost.style.background = "transparent";
+      const pairs = morphPairs(c.ghost, c.incoming, false);
+      const leaving = collectTargets(c.ghost).filter((el) => !pairs.some(([a]) => a.contains(el) || el.contains(a)));
+      flyMorph(c, pairs, 720);
+      const step = Math.min(22, 120 / Math.max(1, leaving.length - 1));
+      leaving.forEach((el, i) =>
+        c.add(animate(el, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${(el.matches(SEL.media) ? -26 : -52) * d}px)` }], { duration: c.S(280), delay: c.S((d > 0 ? i : leaving.length - 1 - i) * step), easing: "cubic-bezier(.45,0,.9,.55)", fill: "both" })),
+      );
+      c.add(animate(c.ghost, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: c.S(480), easing: "linear", fill: "forwards" }));
+      c.add(animate(c.incoming, [{ opacity: 0, transform: `translateX(${44 * d}px)` }, { opacity: 1, offset: 0.42 }, { opacity: 1, transform: "none" }], { duration: c.S(760), delay: c.S(120), easing: EASE.spring }));
+      return 180;
+    },
+    /* The camera moves through space: the old slide swings past, the new one comes up from behind it. */
+    depth(c) {
+      const d = c.dir;
+      const at = (x: number, z: number, r: number) => `perspective(1500px) translate3d(${x}%,0,${z}px) rotateY(${r}deg)`;
+      const space = document.createElement("div");
+      space.className = "mo-space";
+      c.under.appendChild(space);
+      c.add(animate(space, [{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: c.S(980), easing: "linear", fill: "both" }));
+      (d > 0 ? c.over : c.under).appendChild(c.ghost);
+      c.ghost.classList.add("mo-plane");
+      const past = at(-84, 160, 46);
+      const behind = at(38, -760, -26);
+      const here = at(0, 0, 0);
+      c.add(animate(c.ghost, [{ transform: here, opacity: 1 }, { opacity: 1, offset: d > 0 ? 0.6 : 0.45 }, { transform: d > 0 ? past : behind, opacity: 0 }], { duration: c.S(820), easing: EASE.inOut, fill: "both" }));
+      c.incoming.classList.add("mo-plane");
+      const arrive = animate(c.incoming, [{ transform: d > 0 ? behind : past, opacity: 0 }, { opacity: 1, offset: d > 0 ? 0.35 : 0.4 }, { transform: here, opacity: 1 }], { duration: c.S(980), easing: EASE.inOut });
+      c.add(arrive);
+      after([arrive], () => c.incoming.classList.remove("mo-plane"));
+      return 420;
+    },
+    /* Two curved bands rise ahead of the new slide, which is the third band. The edge bows with its speed and lands flat. */
+    swell(c) {
+      const d = c.dir;
+      const W = c.deck.clientWidth;
+      const H = c.deck.clientHeight;
+      const n = 16;
+      const frames: Keyframe[] = Array.from({ length: n + 1 }, (_, i) => {
+        const p = i / n;
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2;
+        const bow = Math.sin(Math.PI * p) * 120;
+        const edge = H + 8 - (H + 16) * e;
+        const y = d > 0 ? edge : H - edge;
+        const far = d > 0 ? H + 2 : -2;
+        return { clipPath: `path("M0 ${y.toFixed(1)} Q${W / 2} ${(y - bow * d).toFixed(1)} ${W} ${y.toFixed(1)} L${W} ${far} L0 ${far} Z")` };
+      });
+      c.under.appendChild(c.ghost);
+      c.add(animate(c.ghost, [{ transform: "none" }, { transform: `translateY(${-90 * d}px)` }], { duration: c.S(980), easing: EASE.inOut, fill: "forwards" }));
+      ["color-mix(in srgb,var(--accent) 26%,#ffffff)", "var(--accent)"].forEach((color, i) => {
+        const band = document.createElement("div");
+        band.className = "mo-band";
+        band.style.background = "var(--accent)";
+        band.style.background = color;
+        c.under.appendChild(band);
+        c.add(animate(band, frames, { duration: c.S(860), delay: c.S(i * 90), easing: "linear", fill: "both" }));
+      });
+      c.add(animate(c.incoming, frames, { duration: c.S(860), delay: c.S(190), easing: "linear" }));
+      return 560;
+    },
     morph(c) {
       c.over.appendChild(c.ghost);
       const pairs = morphPairs(c.ghost, c.incoming);
       if (!pairs.length) return TRANSITION_FX.fade(c);
-      const duration = c.S(760);
-      const timing: KeyframeAnimationOptions = { duration, easing: EASE.inOut, fill: "both" };
-      for (const f of morphFlights(c, pairs)) {
-        f.cloneB.style.transformOrigin = `${f.inkB.x - f.boxB.x}px ${f.inkB.y - f.boxB.y}px`;
-        const start = `translate(${f.inkA.x - f.inkB.x}px,${f.inkA.y - f.inkB.y}px) scale(${f.sx},${f.sy})`;
-        f.a.style.visibility = "hidden";
-        morphed.add(f.b);
-        c.add(animate(f.b, [{ opacity: 0 }, { opacity: 0 }], { duration, easing: "linear" }));
-        c.over.appendChild(f.cloneB);
-        if (f.same || !f.cloneA) {
-          c.add(animate(f.cloneB, [{ transform: start }, { transform: "none" }], timing));
-          continue;
-        }
-        f.cloneA.style.transformOrigin = `${f.inkA.x - f.boxA.x}px ${f.inkA.y - f.boxA.y}px`;
-        c.over.insertBefore(f.cloneA, f.cloneB);
-        c.add(animate(f.cloneA, [{ transform: "none", opacity: 1 }, { transform: `translate(${f.inkB.x - f.inkA.x}px,${f.inkB.y - f.inkA.y}px) scale(${1 / f.sx},${1 / f.sy})`, opacity: 0 }], timing));
-        c.add(animate(f.cloneB, [{ transform: start, opacity: 0 }, { transform: "none", opacity: 1 }], timing));
-      }
+      flyMorph(c, pairs, 820);
       c.add(animate(c.ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: c.S(420), easing: EASE.soft, fill: "forwards" }));
       return 160;
     },
@@ -1942,6 +2445,7 @@ function fitStage(stage: HTMLElement | null) {
   probe.style.visibility = "hidden";
   probe.style.position = "absolute";
   probe.style.inset = "0";
+  probe.querySelectorAll(".mo-vector,.mo-tile").forEach((node) => node.remove());
   probe.setAttribute("aria-hidden", "true");
   stage.parentElement.appendChild(probe);
   let density = "", wide = false, overflow = true;
