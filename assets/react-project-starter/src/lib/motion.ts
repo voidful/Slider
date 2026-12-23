@@ -9,6 +9,7 @@
  * finishMotion() snaps everything to the final frame and runs before each slide/build commit.
  */
 import type { Slide } from "../types";
+import { playFocus, type FocusCamera, type FocusTarget } from "./focus";
 import { createScenes, type EnterOptions } from "./scene";
 
 export const MOTION_PRESET_IDS = ["none", "subtle", "editorial", "kinetic", "cinematic", "digital"] as const;
@@ -44,17 +45,17 @@ export const MOTION_PRESETS: Record<MotionPresetId, MotionPreset> = {
 
 /* React project markup (SlideRenderer.tsx). */
 const SEL = {
-  targets: ".eyebrow,.cover-title,.slide-title,.subtitle,.key-message,.bullet-list li,.scene-frame,.figure-frame,.figure-placeholder,.metric-card,.data-table tr,.data-table-frame figcaption,.limitation-panel,.binding-note",
-  owners: ".metric-card,.scene-frame,.figure-frame,.figure-placeholder",
+  targets: ".eyebrow,.cover-title,.slide-title,.hero-text,.subtitle,.key-message,.bullet-list li,.quote-block,.scene-frame,.figure-frame,.figure-placeholder,.equation-block,.equation-explain,.metric-card,.comparison-side,.timeline-step,.timeline-arrow,.data-table tr,.data-table-frame figcaption,.table-caption,.callout-box,.limitation-panel,.binding-note",
+  owners: ".metric-card,.scene-frame,.figure-frame,.figure-placeholder,.equation-block,.comparison-side,.quote-block,.callout-box",
   kicker: ".eyebrow",
-  hero: ".cover-title",
+  hero: ".cover-title,.hero-text",
   title: ".slide-title",
-  media: ".figure-frame,.figure-placeholder",
-  group: ".metric-card,.data-table tr",
-  emphasis: ".limitation-panel",
+  media: ".figure-frame,.figure-placeholder,.equation-block",
+  group: ".metric-card,.comparison-side,.timeline-step,.timeline-arrow,.data-table tr",
+  emphasis: ".callout-box,.limitation-panel",
   bullet: ".bullet-list li",
-  data: ".metric-value",
-  best: 'tr[data-best="true"]',
+  data: ".metric-value,.hero-number",
+  best: 'tr[data-best="true"],tr.best,tr.highlight',
 };
 const MOTION_KEYS = ["transition", "accent", ...Object.keys(MOTION_CHANNELS)] as (keyof MotionProfile)[];
 /* Spring curves as CSS linear() easings; zeta is the damping ratio (1 = no overshoot). Browsers without linear() get the closest bezier. */
@@ -69,7 +70,8 @@ const EASE = { out: "cubic-bezier(.22,1,.36,1)", expo: "cubic-bezier(.16,1,.3,1)
 const easeOf = (name?: string): string | undefined => (name ? (EASE as Record<string, string>)[name] : undefined);
 type PlayChannel = MotionChannel | "scene"; // a scene follows the media setting, but directs itself
 const GAPS: Record<PlayChannel, number> = { kicker: 70, title: 120, hero: 150, text: 110, media: 150, group: 95, emphasis: 110, data: 0, scene: 200 };
-const BLOCKERS = "img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
+const BLOCKERS = ".katex,img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/; // Korean is set in words, as Latin is
 const CJK = /[\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef\uac00-\ud7af]/;
 const CLOSE = /^[、。，．・：；？！ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ」』）】〉》〕｝〗〙〛’”…‥,.;:!?)\]}%％]$/;
 const OPEN = /^[「『（【〈《〔｛〖〘〚‘“(\[{]$/;
@@ -248,7 +250,7 @@ function tokens(text: string): Token[] {
     const units: string[] = [];
     let latin = "";
     for (const g of graphemes(part)) {
-      if (CJK.test(g)) {
+      if (CJK.test(g) && !HANGUL.test(g)) {
         if (latin) units.push(latin);
         latin = "";
         units.push(g);
@@ -319,6 +321,7 @@ function splitText(el: HTMLElement, { chars = false, mask = false } = {}): Split
   if (!tops) return null;
   const height = el.offsetHeight;
   const width = el.offsetWidth;
+  const rows = lineIndices(tops);
   const nodes: Node[] = [srOnly(text)];
   const units: HTMLElement[] = [];
   const words: HTMLElement[] = [];
@@ -342,6 +345,12 @@ function splitText(el: HTMLElement, { chars = false, mask = false } = {}): Split
       } else word.appendChild(unit);
       units.push(unit);
     }
+    // Loose words would wrap by their own rules, so the lines of the plain text are kept.
+    if (words.length && rows[words.length] !== rows[words.length - 1]) {
+      const row = document.createElement("br");
+      row.className = "mo-br";
+      nodes.push(row);
+    }
     nodes.push(word);
     words.push(word);
   }
@@ -350,7 +359,7 @@ function splitText(el: HTMLElement, { chars = false, mask = false } = {}): Split
   const same =
     Math.abs(el.offsetHeight - height) <= 1 &&
     Math.abs(el.offsetWidth - width) <= 1 &&
-    lineIndices(tops).join() === lineIndices(words.map((word) => word.getBoundingClientRect().top)).join();
+    rows.join() === lineIndices(words.map((word) => word.getBoundingClientRect().top)).join();
   if (!same) {
     restore();
     return null;
@@ -630,7 +639,32 @@ function defer(el: HTMLElement, t: number, ctx: Ctx, run: () => void) {
   };
   timer = window.setTimeout(tick, ctx.S(t));
 }
+/* Equations are written left to right: glyphs arrive in the accent color and dry to the text color, bars and roots are drawn. */
+const fxWrite: Fx = (el, t, ctx) => {
+  const math = el.querySelector(".katex-html");
+  fxFadeUp(el, t, ctx, 12);
+  if (!math) return t + 640;
+  const terms: { node: Element; rule: boolean; x: number; y: number }[] = [];
+  math.querySelectorAll("*").forEach((node) => {
+    const rule = node.matches(".frac-line,.overline-line,.underline-line,svg");
+    if (!rule && (node.children.length || !node.textContent?.trim() || node.closest("svg"))) return;
+    const target = node.localName === "svg" ? node.parentElement : node;
+    if (!target) return;
+    const box = target.getBoundingClientRect();
+    terms.push({ node: target, rule, x: box.left + (rule ? 0 : box.width / 2), y: box.top });
+  });
+  if (!terms.length || terms.length > 260) return t + 640;
+  terms.sort((a, b) => (Math.abs(a.x - b.x) > 2 ? a.x - b.x : a.y - b.y));
+  const span = Math.min(1300, terms.length * 48);
+  terms.forEach(({ node, rule }, i) => {
+    const delay = ctx.S(t + 160 + span * (terms.length > 1 ? i / (terms.length - 1) : 0));
+    if (rule) animate(node, [{ clipPath: "inset(-10% 100% -10% 0%)" }, { clipPath: "inset(-10% 0% -10% 0%)" }], { duration: ctx.S(520), delay, easing: EASE.out });
+    else animate(node, [{ opacity: 0, color: ctx.accent }, { opacity: 1, color: ctx.accent, offset: 0.35 }, { opacity: 1, color: getComputedStyle(node).color }], { duration: ctx.S(620), delay, easing: "ease-out" });
+  });
+  return t + 160 + span + 620;
+};
 const fxDraw: Fx = (el, t, ctx) => {
+  if (el.matches(".equation-block")) return fxWrite(el, t, ctx);
   if (!el.querySelector("img")) return fxMask(el, t, ctx);
   defer(el, t, ctx, () => {
     const img = el.querySelector("img");
@@ -964,7 +998,8 @@ function assembleImage(img: HTMLImageElement, t: number, ctx: Ctx) {
   return end;
 }
 const MEDIA_FX: Record<string, Fx> = { "fade-up": fxFadeUp, clip: fxClip, mask: fxMask, zoom: fxZoom, draw: fxDraw };
-/* Cards and table rows land on springs, and the best row lights up last. */
+/* Cards and table rows land on springs. The entrance also says what the group means: comparison sides arrive from their own
+   side, pipeline steps hand over to the next one through the arrow, and the best row lights up last. */
 const fxCard: Fx = (el, t, ctx) => {
   if (el.tagName === "TR") {
     animate(el, [{ opacity: 0, transform: "translateX(-22px)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(620), delay: ctx.S(t), easing: EASE.out });
@@ -974,7 +1009,17 @@ const fxCard: Fx = (el, t, ctx) => {
     );
     return t + 1240 + el.children.length * 70;
   }
-  animate(el, [{ opacity: 0, transform: "translateY(34px) scale(.94)" }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: "none" }], { duration: ctx.S(860), delay: ctx.S(t), easing: EASE.spring });
+  if (el.matches(".timeline-arrow")) {
+    animate(el, [{ opacity: 0, transform: "translateX(-14px) scaleX(.2)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: ctx.S(420), delay: ctx.S(t), easing: EASE.expo });
+    return t + 420;
+  }
+  if (el.matches(".timeline-step")) {
+    animate(el, [{ opacity: 0, transform: "translateX(-20px) scale(.9)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: ctx.S(680), delay: ctx.S(t), easing: EASE.pop });
+    animate(el, [{ boxShadow: `0 0 0 0 ${ctx.accent}` }, { boxShadow: `0 0 0 3px ${ctx.accent}`, offset: 0.3 }, { boxShadow: "0 0 0 3px transparent" }], { duration: ctx.S(760), delay: ctx.S(t + 60), easing: "ease-out", fill: "none" });
+    return t + 820;
+  }
+  const from = el.matches(".comparison-side") ? `translateX(${el.previousElementSibling ? 52 : -52}px)` : "translateY(34px) scale(.94)";
+  animate(el, [{ opacity: 0, transform: from }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: "none" }], { duration: ctx.S(860), delay: ctx.S(t), easing: EASE.spring });
   return t + 860;
 };
 /* Odometer digits: each digit column rolls to its value, so the figure shown at rest is the reported one, digit for digit. */
@@ -1057,6 +1102,11 @@ const fxSweep: Fx = (el, t, ctx) => {
 const scenes = createScenes<Ctx>({ animate, job, endJob, after, parseSvg, svgBox, drawVector, vectorEnter, graphemes, font: () => getComputedStyle(document.body).fontFamily, ease: EASE, number: NUMBER, cjk: CJK, skip: SVG_SKIP, shapes: SVG_SHAPES });
 export const { isBlock: isSceneBlock, compile: compileScene, apply: applySceneState, summary: chartSummary, sourceLine, nextId: nextSceneId, markupFor: sceneMarkup } = scenes;
 
+/** Moves the camera and the pulse of a focus step that layoutFocus has just laid out (lib/focus.ts). */
+export function playFocusMotion(stage: HTMLElement, from: FocusCamera, focus: FocusTarget | null, profile: ResolvedMotion) {
+  if (profile.media !== "none") playFocus(stage, from, focus, context(profile, stage), { animate, zoomPath: scenes.zoomPath, zoomFrames: scenes.zoomFrames, zoomTime: scenes.zoomTime });
+}
+
 /* ── Choreography: reading-order stagger, compressed so long slides settle quickly ── */
 function channelOf(el: Element): PlayChannel {
   if (el.matches(".scene-frame")) return "scene";
@@ -1089,7 +1139,12 @@ function playTarget(el: HTMLElement, channel: PlayChannel, t: number, profile: R
     }
     return end;
   }
-  if (channel === "emphasis") return effect === "sweep" ? fxSweep(el, t, ctx) : t;
+  if (channel === "emphasis") {
+    let end = effect === "sweep" ? fxSweep(el, t, ctx) : t;
+    const words = el.matches(".callout-box") ? TEXT_FX[profile.text] : undefined;
+    if (words) end = Math.max(end, words(el, t + (effect === "sweep" ? 160 : 0), ctx));
+    return end;
+  }
   const fx = TEXT_FX[effect];
   if (!fx) return t;
   if (el.matches(SEL.bullet)) {
@@ -1097,6 +1152,11 @@ function playTarget(el: HTMLElement, channel: PlayChannel, t: number, profile: R
     const text = el.lastElementChild as HTMLElement | null;
     if (dot) animate(dot, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "none" }], { duration: ctx.S(620), delay: ctx.S(t), easing: EASE.pop });
     return text && text !== dot ? fx(text, t + 40, ctx) : t;
+  }
+  if (el.matches(".quote-block")) {
+    const [quote, source] = Array.from(el.children) as HTMLElement[];
+    if (source) fxFadeUp(source, t + 240, ctx, 10);
+    return quote ? fx(quote, t, ctx) : fxFadeUp(el, t, ctx);
   }
   return fx(el, t, ctx);
 }

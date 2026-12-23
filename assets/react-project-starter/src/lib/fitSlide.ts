@@ -1,3 +1,5 @@
+import { clearFocus } from "./focus";
+
 /**
  * Fits the rendered slide to the fixed 1200×675 stage: normal, then compact, then tight density
  * (`data-density` on the stage). Every box on the slide must hold its content, measured by line
@@ -48,7 +50,7 @@ export function slideOverflow(content: HTMLElement): number {
   const scale = content.getBoundingClientRect().width / (content.offsetWidth || 1) || 1;
   let worst = 0;
   for (const el of [content, ...Array.from(content.querySelectorAll<HTMLElement>("*"))]) {
-    if ((el.closest("svg") && el.tagName.toLowerCase() !== "svg") || el.closest(".scene-stage > svg")) continue; // a scene clips its own drawing
+    if ((el.closest("svg") && el.tagName.toLowerCase() !== "svg") || el.closest(".scene-stage > svg, .katex, .katex-display, img")) continue; // a scene clips its own drawing, KaTeX its own glyphs
     const display = getComputedStyle(el).display;
     if (display === "inline" || display === "contents" || display === "none" || (!el.clientWidth && !el.clientHeight)) continue;
     const box = el.getBoundingClientRect();
@@ -64,17 +66,35 @@ export function slideOverflow(content: HTMLElement): number {
   return worst;
 }
 
+/** An equation wider than its box shrinks to it, down to 55%. */
+function fitEquations(content: HTMLElement) {
+  return Array.from(content.querySelectorAll<HTMLElement>(".equation-block")).map((el) => {
+    el.style.fontSize = "";
+    const style = getComputedStyle(el);
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const room = el.clientWidth - padding;
+    const need = el.scrollWidth - padding;
+    const size = parseFloat(style.fontSize);
+    if (need > room + 1) el.style.fontSize = `${Math.max(size * 0.55, ((size * room) / need) * 0.98).toFixed(2)}px`;
+    return el.style.fontSize;
+  });
+}
+
 export function fitSlide(stage: HTMLElement | null) {
   const deck = stage?.parentElement;
   if (!stage || !deck) return;
   const probe = stage.cloneNode(true) as HTMLElement;
   probe.setAttribute("aria-hidden", "true");
+  probe.classList.add("motion-managed"); // a copy would restart the CSS entrances and be measured mid-way
   probe.style.visibility = "hidden";
   probe.style.pointerEvents = "none";
   probe.querySelectorAll(".mo-vector,.mo-tile").forEach((node) => node.remove()); // a figure may be drawing itself
+  probe.querySelectorAll(".mo-sr").forEach((twin) => twin.parentElement && (twin.parentElement.textContent = twin.textContent)); // a title may be split into letters
   deck.appendChild(probe);
+  clearFocus(probe); // a zoomed figure is not overflow
   let density = "";
   let overflow = true;
+  let equations: string[] = [];
   try {
     const content = probe.querySelector<HTMLElement>(".slide-content");
     if (!content) return;
@@ -82,6 +102,7 @@ export function fitSlide(stage: HTMLElement | null) {
       density = step;
       if (step) probe.dataset.density = step;
       else delete probe.dataset.density;
+      equations = fitEquations(content);
       if (slideOverflow(content) <= 1) {
         overflow = false;
         break;
@@ -90,6 +111,9 @@ export function fitSlide(stage: HTMLElement | null) {
   } finally {
     probe.remove();
   }
+  stage.querySelectorAll<HTMLElement>(".equation-block").forEach((el, index) => {
+    el.style.fontSize = equations[index] ?? "";
+  });
   if (density) stage.dataset.density = density;
   else delete stage.dataset.density;
   if (overflow) {

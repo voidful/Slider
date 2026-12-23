@@ -151,7 +151,7 @@ The final HTML **must** embed all images as base64 data URIs:
 - `data:image/png;base64,...` for PNG crops
 - `data:image/jpeg;base64,...` for JPEG crops
 
-Never reference external files (e.g., `src="exports/fig2.png"`). The output must open directly in any browser without a file server.
+In the plan, `src` may be a file path such as `exports/fig2.png`: the renderer finds the file next to the plan and writes the data URI. The output must open directly in any browser without a file server.
 
 ## Fallback policy
 
@@ -175,4 +175,4 @@ In the React starter (`App.tsx`), the equivalent of the `figure` content block i
 - Do not embed figures larger than 500KB without checking if a lower zoom or JPEG conversion would be sufficient.
 - Do not use `figure` blocks without a `caption`.
 - Do not embed a full-page PDF render as a figure — crop to the specific visual region.
-- Do not reference external file paths in `src` — only data URIs.
+- Do not leave a web address in `src` when the talk may have no network.

@@ -33,7 +33,7 @@ Run helpers from the skill root with `python3`, using absolute input/output path
 
 Candidate detection and generated text are heuristics. Inspect actual crops and compare substantive claims to the paper. The generator creates a long-talk scaffold, including possible filler or unsupported generic text; revise, remove, merge, or reorder slides before delivery. It does not accept a duration/slide-count parameter. For an exact slide count, author or revise the JSON array directly.
 
-Follow [figure triage](figure-table-extraction.md), [PDF cropping](pdf-visual-cropping.md), and [faithful redraw](faithful-redraw-policy.md) only as needed. Bound file paths are not automatically embedded by the renderer: convert local image bytes to data URIs for portable HTML.
+Follow [figure triage](figure-table-extraction.md), [PDF cropping](pdf-visual-cropping.md), and [faithful redraw](faithful-redraw-policy.md) only as needed. The renderer embeds local image files that the plan names; a web address stays a link, so download that figure for a portable file.
 
 ### Compose and render
 

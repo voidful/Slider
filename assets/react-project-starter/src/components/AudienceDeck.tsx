@@ -14,7 +14,6 @@ import { openPresenterWindow, type BlackoutMode } from "../lib/presenterWindow";
 import type { Tweaks } from "../lib/useTweaks";
 import type { DeckMotion } from "../lib/motion";
 import type { ReviewComment, ReviewTarget, Slide, Theme, Venue } from "../types";
-import { themeLabels, venueLabels } from "../lib/presets";
 
 type ReviewState = {
   comments: ReviewComment[];
@@ -129,11 +128,7 @@ export function AudienceDeck({
           </div>
         ) : null}
 
-        <div className="deck-meta" aria-label="Deck metadata">
-          <span>{venueLabels[venue]}</span>
-          <span>{themeLabels[theme]}</span>
-          {slide?.appendix ? <span>Appendix</span> : null}
-        </div>
+        {slide?.appendix ? <p className="deck-meta">Appendix</p> : null}
 
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           Slide {currentSlide + 1} of {slides.length}: {slide?.title}{buildCount ? `, build ${revealedBuilds} of ${buildCount}` : ""}
@@ -159,7 +154,7 @@ export function AudienceDeck({
         {showVisualAssets ? <VisualAssetPanel slides={slides} current={currentSlide} onSelect={onGoTo} onClose={onToggleVisualAssets} /> : null}
         {showDesignLock ? <DesignLockPanel design={deckDesign} onClose={onToggleDesignLock} /> : null}
         {showTweaks ? <TweaksPanel tweaks={tweaks} setTweak={setTweak} reset={resetTweaks} exportTweaks={exportTweaks} onReplayMotion={onReplayMotion} onClose={onToggleTweaks} /> : null}
-        {blackout ? <div className={`blackout-overlay blackout-${blackout}`}>{blackout} screen</div> : null}
+        {blackout ? <div className={`blackout-overlay blackout-${blackout}`} role="img" aria-label={`${blackout} screen`} /> : null}
 
         <ControlDock
           count={slides.length}

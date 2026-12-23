@@ -12,7 +12,7 @@ Slider 是給 Codex、Claude Code、Gemini CLI 與 ChatGPT 使用的 agent skill
 
 [![一分鐘預覽：論文裡的圖、方程式和表格飛進投影片；逐列算完一步 attention；Transformer 的 BLEU 長條超過先前的結果；一份指令清單依序描線、打亮並放大一個網路](assets/readme/motion-preview.gif)](https://voidful.github.io/Slider/motion-demo.mp4)
 
-每一格都由簡報即時畫出，按一次播一拍。點預覽可以看 [109 秒完整影片](https://voidful.github.io/Slider/motion-demo.mp4)，也可以在[線上試玩](https://voidful.github.io/Slider/)裡自己按。
+每一格都由簡報即時畫出，按一次播一拍。點預覽可以看 [110 秒完整影片](https://voidful.github.io/Slider/motion-demo.mp4)，也可以在[線上試玩](https://voidful.github.io/Slider/)裡自己按。
 
 ## 一分鐘試用
 
@@ -105,6 +105,7 @@ $slider 規劃一場 8 張投影片的報告，先停在大綱與證據對應。
 
 - 圖、表與方程式來自論文，並保留出處；生成的規劃仍需要你對照論文確認。
 - 每張投影片在固定的 1200×675 畫布上排版。瀏覽器檢查會找出被截斷、超出畫面、互相重疊，或在不同視窗大小下排版不同的投影片；31 張刻意塞滿內容的測試投影片都要通過。
+- `scripts/simulate_users.py` 讓 200 位模擬使用者用自己的語言、裝置和習慣操作三種輸出，並列出每個人做不到的事。它用來找出缺陷，不代表真人的滿意度。
 - 不會輸出可編輯的 PowerPoint 檔，產出是 HTML 或 React。
 - 手機遙控需要手機連得到的網址，以及公開的 PeerJS 伺服器。
 

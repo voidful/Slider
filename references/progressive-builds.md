@@ -28,11 +28,12 @@ Supported targets:
 | `metrics.N` | Classic metric card at index `N` |
 | `visual` | Bound figure or visual placeholder |
 | `contentBlocks.N` | Content block at index `N` |
-| `table.rows.N` | React project table row at index `N` |
+| `table.rows.N` | Row `N` of the slide's `table` |
+| `equation` | The slide's equation |
 
 Unknown and duplicate targets are ignored at runtime, preventing empty presenter beats. Keep the order short; two to four builds on a slide is usually enough.
 
-### Focus steps (HTML deck)
+### Focus steps
 
 A step can move attention instead of revealing something. An object entry `{"focus": "<target>"}` dims everything on the slide except the target; `"region": [x, y, w, h]` (fractions of the image, origin top left) also zooms a figure into that region; `"note"` is the line to say, shown above the speaker notes on the phone, the presenter view, and the notes drawer. A reveal can carry a note too: `{"reveal": "bullets.1", "note": "…"}`.
 
@@ -44,7 +45,7 @@ A step can move attention instead of revealing something. An object entry `{"foc
 ]
 ```
 
-A focus target is any reveal target above, a bound field (`title`, `keyMessage`, `metrics.N`), or a table row inside a content block (`contentBlocks.N.content.rows.R`). A slide whose last step is a focus gets one more step that clears it, so the complete slide, which jumps, overviews, print, and thumbnails show, is never dimmed. React targets skip focus steps and keep the reveals.
+A focus target is any reveal target above, a bound field (`title`, `keyMessage`, `metrics.N`), or a table row inside a content block (`contentBlocks.N.content.rows.R`). A slide whose last step is a focus gets one more step that clears it, so the complete slide, which jumps, overviews, print, and thumbnails show, is never dimmed. All three outputs play focus steps the same way.
 
 ### Scene and chart beats
 

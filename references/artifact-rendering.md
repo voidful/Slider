@@ -11,7 +11,7 @@ python3 scripts/render_slideshow_artifact.py \
   --slide-data slide-plan.json --mode html --output deck.html
 ```
 
-The renderer accepts either a slide array or an object containing `slideData`. It uses the canonical HTML template, injects a base64-encoded UTF-8 payload, and attempts static/browser checks. It preserves supplied image references; it does not bundle local files automatically.
+The renderer accepts either a slide array or an object containing `slideData`. It uses the canonical HTML template, injects a base64-encoded UTF-8 payload, and attempts static/browser checks. It embeds local image files that the plan names and warns about missing ones.
 
 Normal deck creation changes slide data and theme/venue choices. Read [HTML engine internals](html-engine-template.md) only when debugging or extending rendering. Template maintenance is permitted when requested; verify the changed behavior and preserve working controls.
 
@@ -49,7 +49,7 @@ Math is rendered by KaTeX. For offline requirements, follow the [output contract
 
 ## Images and provenance
 
-For portable HTML, convert selected image bytes to data URIs and put them in `visual.src` or figure-block `content.src`. Preserve captions, source references, and the distinction between original crops and redrawn evidence.
+Put a file path in `visual.src` or figure-block `content.src`; the renderer looks it up next to the plan and embeds it. A data URI works as well. Preserve captions, source references, and the distinction between original crops and redrawn evidence.
 
 Inspect the selected crop before embedding: cropping away an axis, legend, baseline, or panel label can change the meaning. See [faithful redraw](faithful-redraw-policy.md) and [figure embedding](paper-figure-embedding.md).
 

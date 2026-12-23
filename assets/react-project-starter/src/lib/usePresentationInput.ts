@@ -113,7 +113,7 @@ export function useTouchSwipe<T extends HTMLElement>({
         return;
       }
       const touch = event.touches[0];
-      startRef.current = { x: touch.clientX, y: touch.clientY, t: performance.now() };
+      startRef.current = { x: touch.clientX, y: touch.clientY, t: event.timeStamp }; // the finger's time, not the page's: a busy phone handles events late
     };
 
     const onEnd = (event: TouchEvent) => {
@@ -124,7 +124,7 @@ export function useTouchSwipe<T extends HTMLElement>({
       if (!touch) return;
       const dx = touch.clientX - start.x;
       const dy = touch.clientY - start.y;
-      if (performance.now() - start.t > MAX_SWIPE_MS) return;
+      if (event.timeStamp - start.t > MAX_SWIPE_MS) return;
       if (Math.abs(dx) < MIN_SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return;
       if (dx < 0) onNext();
       else onPrev();
@@ -221,15 +221,19 @@ export function usePresentationKeyboard({
         return;
       }
 
-      if (["arrowright", "arrowleft", " ", "home", "end", "pagedown", "pageup"].includes(key)) event.preventDefault();
-      if (key === "arrowright" || key === " " || key === "pagedown") onNext();
-      if (key === "arrowleft" || key === "pageup") onPrev();
+      // A control reached with Tab answers Space and Enter itself. One that was clicked does not, so the talk goes on.
+      if ((key === " " || key === "enter") && event.target instanceof Element && event.target.closest("button, a[href]")?.matches(":focus-visible")) return;
+      const next = ["arrowright", "arrowdown", "pagedown", "enter"].includes(key) || (key === " " && !event.shiftKey);
+      const previous = ["arrowleft", "arrowup", "pageup", "backspace"].includes(key) || (key === " " && event.shiftKey);
+      if (next || previous || key === "home" || key === "end") event.preventDefault();
+      if (next) onNext();
+      if (previous) onPrev();
       if (key === "home") onGoTo(0);
       if (key === "end") onGoTo(slideCount - 1);
       if (key === "f" && !presenterMode) onFullscreen();
       if (key === "p" && !presenterMode) onPresenter();
       if (key === "l" && !presenterMode) onLaser();
-      if (key === "b") onBlackout(blackout === "black" ? null : "black");
+      if (key === "b" || key === ".") onBlackout(blackout === "black" ? null : "black");
       if (key === "w") onBlackout(blackout === "white" ? null : "white");
       if (key === "c" && !presenterMode) onToggleReview();
       if (key === "v" && !presenterMode) onToggleVisualAssets();
@@ -271,4 +275,34 @@ export function usePresentationKeyboard({
     presenterMode,
     slideCount,
   ]);
+}
+
+/** Once the talk starts, the toolbar and the pointer hide 2.6 s after the last move; moving or Tab brings them back (`data-pointer` in the CSS). */
+export function usePointerRest() {
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer = 0;
+    const settle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { root.dataset.pointer = "rest"; }, 2600);
+    };
+    const wake = () => {
+      delete root.dataset.pointer;
+      settle();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") wake();
+      else if (!root.dataset.pointer) settle();
+    };
+    window.addEventListener("pointermove", wake, { passive: true });
+    window.addEventListener("pointerdown", wake, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(timer);
+      delete root.dataset.pointer;
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 }

@@ -107,14 +107,14 @@ Highlight the row the title is about, and only that one. The gap badge is comput
 
 ## In the React targets
 
-The React project and the single-file component read the same blocks from `contentBlocks` and play them with the same engine. The slide around them differs, because a React slide is built from its layout fields:
+The React project and the single-file component read the same plan and play the same beats, focus steps, and equations as the HTML deck. Scenes and charts keep one difference, because a React slide sets them in its figure slot:
 
-- The scene takes the figure slot, so `visual` and `figureLabel` are not shown. A `label` block replaces the eyebrow, and a `heading` block replaces the title. Other block types belong to the HTML deck; the renderer names the slides that have them.
+- A `label` block replaces the eyebrow and a `heading` block replaces the title. A slide that also has other blocks is set as a block layout, as in the HTML deck.
 - With `bullets`, or with the `split` or `diagram` layout, the scene gets about 60% of the width beside the text. The `metrics` and `table-focus` layouts put their cards or table beside it. Anything else gives it the full width. Draw for the space you get: a full-width scene next to bullets has small text.
 - Charts choose their own width from that slot; `size` and `placement` have no effect. Two blocks stand side by side.
-- `revealOrder` works as in the HTML deck, `{"beat": "contentBlocks.N"}` included. Focus steps are skipped.
-- The React project shows each beat's `note` above the speaker notes, in the notes panel (`N`) and the presenter window (`P`). The single-file component has no notes view.
-- `film_strip.py` films the HTML deck only. Render the same plan with `--mode html` to look at the motion.
+- `revealOrder` works as in the HTML deck, `{"beat": "contentBlocks.N"}` and focus steps included.
+- Each beat's `note` stands above the speaker notes: in the notes panel (`N`) of both targets, in the presenter window (`P`) of the project, and in the notes window of the single-file component.
+- `film_strip.py` films a built React deck too. Give it the project folder after `npm run build`.
 
 ## Look before you ship
 
@@ -122,6 +122,7 @@ The React project and the single-file component read the same blocks from `conte
 python3 scripts/check_scenes.py slide-plan.json
 python3 scripts/film_strip.py deck.html --slide 5 --all --output strip.png
 python3 scripts/film_strip.py deck.html --slide 5 --step 2 --output step.png
+python3 scripts/film_strip.py deck-project --slide 5 --all --output strip.png   # a built React project
 ```
 
 - `check_scenes.py` names cues whose target does not exist, unknown effects, small text, charts without a source, and bars that would hide a small gap. The renderer prints the same lines.

@@ -1,16 +1,18 @@
-export type Layout = "cover" | "split" | "bullets" | "metrics" | "limitations" | "diagram" | "table-focus";
-export type Venue = "neurips" | "iclr" | "acl" | "cvpr";
+export type Layout = "cover" | "takeaway" | "experiment-headline" | "problem-framing" | "prior-gap" | "contribution" | "objective" | "comparison" | "timeline" | "hero-stat" | "split" | "diagram" | "method-overview" | "ablation" | "qualitative-evidence" | "bullets" | "metrics" | "result-table" | "result-table-focus" | "limitations" | "table-focus";
+/** A known venue id (neurips, iclr, acl, cvpr) or the name to print on the cover. */
+export type Venue = string;
 export type Theme = "zinc-editorial" | "deep-navy-academic" | "monochrome-impeccable";
 
 export type Metric = {
   label: string;
   value: string;
-  detail: string;
+  detail?: string;
+  delta?: "positive" | "negative" | "neutral";
 };
 
 export type SlideTable = {
   headers: string[];
-  rows: string[][];
+  rows: Array<string[] | { cells: string[]; best?: boolean; highlight?: boolean }>;
   caption?: string;
   /** 0-based index of the row to highlight as the best/result row. */
   highlightRow?: number;
@@ -50,23 +52,41 @@ export type Slide = {
   keyMessage: string;
   speakerNote: string;
   subtitle?: string;
-  bullets?: string[];
+  /* A layout shows the fields it has a place for; the others follow it as blocks (ExtraBlocks), so none is dropped. */
+  bullets?: Array<string | { text: string }>;
   metrics?: Metric[];
   table?: SlideTable;
+  /** The table in the single-file component's form. */
+  tableHeaders?: string[];
+  tableRows?: Array<{ cells: string[]; best?: boolean; highlight?: boolean }>;
+  equation?: string;
+  equationExplain?: string;
+  callout?: string;
+  calloutStyle?: "accent" | "positive" | "negative";
+  comparisonLeft?: { label?: string; items?: string[] };
+  comparisonRight?: { label?: string; items?: string[] };
+  timelineSteps?: string[];
   figureLabel?: string;
   visualBinding?: { label?: string; pageNumber?: number; caption?: string; storyRole?: string; recommendedDeck?: string; score?: number };
   visual?: VisualAsset;
   visualBindingStatus?: { status?: "bound" | "placeholder"; confidence?: "high" | "medium" | "low"; reason?: string; candidateScore?: number; exportScore?: number; bindingScore?: number; policy?: string; fallbackStrategy?: string };
   appendix?: boolean;
+  /** The small label above the title, in place of the one the layout gives. */
+  label?: string;
   evidenceNote?: string;
   /**
-   * The HTML deck's blocks. This project shows the scene and chart blocks (references/scenes-and-charts.md) in the slide's
-   * figure slot, with the slide's label and heading blocks; the other blocks belong to the HTML deck.
+   * The HTML deck's blocks (references/slide-data-generation.md). They replace the layout, except when the only blocks are
+   * scenes and charts (references/scenes-and-charts.md): those take the figure slot of the slide's layout.
    */
   contentBlocks?: ContentBlock[];
+  /** CSS grid-template for contentBlocks; `placement` puts a block in the left or right column. */
+  gridTemplate?: string;
+  /** Backdrop of a contentBlocks slide: warm, cool, vibrant, or dramatic. */
+  atmosphere?: string;
+  customCSS?: Record<string, string | number>;
   /**
-   * Presenter steps in order: a target name reveals it, { beat: "contentBlocks.N" } places the next beat of a scene. Beats left
-   * out follow at the end. Focus steps ({ focus, region }) run in the HTML deck and are skipped here.
+   * Presenter steps in order: a target name reveals it, { beat: "contentBlocks.N" } places the next beat of a scene, and
+   * { focus, region } dims the rest and can zoom the figure. Beats left out follow at the end.
    */
   revealOrder?: Array<string | RevealStep>;
   /** Narrative role from slide planning; opener, main result, limitation, and takeaway are accent slides. */
@@ -81,6 +101,6 @@ export type Slide = {
   morph?: Record<string, string>;
 };
 
-export type ContentBlock = { type: string; content?: unknown; placement?: string };
+export type ContentBlock = { type: string; content?: unknown; placement?: string; style?: string; emphasis?: string; explanation?: string; attribution?: string; size?: number };
 
 export type RevealStep = { reveal?: string; beat?: string; focus?: string; region?: number[]; note?: string };

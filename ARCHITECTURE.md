@@ -93,6 +93,10 @@ All three targets also play authored motion. `compileScene()` parses a `scene` b
 
 The React targets run a port of that engine, `src/lib/scene.ts`. It borrows the animation bookkeeping and the SVG entrances of `motion.ts` through a small kit, so it imports nothing at run time and can be repeated word for word in the single-file component. `SceneFrame` sets the state after the current step in a layout effect; `MotionStage` commits after its children, so it then plays the beat on top of that state. `scripts/test_react_scenes.py` runs the port inside the HTML deck and compares every drawing, state, and animation with the original.
 
+Focus steps, math, content blocks, slide labels, and deck links work the same way: the project holds the source (`focus.ts`, `math.tsx`, `ContentBlocks.tsx`, `labels.ts`, `deckLocation.ts`), and `--sync` copies the marked regions into the single-file component. `scripts/check_plan.py` reads a plan once for all targets, so they receive the same slides.
+
+`scripts/simulated_users.py` describes 200 people and writes their plans. `scripts/simulate_users.py` renders them, `scripts/simulate_users.mjs` uses each deck in a browser, and the report lists what each person could not do.
+
 ### Presenting tools and guided finishing
 
 The HTML deck adds a presenter window that receives pre-rendered beats as HTML (so the popup runs no deck code), an overview of real thumbnails, a command menu, deep links, and a print root built on `beforeprint`. Its editor adds a Guide whose checks combine offscreen probe renders (overflow and figure slots), structural research-talk checks, the talk brief in `meta.brief`, review comments in `slide.comments`, and the wording table from `scripts/audit_slide_copy.py`, embedded as `COPY_RULESET`. See `references/presenter-ux.md` and `references/guided-deck-workflow.md`.

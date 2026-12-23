@@ -487,6 +487,8 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
     };
     return { length: S, at };
   }
+  const zoomTime = (length: number) => Math.max(620, Math.min(1500, 520 + length * 430));
+  const zoomFrames = (path: { at: (p: number) => number[] }) => Array.from({ length: 29 }, (_, i) => path.at(0.5 - Math.cos((Math.PI * i) / 28) / 2));
   /* Plays beat b on a stage that already shows its result. Returns when the last cue ends. */
   function playBeat(stage: Element, scene: Scene, b: number, t: number, ctx: C) {
     type Segment = { t0: number; t1: number; to?: string | number; path?: string[]; ease?: string };
@@ -572,8 +574,8 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
       const step = cue.stagger ?? (cue.effect === "spotlight" || cue.effect === "dim" ? 0 : 70);
       if (cue.effect === "camera") {
         const path = zoomPath(centred(scene, now.cam), centred(scene, next.cam));
-        const duration = cue.dur || Math.max(620, Math.min(1500, 520 + path.length * 430));
-        const views = Array.from({ length: 29 }, (_, i) => cameraTransform(scene, path.at(0.5 - Math.cos((Math.PI * i) / 28) / 2)));
+        const duration = cue.dur || zoomTime(path.length);
+        const views = zoomFrames(path).map((view) => cameraTransform(scene, view));
         if (path.length > 0.001) segment(stage.querySelector(".scene-cam"), "transform", cameraTransform(scene, centred(scene, before.cam)), { t0: start, t1: start + duration, path: views });
         end = start + duration;
       } else if (["dim", "undim", "spotlight", "out"].includes(cue.effect)) {
@@ -668,7 +670,7 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
   }
   function wrapLabel(text: string, size: number, room: number) {
     const lines = [""];
-    for (const word of kit.cjk.test(text) ? kit.graphemes(text) : text.split(/(?<=\s)/)) {
+    for (const word of kit.cjk.test(text) && !/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(text) ? kit.graphemes(text) : text.split(/(?<=\s)/)) {
       if (lines[lines.length - 1] && widthOf(lines[lines.length - 1] + word.trimEnd(), size) > room && lines.length < 2) lines.push(word);
       else lines[lines.length - 1] += word;
     }
@@ -1058,7 +1060,7 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
   /* Ids in the markup carry a placeholder: every copy on the page needs its own. */
   const nextId = () => `sc${++serial}-`;
   const markupFor = (scene: Scene, id: string) => scene.markup.split(SCENE_ID).join(id);
-  return { isBlock, compile, apply, play, arrive, summary, sourceLine, nextId, markupFor };
+  return { isBlock, compile, apply, play, arrive, summary, sourceLine, nextId, markupFor, zoomPath, zoomFrames, zoomTime };
 }
 /* ── scene engine: end ── */
 

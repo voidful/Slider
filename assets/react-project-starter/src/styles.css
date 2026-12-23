@@ -178,6 +178,15 @@ button {
   opacity: 1;
 }
 
+/* A resting pointer and its toolbar leave the slide (usePointerRest). */
+:root[data-pointer="rest"] .deck-frame {
+  cursor: none;
+}
+
+:root[data-pointer="rest"] .control-dock:not(:hover):not(:has(:focus-visible)) {
+  opacity: 0 !important;
+}
+
 .progress-track {
   position: absolute;
   inset: 0 0 auto 0;
@@ -201,21 +210,15 @@ button {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.deck-meta span {
-  max-width: 220px;
-  overflow: hidden;
+  margin: 0;
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: color-mix(in srgb, var(--panel) 92%, transparent);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .slide-stage {
@@ -336,7 +339,8 @@ button {
   display: inline-block;
 }
 
-.mo-w {
+.mo-w,
+:has(> .mo-br) {
   white-space: nowrap;
 }
 
@@ -549,7 +553,8 @@ button {
   justify-content: center;
 }
 
-.visual-column > * {
+.visual-column > .figure-frame,
+.visual-column > .figure-placeholder {
   margin-block: auto;
 }
 
@@ -654,6 +659,10 @@ button {
   overflow: hidden;
 }
 
+.figure-frame .figure-media {
+  background: #ffffff;
+}
+
 .figure-frame img {
   display: block;
   width: 100%;
@@ -700,6 +709,26 @@ button {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin-top: 36px;
+}
+
+/* Four cards share one row, as in the other outputs; three and one would look like a leftover. */
+.metric-grid:where(:has(> :nth-child(4):last-child)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.metric-grid:not(.block-cards, :has(> :nth-child(3))) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cover-layout > .metric-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-self: stretch;
+}
+
+.cover-layout > .metric-grid > * {
+  flex: 0 1 300px;
 }
 
 .metrics-with-visual {
@@ -918,6 +947,574 @@ button {
   margin-top: 28px;
 }
 
+/* ── block styles: start ── */
+/* Blocks, equations, and focus steps (ContentBlocks.tsx, math.tsx, focus.ts), painted with the color names both React decks define. */
+.block-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 18px;
+}
+
+.build-block {
+  display: contents;
+}
+
+/* The slide fields a layout has no place for (ExtraBlocks). */
+.block-extras {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 20px;
+  text-align: left;
+}
+
+.block-extras[data-figure] {
+  flex: 1 1 auto;
+}
+
+.block-extras > .build-block > * {
+  min-width: 0;
+  min-height: 0;
+  margin-block: 0 !important;
+}
+
+.hero-stat {
+  margin-top: 22px;
+}
+
+.hero-stat .hero-number {
+  margin: 0 0 10px;
+  font-size: 112px;
+}
+
+/* The gap spaces the blocks, so the hosts' own margins are off here. */
+.block-layout > .build-block > * {
+  min-width: 0;
+  min-height: 0;
+  margin-block: 0 !important;
+}
+
+.block-layout > .build-block > .slide-title {
+  max-width: none;
+}
+.block-layout > .build-block:not(:first-child) > .slide-title {
+  margin-top: -6px !important;
+}
+
+.block-layout > .build-block > p {
+  max-width: 62ch;
+}
+
+.block-layout > .build-block[data-place="full"] > *,
+.block-layout > .build-block[data-place="center"] > * {
+  grid-column: 1 / -1;
+}
+
+.block-layout > .build-block[data-place="center"] > * {
+  justify-self: center;
+}
+
+.block-layout > .build-block[data-place="left"] > * {
+  grid-column: 1;
+}
+
+.block-layout > .build-block[data-place="right"] > * {
+  grid-column: -2;
+}
+
+.block-bleed {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--text);
+}
+
+.block-html {
+  display: contents;
+}
+
+.block-html .row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.block-html .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.block-html .grid-2,
+.block-html .grid-3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.block-html .grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.label.positive,
+.metric-value.positive,
+.hero-number.positive {
+  color: var(--positive);
+}
+
+.label.negative,
+.metric-value.negative,
+.hero-number.negative {
+  color: var(--negative);
+}
+
+.hero-text {
+  color: var(--text);
+  font-size: 48px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.hero-number {
+  color: var(--accent);
+  font-size: 76px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+:is(.block-layout, .block-extras) .figure-frame {
+  overflow: hidden;
+  margin-inline: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--panel));
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  max-height: 100%;
+}
+
+.figure-media {
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+:is(.block-layout, .block-extras) .figure-media {
+  flex: 1 1 0;
+  min-height: 120px;
+}
+
+:is(.block-layout, .block-extras) .figure-media img {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.block-layout .figure-placeholder {
+  flex: 1 1 auto;
+  min-height: 160px;
+}
+
+.block-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.block-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--panel));
+}
+
+.block-card .metric-value {
+  overflow-wrap: break-word;
+}
+
+.block-table {
+  min-width: 0;
+}
+
+.block-table table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.block-table th {
+  padding: 11px 16px;
+  border-bottom: 2px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-weight: 650;
+  text-align: left;
+}
+
+.block-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: break-word;
+}
+
+.block-table tbody tr > :not(:first-child),
+.block-table thead tr > :not(:first-child) {
+  text-align: left;
+}
+
+.block-table thead tr > .num,
+.block-table tbody tr > .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.block-table tr.highlight td {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-weight: 650;
+}
+
+.block-table tr.best td {
+  background: color-mix(in srgb, var(--positive) 12%, transparent);
+  color: var(--positive);
+  font-weight: 800;
+}
+
+.table-caption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.equation-block {
+  overflow: hidden;
+  width: 100%;
+  margin: 24px auto;
+  padding: 20px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text);
+  font-family: "Times New Roman", "Latin Modern Math", serif;
+  font-size: 26px;
+  text-align: center;
+}
+
+.equation-block.equation-compact {
+  padding: 14px 16px;
+  font-size: 20px;
+}
+
+.equation-block.equation-tight {
+  padding: 10px 12px;
+  font-size: 17px;
+}
+
+.equation-explain {
+  color: var(--muted);
+  font-size: 18.4px;
+  text-align: center;
+}
+
+.math .katex-display {
+  margin: 0;
+}
+
+.callout-box {
+  padding: 18px 22px;
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text);
+  font-size: 20.8px;
+  line-height: 1.5;
+}
+
+.callout-box.positive {
+  border-left-color: var(--positive);
+  background: color-mix(in srgb, var(--positive) 8%, transparent);
+}
+
+.callout-box.negative {
+  border-left-color: var(--negative);
+  background: color-mix(in srgb, var(--negative) 8%, transparent);
+}
+
+.quote-block {
+  max-width: 52ch;
+  margin: 0;
+  padding-left: 20px;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* Han, kana, and hangul have no italic; browsers slant them by force. */
+/* Korean breaks between words and Japanese titles between phrases, never inside one. */
+:is(.slide-stage, .app-shell, .print-deck):lang(ko) {
+  word-break: keep-all;
+}
+
+:is(.slide-title, .hero-text):lang(ja) {
+  word-break: auto-phrase;
+}
+
+:is(:lang(zh), :lang(ja), :lang(ko)) .quote-block {
+  font-style: normal;
+}
+
+.quote-attr {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.comparison-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.comparison-side {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--panel));
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.comparison-side .comparison-label {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.comparison-side .comparison-accent {
+  color: var(--accent);
+}
+
+.comparison-items {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.timeline-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.timeline-step {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.timeline-flow .timeline-arrow {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 18px;
+  transform-origin: 0 50%;
+}
+
+.emphasis-secondary {
+  opacity: 0.75;
+}
+
+.emphasis-background {
+  opacity: 0.55;
+}
+
+.atmosphere-warm {
+  background: radial-gradient(circle at top right, rgba(251, 146, 60, 0.12), transparent 50%), radial-gradient(circle at bottom left, rgba(251, 191, 36, 0.12), transparent 50%), var(--frame);
+}
+
+.atmosphere-cool {
+  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15), transparent 50%), radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.15), transparent 50%), var(--frame);
+}
+
+.atmosphere-vibrant {
+  background: radial-gradient(circle at 10% 20%, rgba(236, 72, 153, 0.1), transparent 40%), radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.12), transparent 40%), var(--frame);
+}
+
+:has(> .atmosphere-dramatic) {
+  --frame: #1a1a2e;
+  --text: #f0f0f5;
+  --muted: #b9bccb;
+  --border: #45465c;
+  --panel: #26273d;
+  --accent: #8ab4ff;
+  --positive: #34d399;
+  --negative: #f87171;
+}
+
+.atmosphere-dramatic {
+  background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.2), transparent 50%), radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.15), transparent 50%), var(--frame);
+}
+
+[data-density] .block-layout {
+  gap: 13px;
+}
+
+[data-density] .block-extras {
+  gap: 12px;
+  margin-top: 14px;
+}
+
+[data-density] .hero-stat .hero-number {
+  font-size: 84px;
+}
+
+[data-density] .hero-text {
+  font-size: 40px;
+}
+
+[data-density] .hero-number {
+  font-size: 58px;
+}
+
+[data-density] .equation-block {
+  padding: 12px;
+}
+
+[data-density] .callout-box {
+  padding: 13px 18px;
+  font-size: 18px;
+  line-height: 1.42;
+}
+
+[data-density] .quote-block {
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+[data-density] .comparison-side {
+  padding: 12px 15px;
+  font-size: 16.5px;
+  line-height: 1.42;
+}
+
+[data-density] .block-table table {
+  font-size: 16.5px;
+}
+
+[data-density] .block-table th,
+[data-density] .block-table td {
+  padding: 7px 13px;
+}
+
+[data-density] .block-card {
+  padding: 13px 16px;
+}
+
+[data-density] :is(.block-layout, .block-extras) .figure-media {
+  min-height: 90px;
+}
+
+[data-density="tight"] .block-layout {
+  gap: 9px;
+}
+
+[data-density="tight"] .block-extras {
+  gap: 9px;
+  margin-top: 10px;
+}
+
+[data-density="tight"] .hero-text {
+  font-size: 34px;
+}
+
+[data-density="tight"] .callout-box {
+  padding: 10px 15px;
+  font-size: 16.5px;
+}
+
+[data-density="tight"] .quote-block {
+  font-size: 18px;
+}
+
+[data-density="tight"] .comparison-side {
+  padding: 10px 13px;
+  font-size: 15.5px;
+}
+
+[data-density="tight"] .block-table table {
+  font-size: 15px;
+}
+
+[data-density="tight"] .block-table th,
+[data-density="tight"] .block-table td {
+  padding: 4px 11px;
+}
+
+[data-density="tight"] .block-card {
+  padding: 9px 13px;
+}
+
+[data-density="tight"] .timeline-step {
+  padding: 9px 11px;
+  font-size: 15px;
+}
+
+/* Focus steps: a veil with a hole over the target, and a figure that zooms into one region. */
+.focus-spot {
+  position: absolute;
+  z-index: 6;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2400px color-mix(in srgb, var(--frame) 70%, transparent), 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, left 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.focus-spot.on {
+  opacity: 1;
+}
+
+.figure-media img[data-focus-zoom] {
+  transform-origin: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-spot {
+    transition: none;
+  }
+}
+/* ── block styles: end ── */
+
 /* Fitting (lib/fitSlide.ts): compact, then tight, before a slide is flagged with data-overflow. */
 .slide-stage[data-density] .cover-title {
   font-size: calc(50px * var(--type-scale));
@@ -1056,22 +1653,14 @@ button {
   position: absolute;
   inset: 0;
   z-index: 34;
-  display: grid;
-  place-items: center;
-  font-size: 16px;
-  font-weight: 780;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
 
 .blackout-black {
-  background: #050505;
-  color: rgba(255, 255, 255, 0.7);
+  background: #000000;
 }
 
 .blackout-white {
   background: #ffffff;
-  color: rgba(0, 0, 0, 0.72);
 }
 
 .laser-pointer {
@@ -1383,7 +1972,7 @@ button {
 }
 
 .asset-status-bound {
-  border-color: color-mix(in srgb, #059669 42%, var(--border));
+  border-color: color-mix(in srgb, #047857 42%, var(--border));
   color: #047857;
 }
 
@@ -2091,12 +2680,15 @@ button {
   }
 }
 
-/* On phones, shrink the outer chrome so the scaled stage keeps as much room
-   as possible. Panels and dock live inside the scaled stage, so they are not
-   resized here — only the viewport-relative shell padding is. */
-@media (max-width: 480px) {
+/* On a phone, upright or sideways, the slide gets the whole window. Panels and dock live inside the scaled stage. */
+@media (max-width: 599px), (max-height: 599px) {
   .app-shell {
-    padding: 8px;
+    padding: 0;
+  }
+
+  .deck-frame {
+    border: 0;
+    border-radius: 0;
   }
 }
 
@@ -2124,5 +2716,68 @@ button {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* Print and PDF: one complete slide per page (components/PrintDeck.tsx). */
+.print-deck {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 1200px;
+  visibility: hidden;
+}
+
+.print-deck .print-page {
+  width: 1200px;
+  height: 675px;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  html,
+  body,
+  #root {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .app-shell {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .app-shell > :not(.print-deck) {
+    display: none !important;
+  }
+
+  .print-deck {
+    position: static;
+    visibility: visible;
+  }
+
+  .print-page {
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+  }
+
+  .print-page [data-build-state] {
+    transition: none !important;
   }
 }

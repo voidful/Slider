@@ -7,11 +7,10 @@
 <title>Preserving Diversity in SFT. GEM conference talk</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
-:root{--bg:#f5f5f4;--frame:#fff;--text:#1a1a2e;--muted:#4a4a6a;--border:#e2e8f0;--accent:#2563eb;--accent-bg:rgba(37,99,235,.07);--positive:#059669;--positive-bg:rgba(5,150,105,.07);--negative:#dc2626;--negative-bg:rgba(220,38,38,.07);--neutral:#6b7280;--panel:#fafafa;--toolbar-bg:#fff;--toolbar-text:#111;--toolbar-muted:#52525b;--toolbar-border:rgba(17,17,17,.16);--toolbar-hover:rgba(17,17,17,.08);--toolbar-active:#dc2626;--toolbar-active-bg:rgba(220,38,38,.16);--toolbar-shadow:0 12px 30px rgba(0,0,0,.14);--slide-w:1200;--slide-h:675;--col-size:40%}
+:root{--bg:#f5f5f4;--frame:#fff;--text:#1a1a2e;--muted:#4a4a6a;--border:#e2e8f0;--accent:#2563eb;--accent-bg:rgba(37,99,235,.07);--positive:#047857;--positive-bg:rgba(5,150,105,.07);--negative:#dc2626;--negative-bg:rgba(220,38,38,.07);--neutral:#6b7280;--panel:#fafafa;--toolbar-bg:#fff;--toolbar-text:#111;--toolbar-muted:#52525b;--toolbar-border:rgba(17,17,17,.16);--toolbar-hover:rgba(17,17,17,.08);--toolbar-active:#dc2626;--toolbar-active-bg:rgba(220,38,38,.16);--toolbar-shadow:0 12px 30px rgba(0,0,0,.14);--slide-w:1200;--slide-h:675;--col-size:40%}
 *{box-sizing:border-box;margin:0}
 /* The stage is a fixed 1200×675 canvas scaled as a whole; a browser's default font size must not reflow it. */
 html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -87,7 +86,8 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 
 /* Objective shell — full-height equation layout */
 .objective-shell{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;gap:16px;justify-content:flex-start;padding-top:24px;min-height:0;overflow:hidden}
-.objective-shell .equation-block{margin:auto 0;max-width:90%}
+.objective-shell .equation-block{margin:auto 0 0;max-width:90%}
+.objective-shell>:last-child{margin-bottom:auto}
 .objective-shell .equation-block:where(:not(.equation-compact,.equation-tight)){font-size:2.2rem;padding:28px 40px}
 .objective-shell .objective-body{max-width:56ch}
 .objective-shell .bullets{width:fit-content;max-width:100%;text-align:left}
@@ -118,7 +118,7 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 
 /* Content primitives */
 .hero-text{font-size:3rem;font-weight:700;letter-spacing:-.03em;line-height:1.1;text-wrap:balance;overflow-wrap:break-word}
-.hero-number{font-size:4.5rem;font-weight:900;letter-spacing:-.05em;line-height:1;color:var(--accent);text-shadow:0 4px 20px var(--accent-bg)}
+.hero-number{font-size:4.5rem;font-weight:900;letter-spacing:-.03em;line-height:1;color:var(--accent);text-shadow:0 4px 20px var(--accent-bg)}
 .hero-number.positive{color:var(--positive);text-shadow:0 4px 20px var(--positive-bg)}
 .hero-number.negative{color:var(--negative);text-shadow:0 4px 20px var(--negative-bg)}
 
@@ -137,18 +137,35 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 .callout-box.negative{background:var(--negative-bg);border-left-color:var(--negative)}
 
 .quote-block{font-size:1.5rem;font-weight:300;font-style:italic;line-height:1.5;color:var(--text);border-left:3px solid var(--accent);padding-left:20px;max-width:48ch}
+/* Han, kana, and hangul have no italic; browsers slant them by force. */
+:is(:lang(zh),:lang(ja),:lang(ko)) .quote-block{font-style:normal}
+/* Korean breaks between words and Japanese between phrases, never inside one. */
+:is(.title,.hero-text,.body,.body-text,.bullet,.metric-label,.callout-box,.quote-block,.comparison-panel,.timeline-step,.table-caption,td,th):lang(ko){word-break:keep-all}
+:is(.title,.hero-text):lang(ja){word-break:auto-phrase}
 .quote-attr{margin-top:8px;font-size:14px;font-style:normal;font-weight:600;color:var(--muted)}
 
-.limitation-block{border-left:4px solid var(--negative);background:var(--negative-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:0 12px 12px 0;padding:24px}
+.limitation-block{border-left:4px solid var(--negative);background:var(--negative-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:0 12px 12px 0;margin-top:20px;padding:24px}
+.limitation-block>:first-child{margin-top:0}
 .limitation-block .bullet-dot{background:var(--negative)}
 
 .equation-block{text-align:center;margin:24px auto;padding:20px;font-size:1.6rem;font-family:'Times New Roman','Latin Modern Math',serif;background:var(--accent-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:12px;overflow:hidden;max-width:100%;box-shadow:0 4px 24px rgba(0,0,0,.03)}
+.equation-block .katex-display{margin:.15em 0}
+.slide.stack .equation-block{flex-shrink:0}
+.density-compact .equation-block{margin-block:12px;padding-block:12px}.density-tight .equation-block{margin-block:6px;padding-block:8px}
 .equation-block.equation-compact{font-size:1.25rem;padding:14px 16px}
 .equation-block.equation-tight{font-size:1.05rem;padding:10px 12px}
 .equation-explain{text-align:center;color:var(--muted);font-size:1.15rem;margin-top:8px}
 
 .comparison-panel{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .comparison-panel>div{border:1px solid var(--border);border-radius:12px;padding:16px;overflow:hidden}
+.comparison-items{margin:0;padding-left:1.1em}
+/* Slide fields the layout has no place for (renderExtras). */
+.block-extras{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0;margin-top:16px;text-align:left}
+.block-extras>*{min-width:0;margin-block:0!important}
+.block-extras .build-block{display:contents}.block-extras .build-block>*{margin-block:0!important}
+.block-extras[data-figure]{flex:1 1 auto}.block-extras .evidence-frame{height:260px}
+.block-extras .equation-block{margin-inline:0;width:100%}
+.hero-stat{margin-top:14px}.hero-stat .hero-number{font-size:104px;line-height:1.05}
 .comparison-label{font-size:15px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
 .comparison-label-accent{color:var(--accent)}
 .comparison-label-neutral{color:var(--neutral)}
@@ -167,12 +184,9 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 .atmosphere-warm{background:radial-gradient(circle at top right, rgba(251,146,60,.12), transparent 50%), radial-gradient(circle at bottom left, rgba(251,191,36,.12), transparent 50%), var(--bg)}
 .atmosphere-cool{background:radial-gradient(circle at top right, rgba(99,102,241,.15), transparent 50%), radial-gradient(circle at bottom left, rgba(59,130,246,.15), transparent 50%), var(--bg)}
 .atmosphere-vibrant{background:radial-gradient(circle at 10% 20%, rgba(236,72,153,.1), transparent 40%), radial-gradient(circle at 90% 80%, rgba(59,130,246,.12), transparent 40%), radial-gradient(circle at 50% 50%, rgba(139,92,246,.08), transparent 60%), var(--bg)}
-.atmosphere-dramatic{background:radial-gradient(circle at top right, rgba(37,99,235,.2), transparent 50%), radial-gradient(circle at bottom left, rgba(139,92,246,.15), transparent 50%), #1a1a2e;color:#f0f0f5}
-.atmosphere-dramatic .label{color:rgba(255,255,255,.6)}
-.atmosphere-dramatic .body,.atmosphere-dramatic .body-text{color:rgba(255,255,255,.65)}
-.atmosphere-dramatic .title{color:#fff}
-.atmosphere-dramatic .evidence-frame{border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.05)}
-.atmosphere-dramatic .callout-box{background:rgba(37,99,235,.15);border-left-color:var(--accent)}
+.atmosphere-dramatic{background:radial-gradient(circle at top right, rgba(37,99,235,.2), transparent 50%), radial-gradient(circle at bottom left, rgba(139,92,246,.15), transparent 50%), #1a1a2e;color:var(--text);--bg:#1a1a2e;--frame:#1a1a2e;--panel:#26273d;--text:#f0f0f5;--muted:#c3c6d4;--border:#45465c;--accent:#8ab4ff;--accent-bg:rgba(138,180,255,.13);--positive:#34d399;--positive-bg:rgba(52,211,153,.13);--negative:#f87171;--negative-bg:rgba(248,113,113,.13);--neutral:#a9adbf}
+.atmosphere-dramatic :is(.evidence-frame,.metric-card,.comparison-panel>div,.timeline-step){border-color:var(--border);background:rgba(255,255,255,.06)}
+.atmosphere-dramatic :is(.evidence-frame figcaption,.visual-caption){background:transparent}
 .atmosphere-minimal{background:var(--frame)}
 
 /* ═══ LEGACY LAYOUT COMPAT ═══ */
@@ -214,7 +228,7 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 .result-table,.data-table table{width:100%;border-collapse:collapse;font-size:18px;margin-top:16px;table-layout:auto}
 .result-table th,.data-table th{background:var(--accent-bg);color:var(--text);font-weight:600;padding:12px 16px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap}
 .result-table td,.data-table td{padding:10px 16px;border-bottom:1px solid var(--border);overflow-wrap:break-word}
-.result-table td.num,.data-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.result-table :is(td,th).num,.data-table :is(td,th).num{text-align:right;font-variant-numeric:tabular-nums}
 .result-table tr.highlight td{background:var(--accent-bg);font-weight:600}
 .result-table tr.highlight td.best,.result-table tr.best td{background:var(--positive-bg);color:var(--positive);font-weight:800}
 .table-caption{margin-top:8px;font-size:14px;color:var(--muted)}
@@ -229,6 +243,9 @@ button:hover{background:rgba(0,0,0,.05)}
 button.active{background:rgba(220,38,38,.12);color:#dc2626}
 .controls{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:5px;border:1px solid var(--toolbar-border);border-radius:999px;background:color-mix(in srgb,var(--toolbar-bg) 86%,transparent);box-shadow:var(--toolbar-shadow),inset 0 1px 0 color-mix(in srgb,var(--toolbar-text) 6%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);color:var(--toolbar-text);z-index:20;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;opacity:.2;transition:opacity 180ms ease,background-color 240ms ease,border-color 240ms ease,color 240ms ease}
 .deck:not(:fullscreen):not(.simulated-fs):hover .controls,.deck:not(:fullscreen):not(.simulated-fs):focus-within .controls{opacity:1}
+/* A resting pointer and its toolbar leave the slide (see the pointer rest listener). */
+:root[data-pointer="rest"] .deck{cursor:none}
+:root[data-pointer="rest"] .controls:not(:hover):not(:has(:focus-visible)){opacity:0!important}
 .ctl-group{display:flex;align-items:center;gap:2px}
 .ctl-sep{flex:none;width:1px;height:18px;margin:0 5px;background:var(--toolbar-border)}
 .controls button{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:999px;color:var(--toolbar-text);transition:background-color 140ms ease,color 140ms ease,opacity 140ms ease,transform 90ms ease}
@@ -445,7 +462,7 @@ body.mobile-presenting{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .mo-pixels i{position:absolute;width:calc(100% / 16 + 1px);height:calc(100% / 9 + 1px);background:var(--text)}
 .mo-pixels i.hot{background:var(--accent)}
 .mo-w,.mo-c,.mo-m{display:inline-block}
-.mo-w{white-space:nowrap}
+.mo-w,:has(>.mo-br){white-space:nowrap}
 .mo-m{clip-path:inset(-.22em -.12em -.3em -.12em)}
 .mo-l,.mo-li,.mo-half{display:block}
 .mo-lm{clip-path:inset(-.25em -1em -.35em -1em)}
@@ -918,6 +935,7 @@ body.edit-mode .progress{display:none}
   </div>
   <div class="blackout" id="blackout" aria-hidden="true"></div>
   <div class="notes-drawer" id="notes-drawer" role="region" aria-label="Speaker notes" aria-live="polite"></div>
+  <p class="mo-sr" id="deck-live" role="status"></p>
   <div class="help" id="help" role="dialog" aria-label="Keyboard shortcuts">
     <div class="help-title">Keyboard shortcuts</div>
     <ul class="help-list">
@@ -1259,9 +1277,9 @@ const deckPalette=null; // @render-palette
 let deckBrief={}; // @render-brief
 
 const themeTokens={
-  "zinc-editorial":{bg:"#f5f5f4",frame:"#fff",text:"#1a1a2e",muted:"#4a4a6a",border:"#e2e8f0",accent:"#2563eb",positive:"#059669",negative:"#dc2626",neutral:"#6b7280",panel:"#fafafa",toolbar:"light"},
-  "deep-navy-academic":{bg:"#f8fafc",frame:"#fff",text:"#0a2540",muted:"#4b5563",border:"#dbe3ea",accent:"#1d4ed8",positive:"#059669",negative:"#b91c1c",neutral:"#6b7280",panel:"#fff",toolbar:"dark"},
-  "monochrome-impeccable":{bg:"#fafafa",frame:"#fff",text:"#0a0a0a",muted:"#525252",border:"#e5e5e5",accent:"#2563eb",positive:"#059669",negative:"#dc2626",neutral:"#737373",panel:"#fff",toolbar:"light"},
+  "zinc-editorial":{bg:"#f5f5f4",frame:"#fff",text:"#1a1a2e",muted:"#4a4a6a",border:"#e2e8f0",accent:"#2563eb",positive:"#047857",negative:"#dc2626",neutral:"#6b7280",panel:"#fafafa",toolbar:"light"},
+  "deep-navy-academic":{bg:"#f8fafc",frame:"#fff",text:"#0a2540",muted:"#4b5563",border:"#dbe3ea",accent:"#1d4ed8",positive:"#047857",negative:"#b91c1c",neutral:"#6b7280",panel:"#fff",toolbar:"dark"},
+  "monochrome-impeccable":{bg:"#fafafa",frame:"#fff",text:"#0a0a0a",muted:"#525252",border:"#e5e5e5",accent:"#2563eb",positive:"#047857",negative:"#dc2626",neutral:"#737373",panel:"#fff",toolbar:"light"},
 };
 const venueLabels={neurips:"NeurIPS",iclr:"ICLR",acl:"ACL",cvpr:"CVPR"};
 
@@ -1486,11 +1504,15 @@ function nowTime(){return new Date().toLocaleTimeString([],{hour:"2-digit",minut
 function availableRevealTargets(slide){
   const targets=new Set();
   if(!slide)return targets;
+  /* Blocks replace the layout, so its fields are not on the slide. */
+  if(slide.contentBlocks?.length){slide.contentBlocks.forEach((_item,index)=>targets.add(`contentBlocks.${index}`));return targets}
   if(slide.keyMessage)targets.add("keyMessage");
-  (slide.bullets||[]).forEach((_item,index)=>targets.add(`bullets.${index}`));
-  (slide.metrics||[]).forEach((_item,index)=>targets.add(`metrics.${index}`));
-  (slide.contentBlocks||[]).forEach((_item,index)=>targets.add(`contentBlocks.${index}`));
-  if(slide.visual?.src||slide.figureLabel)targets.add("visual");
+  for(const [name,block] of extraFields(slide,[])){
+    if(name==="bullets"||name==="metrics")block.content.forEach((_item,index)=>targets.add(`${name}.${index}`));
+    else if(name==="table")block.content.rows.forEach((_item,index)=>targets.add(`table.rows.${index}`));
+    else targets.add(name);
+  }
+  if(slide.figureLabel)targets.add("visual");
   return targets;
 }
 /* revealOrder steps. A target string (or {reveal, note}) reveals that element. {focus, region?, note?} keeps the
@@ -1639,6 +1661,7 @@ const MOTION_GAPS={kicker:70,title:120,hero:150,text:110,media:150,group:95,emph
 const MOTION_TARGETS=".label,.hero-text,.title,.body-text,.bullet,.quote-block,.callout-box,.limitation-block,.equation-block,.equation-explain,.table-caption,.evidence-frame,.placeholder,.visual-frame,.scene-frame,.metric-card,.metric,.comparison-panel>div,.timeline-step,.timeline-arrow,.result-table tr";
 const MOTION_OWNERS=".metric-card,.metric,.comparison-panel>div,.scene-frame,.evidence-frame,.placeholder,.visual-frame,.equation-block,.quote-block,.timeline-step,.callout-box";
 const MOTION_SPLIT_BLOCKERS=".katex,img,svg,canvas,video,iframe,table,input,textarea,select,button,br";
+const MOTION_HANGUL=/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;// Korean is set in words, as Latin is
 const MOTION_CJK=/[\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef\uac00-\ud7af]/;
 const MOTION_CLOSE=/^[、。，．・：；？！ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ」』）】〉》〕｝〗〙〛’”…‥,.;:!?)\]}%％]$/;
 const MOTION_OPEN=/^[「『（【〈《〔｛〖〘〚‘“(\[{]$/;
@@ -1733,7 +1756,7 @@ function motionTokens(text){
     if(/^\s+$/.test(part)){tokens.push({space:true,text:part});continue}
     const units=[];let latin="";
     for(const g of motionGraphemes(part)){
-      if(MOTION_CJK.test(g)){if(latin){units.push(latin);latin=""}units.push(g)}
+      if(MOTION_CJK.test(g)&&!MOTION_HANGUL.test(g)){if(latin){units.push(latin);latin=""}units.push(g)}
       else latin+=g;
     }
     if(latin)units.push(latin);
@@ -1771,7 +1794,7 @@ function splitMotionText(el,{chars=false,mask=false}={}){
   if(original.length!==1)return null;
   const tops=motionRangeTops(original[0],tokens);
   if(!tops)return null;
-  const height=el.offsetHeight,width=el.offsetWidth,nodes=[motionSrOnly(text)],units=[],words=[];
+  const height=el.offsetHeight,width=el.offsetWidth,rows=motionLineIndices(tops),nodes=[motionSrOnly(text)],units=[],words=[];
   for(const token of tokens){
     if(token.space){nodes.push(document.createTextNode(token.text));continue}
     const word=document.createElement("span");word.className="mo-w";word.setAttribute("aria-hidden","true");
@@ -1781,11 +1804,13 @@ function splitMotionText(el,{chars=false,mask=false}={}){
       else word.appendChild(unit);
       units.push(unit);
     }
+    // Loose words would wrap by their own rules, so the lines of the plain text are kept.
+    if(rows[words.length]!==rows[words.length-1]&&words.length){const row=document.createElement("br");row.className="mo-br";nodes.push(row)}
     nodes.push(word);words.push(word);
   }
   el.replaceChildren(...nodes);
   const restore=()=>el.replaceChildren(...original);
-  const same=Math.abs(el.offsetHeight-height)<=1&&Math.abs(el.offsetWidth-width)<=1&&motionLineIndices(tops).join()===motionLineIndices(words.map(w=>w.getBoundingClientRect().top)).join();
+  const same=Math.abs(el.offsetHeight-height)<=1&&Math.abs(el.offsetWidth-width)<=1&&rows.join()===motionLineIndices(words.map(w=>w.getBoundingClientRect().top)).join();
   if(!same){restore();return null}
   return{units,restore};
 }
@@ -2522,7 +2547,7 @@ function chartWidth(text,size,weight=500){
   return chartPen.measureText(String(text)).width;
 }
 function chartLines(text,size,room,max=2){
-  const words=MOTION_CJK.test(text)?motionGraphemes(text):String(text).split(/(?<=\s)/),lines=[""];
+  const words=MOTION_CJK.test(text)&&!MOTION_HANGUL.test(text)?motionGraphemes(text):String(text).split(/(?<=\s)/),lines=[""];
   for(const word of words){if(lines[lines.length-1]&&chartWidth(lines[lines.length-1]+word.trimEnd(),size)>room&&lines.length<max)lines.push(word);else lines[lines.length-1]+=word}
   return lines.map(line=>line.trim());
 }
@@ -3107,7 +3132,7 @@ function playBuildMotion(previous){
   if(targets.length)playMotionEntrance(root,profile,0,targets);
 }
 window.addEventListener("beforeprint",finishMotion);
-function slideNeedsMath(slide){return/\$|\\\(|\\\[/.test(JSON.stringify(slide||{}))}
+function slideNeedsMath(slide){return/\$|\\\(|\\\[|\\\\[a-zA-Z]/.test(JSON.stringify(slide||{}))}
 
 /* ── Theme ──
    deckPalette holds the Theme panel colors that differ from the preset; exportHTML() writes it back,
@@ -3125,8 +3150,8 @@ function paletteOverrides(){const base=presetColors();return Object.fromEntries(
 function applyTheme(){
   const t={...presetColors(),...sanitizePalette(deckPalette)};const r=document.documentElement.style;
   r.setProperty("--bg",t.bg);r.setProperty("--frame",t.frame);r.setProperty("--text",t.text);r.setProperty("--muted",t.muted);r.setProperty("--border",t.border);r.setProperty("--accent",t.accent);
-  r.setProperty("--positive",t.positive||"#059669");r.setProperty("--negative",t.negative||"#dc2626");r.setProperty("--neutral",t.neutral||"#6b7280");r.setProperty("--panel",t.panel);
-  r.setProperty("--accent-bg",hexToRgba(t.accent,.07));r.setProperty("--positive-bg",hexToRgba(t.positive||"#059669",.07));r.setProperty("--negative-bg",hexToRgba(t.negative||"#dc2626",.07));
+  r.setProperty("--positive",t.positive||"#047857");r.setProperty("--negative",t.negative||"#dc2626");r.setProperty("--neutral",t.neutral||"#6b7280");r.setProperty("--panel",t.panel);
+  r.setProperty("--accent-bg",hexToRgba(t.accent,.07));r.setProperty("--positive-bg",hexToRgba(t.positive||"#047857",.07));r.setProperty("--negative-bg",hexToRgba(t.negative||"#dc2626",.07));
   syncToolbarTheme(t);
 }
 
@@ -3219,80 +3244,155 @@ function mathSource(value){const text=String(value??"");return /^\s*<[a-z!]/i.te
 function renderMetricValue(m,path){let c="metric-value";if(m.delta==="positive")c+=" positive";else if(m.delta==="negative")c+=" negative";return`<div class="${c}"${path?dataBind(`${path}.value`):""}>${esc(String(m.value))}</div>`}
 
 /* ═══ CONTENT BLOCKS RENDERER ═══ */
-function renderBlock(block,idx){
+/* A cell that reads as a number: 28.4, +4,000, 2.3e19, 3.3·10^18, 81.2 ± 0.3, 12.5%. A column of them is set flush right, header
+   included; the first column names the rows. */
+const NUMERIC=/^[~≈<>≤≥+\-−–±$]*\d[\d.,\s]*(?:[eE][+-]?\d+|\s*[·×x]\s*10\^?\{?[-−]?\d+\}?)?(?:\s*(?:±|\+\/-)\s*[\d.]+)?\s*[%×xKMBTkmst$]?\*?$/;
+function numericColumns(rows){
+  return Array.from({length:Math.max(0,...rows.map(row=>row.length))},(_,column)=>{
+    const cells=rows.map(row=>String(row[column]??"").trim()).filter(cell=>!/^(?:[-–—]|n\/?a)?$/i.test(cell));
+    return column>0&&cells.length>0&&cells.every(cell=>NUMERIC.test(cell));
+  });
+}
+/* Rows are lists of cells, or {cells, best, highlight}; highlightRow marks the best one by its index. */
+function tableRows(table){return(Array.isArray(table?.rows)?table.rows:[]).map((row,i)=>({list:Array.isArray(row),cells:Array.isArray(row)?row:row?.cells||[],best:Boolean(row?.best)||table.highlightRow===i,highlight:Boolean(row?.highlight)}))}
+/* Nothing a plan fills in is dropped: the fields a layout has no place for (all but the `drawn` ones) follow it as blocks. */
+function extraFields(slide,drawn){
+  const {comparisonLeft:left,comparisonRight:right,visual}=slide,table=slide.table||{headers:slide.tableHeaders,rows:slide.tableRows};
+  const side=value=>({label:value?.label,items:value?.items});
+  return[
+    ["metrics",slide.metrics?.length&&{type:"metric-grid",content:slide.metrics}],
+    ["table",table.rows?.length&&{type:"table",content:table}],
+    ["comparison",(left||right)&&{type:"comparison",content:{leftLabel:side(left).label,left:side(left).items,rightLabel:side(right).label,right:side(right).items,accent:"right"}}],
+    ["timeline",slide.timelineSteps?.length&&{type:"timeline",content:slide.timelineSteps}],
+    ["equation",slide.equation&&{type:"equation",content:slide.equation,explanation:slide.equationExplain}],
+    ["visual",visual?.src&&{type:"figure"}],
+    ["bullets",slide.bullets?.length&&{type:"bullets",content:slide.bullets}],
+    ["callout",slide.callout&&{type:"callout",content:slide.callout,style:slide.calloutStyle}],
+  ].filter(([name,block])=>block&&!drawn.includes(name));
+}
+function renderExtras(slide,...drawn){
+  const extras=extraFields(slide,drawn);
+  if(!extras.length)return"";
+  const inner=extras.map(([name,block])=>name==="visual"?renderVisual(slide):["metrics","table","bullets"].includes(name)?renderBlock(block,0,name):buildBlock(renderBlock(block,0,name),name)).join("");
+  return`<div class="block-extras"${extras.some(([name])=>name==="visual")?" data-figure":""}>${inner}</div>`;
+}
+
+/* `field` is set when the block draws a slide field (extraFields): its text binds to that field, and its items are steps of their own. */
+function renderBlock(block,idx,field){
   const s=block.style||"";const e=block.emphasis?` emphasis-${block.emphasis}`:"";
-  const base=`contentBlocks.${idx}`;
+  const base=field||`contentBlocks.${idx}`,at=field||`${base}.content`,step=path=>field?buildAttr(path):"";
   switch(block.type){
-    case"label":return`<div class="label${s==="positive"?" label-positive":s==="negative"?" label-negative":""}"${dataBind(`${base}.content`)}>${esc(block.content)}</div>`;
-    case"heading":return`<h2 class="title${e}"${dataBind(`${base}.content`)}>${esc(block.content)}</h2>`;
-    case"hero-text":return`<div class="hero-text${e}"${dataBind(`${base}.content`)}>${esc(block.content)}</div>`;
-    case"text":return`<p class="body-text${e}"${dataBind(`${base}.content`)}>${esc(block.content)}</p>`;
-    case"bullets":return renderBullets(block.content,`${base}.content`);
+    case"label":return`<div class="label${s==="positive"?" label-positive":s==="negative"?" label-negative":""}"${dataBind(`${at}`)}>${esc(block.content)}</div>`;
+    case"heading":return`<h2 class="title${e}"${dataBind(`${at}`)}>${esc(block.content)}</h2>`;
+    case"hero-text":return`<div class="hero-text${e}"${dataBind(`${at}`)}>${esc(block.content)}</div>`;
+    case"text":return`<p class="body-text${e}"${dataBind(`${at}`)}>${esc(block.content)}</p>`;
+    case"bullets":return renderBullets(block.content,at);
     case"figure":{
       const c=block.content||{};
-      if(c.src)return`<figure class="evidence-frame${e}"><div class="evidence-media"><img src="${c.src}" alt="${esc(c.alt||c.caption||"")}" loading="eager"/></div><figcaption class="visual-caption"${dataBind(`${base}.content.caption`)}>${esc(c.caption||"Paper visual")}</figcaption></figure>`;
-      if(c.placeholder)return`<div class="placeholder${e}"${dataBind(`${base}.content.placeholder`)}>${esc(c.placeholder)}</div>`;return`<div class="placeholder${e}"${dataBind(`${base}.content.placeholder`)}>Insert figure</div>`
+      if(c.src)return`<figure class="evidence-frame${e}"><div class="evidence-media"><img src="${c.src}" alt="${esc(c.alt||c.caption||"")}" loading="eager"/></div><figcaption class="visual-caption"${dataBind(`${at}.caption`)}>${esc(c.caption||"Paper visual")}</figcaption></figure>`;
+      if(c.placeholder)return`<div class="placeholder${e}"${dataBind(`${at}.placeholder`)}>${esc(c.placeholder)}</div>`;return`<div class="placeholder${e}"${dataBind(`${at}.placeholder`)}>Insert figure</div>`
     }
-    case"metric":{const c=block.content||{};const dc=c.delta==="positive"?" positive":c.delta==="negative"?" negative":"";const sz=block.emphasis==="dramatic"?" hero-number":"metric-value";return`<div class="metric-card${e}"><div class="metric-label"${dataBind(`${base}.content.label`)}>${esc(c.label||"")}</div><div class="${sz}${dc}"${dataBind(`${base}.content.value`)}>${esc(String(c.value||""))}</div><div class="metric-detail"${dataBind(`${base}.content.detail`)}>${esc(c.detail||"")}</div></div>`}
-    case"metric-grid":{const items=(block.content||[]).map((m,j)=>{const dc=m.delta==="positive"?" positive":m.delta==="negative"?" negative":"";return`<div class="metric-card"><div class="metric-label"${dataBind(`${base}.content.${j}.label`)}>${esc(m.label||"")}</div><div class="metric-value${dc}"${dataBind(`${base}.content.${j}.value`)}>${esc(String(m.value||""))}</div><div class="metric-detail"${dataBind(`${base}.content.${j}.detail`)}>${esc(m.detail||"")}</div></div>`}).join("");return`<div class="metric-grid${e}">${items}</div>`}
-    case"table":{const c=block.content||{};const hdrs=(c.headers||[]).map((h,j)=>`<th${dataBind(`${base}.content.headers.${j}`)}>${esc(h)}</th>`).join("");const rows=(c.rows||[]).map((r,ri)=>{const cls=r.highlight?" class=\"highlight\"":r.best?" class=\"best\"":"";const cells=(r.cells||[]).map((cell,ci)=>`<td${typeof cell==="number"||/^[\d.+%-]+$/.test(String(cell))?" class=\"num\"":""}${dataBind(`${base}.content.rows.${ri}.cells.${ci}`)}>${esc(String(cell))}</td>`).join("");return`<tr${cls}>${cells}</tr>`}).join("");return`<div class="data-table${e}"><table class="result-table"><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table>${c.caption?`<div class="table-caption"${dataBind(`${base}.content.caption`)}>${esc(c.caption)}</div>`:""}</div>`}
-    case"equation":{return`<div class="equation-block${equationSize(block.content)}${e}">${mathSource(block.content)}</div>${block.explanation?`<div class="equation-explain">${esc(block.explanation)}</div>`:""}`}
-    case"callout":return`<div class="callout-box${s?" "+s:""}${e}"${dataBind(`${base}.content`)}>${esc(block.content)}</div>`;
-    case"quote":return`<blockquote class="quote-block${e}"><span${dataBind(`${base}.content`)}>${esc(block.content)}</span>${block.attribution?`<div class="quote-attr"${dataBind(`${base}.attribution`)}>— ${esc(block.attribution)}</div>`:""}</blockquote>`;
-    case"comparison":{const c=block.content||{};return`<div class="comparison-panel${e}"><div><div class="comparison-label comparison-label-accent"${dataBind(`${base}.content.leftLabel`)}>${esc(c.leftLabel||"Ours")}</div><div${dataBind(`${base}.content.left`)}>${esc(c.left||"")}</div></div><div><div class="comparison-label comparison-label-neutral"${dataBind(`${base}.content.rightLabel`)}>${esc(c.rightLabel||"Baseline")}</div><div${dataBind(`${base}.content.right`)}>${esc(c.right||"")}</div></div></div>`}
-    case"timeline":{const steps=(block.content||[]).map((step,i,a)=>`<div class="timeline-step"${dataBind(`${base}.content.${i}`)}>${esc(step)}</div>${i<a.length-1?'<div class="timeline-arrow">→</div>':""}`).join("");return`<div class="timeline-flow${e}">${steps}</div>`}
+    case"metric":{const c=block.content||{};const dc=c.delta==="positive"?" positive":c.delta==="negative"?" negative":"";const sz=block.emphasis==="dramatic"?" hero-number":"metric-value";return`<div class="metric-card${e}"><div class="metric-label"${dataBind(`${at}.label`)}>${esc(c.label||"")}</div><div class="${sz}${dc}"${dataBind(`${at}.value`)}>${esc(String(c.value??""))}</div><div class="metric-detail"${dataBind(`${at}.detail`)}>${esc(c.detail||"")}</div></div>`}
+    case"metric-grid":{const items=(block.content||[]).map((m,j)=>{const dc=m.delta==="positive"?" positive":m.delta==="negative"?" negative":"";return`<div class="metric-card"${step(`${at}.${j}`)}><div class="metric-label"${dataBind(`${at}.${j}.label`)}>${esc(m.label||"")}</div><div class="metric-value${dc}"${dataBind(`${at}.${j}.value`)}>${esc(String(m.value??""))}</div><div class="metric-detail"${dataBind(`${at}.${j}.detail`)}>${esc(m.detail||"")}</div></div>`}).join("");return`<div class="metric-grid${e}">${items}</div>`}
+    case"table":{
+      const c=block.content||{},rows=tableRows(c),numeric=numericColumns(rows.map(row=>row.cells)),num=i=>numeric[i]?' class="num"':"";
+      const head=(Array.isArray(c.headers)?c.headers:[]).map((h,j)=>`<th${num(j)}${dataBind(`${at}.headers.${j}`)}>${esc(h)}</th>`).join("");
+      const body=rows.map((row,ri)=>`<tr${row.highlight?' class="highlight"':row.best?' class="best"':""}${step(`${at}.rows.${ri}`)}>${row.cells.map((cell,ci)=>`<td${num(ci)}${dataBind(`${at}.rows.${ri}${row.list?"":".cells"}.${ci}`)}>${esc(String(cell??""))}</td>`).join("")}</tr>`).join("");
+      return`<div class="data-table${e}"><table class="result-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${c.caption?`<div class="table-caption"${dataBind(`${at}.caption`)}>${esc(c.caption)}</div>`:""}</div>`
+    }
+    case"equation":{return`<div class="equation-block${equationSize(equationSource(block.content))}${e}">${mathSource(equationSource(block.content))}</div>${block.explanation?`<div class="equation-explain">${esc(block.explanation)}</div>`:""}`}
+    case"callout":return`<div class="callout-box${s?" "+s:""}${e}"${dataBind(`${at}`)}>${esc(block.content)}</div>`;
+    case"quote":return`<blockquote class="quote-block${e}"><span${dataBind(`${at}`)}>${esc(block.content)}</span>${block.attribution?`<div class="quote-attr"${dataBind(`${base}.attribution`)}>— ${esc(block.attribution)}</div>`:""}</blockquote>`;
+    case"comparison":{
+      const c=block.content||{},right=c.accent==="right";
+      const side=(name,label,accent)=>{const items=Array.isArray(c[name])?c[name]:[c[name]||""];return`<div><div class="comparison-label ${accent?"comparison-label-accent":"comparison-label-neutral"}"${dataBind(`${at}.${name}Label`)}>${esc(label)}</div>${items.length>1?`<ul class="comparison-items">${items.map(item=>`<li>${esc(item)}</li>`).join("")}</ul>`:`<div${dataBind(`${at}.${name}`)}>${esc(items[0]||"")}</div>`}</div>`};
+      return`<div class="comparison-panel${e}">${side("left",c.leftLabel||"Ours",!right)}${side("right",c.rightLabel||"Baseline",right)}</div>`
+    }
+    case"timeline":{const steps=(block.content||[]).map((step,i,a)=>`<div class="timeline-step"${dataBind(`${at}.${i}`)}>${esc(step)}</div>${i<a.length-1?'<div class="timeline-arrow">→</div>':""}`).join("");return`<div class="timeline-flow${e}">${steps}</div>`}
     case"scene":case"chart":return renderScene(block,idx);
     case"spacer":return`<div style="flex:${block.size||1}"></div>`;
     case"custom-html":return block.content||"";
-    default:return`<div class="body-text${e}"${dataBind(`${base}.content`)}>${esc(block.content||"")}</div>`
+    default:return`<div class="body-text${e}"${dataBind(`${at}`)}>${esc(block.content||"")}</div>`
   }
 }
 
-/* Percent tracks plus the 24px gap always overrun the stage ("35% 65%" is 24px too wide); read them as shares of the free space. Quoted area names are kept. */
-function gridTracks(template){return String(template).split(/("[^"]*")/).map((part,i)=>i%2?part:part.replace(/(\d+(?:\.\d+)?)%/g,"minmax(0,$1fr)")).join("")}
+/* Percent tracks plus the 24px gap always overrun the stage ("35% 65%" is 24px too wide); read them as shares of the free space. Quoted area names are kept.
+   A template with fewer rows than the full-width blocks on top (`lead`) plus one gets auto rows in front, so its last row stays the content's. */
+function gridTracks(template,lead){
+  const text=String(template),[rows,columns]=text.split("/"),count=/["(]/.test(rows)||columns===undefined?Infinity:rows.trim().split(/\s+/).length;
+  return`${"auto ".repeat(Math.max(0,lead+1-count))}${text}`.split(/("[^"]*")/).map((part,i)=>i%2?part:part.replace(/(\d+(?:\.\d+)?)%/g,"minmax(0,$1fr)")).join("");
+}
 function renderContentBlocks(slide){
   const blocks=slide.contentBlocks||[];
   const atmo=slide.atmosphere?` atmosphere-${slide.atmosphere}`:"";
-  const grid=slide.gridTemplate?`display:grid;grid-template:${gridTracks(slide.gridTemplate)};gap:24px;flex:1;min-height:0;`:"";
+  /* In a grid, labels and headings span every column; placement puts other blocks in the left, right, or full width. */
+  const placeOf=b=>{const p=String(b?.placement||"");return["left","right","full","center"].includes(p)?p:slide.gridTemplate&&["label","heading"].includes(b?.type)?"full":""};
+  const narrow=blocks.findIndex(b=>!["full","center"].includes(placeOf(b)));
+  const grid=slide.gridTemplate?`display:grid;grid-template:${gridTracks(slide.gridTemplate,narrow<0?0:narrow)};gap:24px;flex:1;min-height:0;`:"";
   const customCSS=slide.customCSS?Object.entries(slide.customCSS).map(([k,v])=>`${k}:${v}`).join(";"):"";
   /* Quoted area names ("fig txt") must not end the attribute early. */
   const style=grid||customCSS?` style="${esc(grid+customCSS).replace(/"/g,"&quot;")}"`:"";
-  /* In a grid, labels and headings span every column; placement puts other blocks in the left, right, or full width. */
-  const placeOf=b=>{const p=String(b?.placement||"");return["left","right","full","center"].includes(p)?p:slide.gridTemplate&&["label","heading"].includes(b?.type)?"full":""};
   const inner=blocks.map((b,i)=>{const place=placeOf(b);return buildBlock(renderBlock(b,i),`contentBlocks.${i}`,place?` data-place="${place}"`:"")}).join("\n");
   return`<section class="slide stack${atmo}"${style}>${inner}</section>`
 }
 
 /* ═══ CLASSIC LAYOUT RENDERER ═══ */
+/* The small label above a title. A slide's own `label` wins; otherwise its layout names it, in the language of the deck. */
+const LAYOUT_LABELS={ split: "Key point", diagram: "Key point", "method-overview": "Method", ablation: "Analysis", "qualitative-evidence": "Qualitative", objective: "Objective", metrics: "Result", "hero-stat": "Result", "result-table": "Result", "result-table-focus": "Result", comparison: "Comparison", "table-focus": "Comparison", timeline: "Pipeline", "problem-framing": "Problem", "prior-gap": "Gap", contribution: "Contribution", "experiment-headline": "Experiments", limitations: "Limitations", takeaway: "Takeaway" };
+const LABEL_WORDS={
+  en: ["Key point", "Method", "Analysis", "Qualitative", "Objective", "Result", "Comparison", "Pipeline", "Problem", "Gap", "Contribution", "Experiments", "Limitations", "Takeaway", "Appendix", "Core idea"],
+  "zh-Hant": ["重點", "方法", "分析", "質性分析", "目標", "結果", "比較", "流程", "問題", "研究缺口", "貢獻", "實驗", "限制", "結論", "附錄", "核心想法"],
+  "zh-Hans": ["要点", "方法", "分析", "定性分析", "目标", "结果", "比较", "流程", "问题", "研究空白", "贡献", "实验", "局限", "结论", "附录", "核心思想"],
+  ja: ["ポイント", "手法", "分析", "定性評価", "目的", "結果", "比較", "流れ", "課題", "未解決の点", "貢献", "実験", "限界", "まとめ", "付録", "基本の考え"],
+  ko: ["핵심", "방법", "분석", "정성 분석", "목표", "결과", "비교", "흐름", "문제", "연구 공백", "기여", "실험", "한계", "결론", "부록", "핵심 아이디어"],
+  de: ["Kernpunkt", "Methode", "Analyse", "Qualitativ", "Ziel", "Ergebnis", "Vergleich", "Ablauf", "Problem", "Lücke", "Beitrag", "Experimente", "Grenzen", "Fazit", "Anhang", "Kernidee"],
+  fr: ["Point clé", "Méthode", "Analyse", "Qualitatif", "Objectif", "Résultat", "Comparaison", "Étapes", "Problème", "Lacune", "Contribution", "Expériences", "Limites", "À retenir", "Annexe", "Idée centrale"],
+  es: ["Punto clave", "Método", "Análisis", "Cualitativo", "Objetivo", "Resultado", "Comparación", "Proceso", "Problema", "Vacío", "Contribución", "Experimentos", "Limitaciones", "Conclusión", "Apéndice", "Idea central"],
+  pt: ["Ponto-chave", "Método", "Análise", "Qualitativo", "Objetivo", "Resultado", "Comparação", "Processo", "Problema", "Lacuna", "Contribuição", "Experimentos", "Limitações", "Conclusão", "Apêndice", "Ideia central"],
+  it: ["Punto chiave", "Metodo", "Analisi", "Qualitativo", "Obiettivo", "Risultato", "Confronto", "Processo", "Problema", "Lacuna", "Contributo", "Esperimenti", "Limiti", "Conclusione", "Appendice", "Idea centrale"]
+};
+function slideLabel(slide){
+  if(slide.label)return slide.label;
+  if(slide.layout==="cover")return venueLabels[venuePreset]||venuePreset;
+  const english=LAYOUT_LABELS[slide.layout]||(slide.appendix?"Appendix":"Core idea"),lang=deckLanguage();
+  const words=LABEL_WORDS[lang]||LABEL_WORDS[lang.split("-")[0]]||LABEL_WORDS.en;
+  return words[LABEL_WORDS.en.indexOf(english)]||english;
+}
+const SPLIT_LAYOUTS=["split","diagram","method-overview","ablation","qualitative-evidence"],RESULT_LAYOUTS=["metrics","result-table","result-table-focus"];
 function renderClassicSlide(slide){
+  const layout=slide.layout,label=(cls="")=>`<div class="label${cls}"${dataBind("label")}>${esc(slideLabel(slide))}</div>`;
   const title=`<h2 class="title"${dataBind("title")}>${esc(slide.title)}</h2>`;
   const hero=`<h1 class="hero-text hero-text-mt"${dataBind("title")}>${esc(slide.title)}</h1>`;
-  const body=`<p class="body-text"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>`;
+  const text=(cls="")=>slide.keyMessage?`<p class="body-text${cls}"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage)}</p>`:"";
+  const body=text(),bullets=renderBullets(slide.bullets,"bullets"),extras=(...drawn)=>renderExtras(slide,...drawn);
   const evidNote=slide.evidenceNote?`<div class="evidence"${dataBind("evidenceNote")}>${esc(slide.evidenceNote)}</div>`:"";
-  const metricCards=(prefix="metrics")=>(slide.metrics||[]).map((m,i)=>`<div class="metric-card"${prefix==="metrics"?buildAttr(`metrics.${i}`):""}><div class="metric-label"${dataBind(`${prefix}.${i}.label`)}>${esc(m.label)}</div>${renderMetricValue(m,`${prefix}.${i}`)}<div class="metric-detail"${dataBind(`${prefix}.${i}.detail`)}>${esc(m.detail||"")}</div></div>`).join("");
+  const metricCards=(from=0)=>(slide.metrics||[]).map((m,i)=>i<from?"":`<div class="metric-card"${buildAttr(`metrics.${i}`)}><div class="metric-label"${dataBind(`metrics.${i}.label`)}>${esc(m.label)}</div>${renderMetricValue(m,`metrics.${i}`)}<div class="metric-detail"${dataBind(`metrics.${i}.detail`)}>${esc(m.detail||"")}</div></div>`).join("");
 
-  if(slide.layout==="cover")return`<section class="slide region-center"><div class="region-inset"><div class="label">${venueLabels[venuePreset]||venuePreset}</div>${hero}${slide.subtitle?`<p class="body-text cover-subtitle"${dataBind("subtitle")}>${esc(slide.subtitle)}</p>`:""}<p class="body-text cover-body"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p></div></section>`;
+  if(layout==="cover")return`<section class="slide region-center"><div class="region-inset">${label()}${hero}${slide.subtitle?`<p class="body-text cover-subtitle"${dataBind("subtitle")}>${esc(slide.subtitle)}</p>`:""}${text(" cover-body")}${extras()}</div></section>`;
 
-  if(slide.layout==="method-overview")return`<section class="slide split method-overview"><div class="text-col"><div class="label">Method</div>${title}${body}${renderBullets(slide.bullets,"bullets")}${evidNote}</div><div class="visual-col">${renderVisual(slide)}</div></section>`;
+  if(layout==="takeaway"||layout==="experiment-headline")return`<section class="slide region-center"><div class="region-inset">${label()}${hero}${text(" takeaway-body")}${bullets}${extras("bullets")}</div></section>`;
 
-  if(slide.layout==="split"||slide.layout==="diagram")return`<section class="slide split"><div class="text-col"><div class="label">Key point</div>${title}${body}${renderBullets(slide.bullets,"bullets")}${evidNote}</div><div class="visual-col">${renderVisual(slide)}</div></section>`;
+  if(layout==="hero-stat"){
+    const stat=(slide.metrics||[])[0],rest=metricCards(1);
+    return`<section class="slide region-center"><div class="region-inset">${label(" label-positive")}${title}${stat?`<div class="hero-stat"${buildAttr("metrics.0")}><div class="hero-number"${dataBind("metrics.0.value")}>${esc(String(stat.value))}</div><div class="metric-label"${dataBind("metrics.0.label")}>${esc(stat.label||"")}</div>${stat.detail?`<div class="metric-detail"${dataBind("metrics.0.detail")}>${esc(stat.detail)}</div>`:""}</div>`:""}${text(" takeaway-body")}${rest?`<div class="metric-grid">${rest}</div>`:""}${bullets}${extras("metrics","bullets")}</div></section>`;
+  }
 
-  if(slide.layout==="result-table"||slide.layout==="result-table-focus"){const mcs=metricCards();const vb=renderVisual(slide);if(vb)return`<section class="slide stack"><div><div class="label label-positive">Result</div>${title}${body}</div><div class="metric-grid result-metrics-row">${mcs}</div><div class="visual-overflow-guard result-visual-fill">${vb}</div>${evidNote}</section>`;return`<section class="slide stack"><div><div class="label label-positive">Result</div>${title}${body}<div class="metric-grid">${mcs}</div>${evidNote}</div></section>`}
+  if(layout==="objective")return`<section class="slide"><div class="objective-shell">${label()}${title}${slide.equation?`<div class="equation-block${equationSize(equationSource(slide.equation))}"${buildAttr("equation")}>${mathSource(equationSource(slide.equation))}</div>`:""}${slide.equation&&slide.equationExplain?`<div class="equation-explain">${esc(slide.equationExplain)}</div>`:""}${text(" objective-body")}${bullets}${extras("equation","bullets")}${evidNote}</div></section>`;
 
-  if(slide.layout==="metrics"){const mcs=metricCards();return`<section class="slide stack"><div><div class="label label-positive">Result</div>${title}${body}<div class="metric-grid">${mcs}</div>${evidNote}</div></section>`}
+  if(RESULT_LAYOUTS.includes(layout)){
+    const cards=slide.metrics?.length?metricCards():"",visual=layout==="metrics"&&!slide.visual?.src?"":renderVisual(slide),head=`<div>${label(" label-positive")}${title}${body}`;
+    if(visual)return`<section class="slide stack">${head}</div>${cards?`<div class="metric-grid result-metrics-row">${cards}</div>`:""}<div class="visual-overflow-guard result-visual-fill">${visual}</div>${bullets}${extras("metrics","visual","bullets")}${evidNote}</section>`;
+    return`<section class="slide stack">${head}${cards?`<div class="metric-grid">${cards}</div>`:""}${bullets}${extras("metrics","bullets")}${evidNote}</div></section>`;
+  }
 
-  if(slide.layout==="objective"){const eq=slide.equation||"";const eqClass=equationSize(eq).trim();return`<section class="slide"><div class="objective-shell"><div class="label">Objective</div>${title}${eq?`<div class="equation-block${eqClass?" "+eqClass:""}">${mathSource(eq)}</div>`:""}<p class="body-text objective-body"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>${renderBullets(slide.bullets,"bullets")}${evidNote}</div></section>`}
+  if(layout==="limitations")return`<section class="slide stack"><div>${label(" label-negative")}${title}<div class="limitation-block">${body}${bullets}</div>${extras("bullets")}</div></section>`;
 
-  if(slide.layout==="qualitative-evidence")return`<section class="slide split"><div class="text-col qualitative-text-col"><div class="label">Qualitative</div>${title}${body}${evidNote}</div><div class="visual-col qualitative-visual-col">${renderVisual(slide)}</div></section>`;
-
-  if(slide.layout==="limitations")return`<section class="slide stack"><div><div class="label label-negative">Limitations</div>${title}<div class="limitation-block"><p class="body-text"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>${renderBullets(slide.bullets,"bullets")}</div></div></section>`;
-
-  if(slide.layout==="ablation")return`<section class="slide split"><div class="text-col"><div class="label">Analysis</div>${title}${body}${renderBullets(slide.bullets,"bullets")}${evidNote}</div><div class="visual-col">${renderVisual(slide)}</div></section>`;
-
-  if(slide.layout==="takeaway")return`<section class="slide region-center"><div class="region-inset"><div class="label">Takeaway</div>${hero}<p class="body-text takeaway-body"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>${renderBullets(slide.bullets,"bullets")}</div></section>`;
-
-  /* Default fallback */
-  return`<section class="slide stack"><div><div class="label">${slide.appendix?"Appendix":"Core idea"}</div>${title}${body}${renderBullets(slide.bullets,"bullets")}${evidNote}</div></section>`
+  /* Every other layout stacks its text, or sets it beside its figure. Comparisons and pipelines need the full width. */
+  if(SPLIT_LAYOUTS.includes(layout)||slide.visual?.src&&!["comparison","timeline"].includes(layout)){
+    const qualitative=layout==="qualitative-evidence";
+    return`<section class="slide split${layout==="method-overview"?" method-overview":""}"><div class="text-col${qualitative?" qualitative-text-col":""}">${label()}${title}${body}${bullets}${extras("bullets","visual")}${evidNote}</div><div class="visual-col${qualitative?" qualitative-visual-col":""}">${renderVisual(slide)}</div></section>`;
+  }
+  return`<section class="slide stack"><div>${label()}${title}${body}${bullets}${extras("bullets")}${evidNote}</div></section>`;
 }
 
 /* ── Slide router ── */
@@ -3303,18 +3403,45 @@ function renderSlide(slide){
 }
 
 /* ── Main render ── */
+/* Text can hold LaTeX between $…$, $$…$$, \(…\), or \[…\]. A single $ opens math only before ink, and the next $ closes it only
+   after ink and not before a digit, so "$5M to $10M" stays text. \$ is always a plain dollar sign. */
+const MATH_CLOSE={$$:"$$",$:"$","\\(":"\\)","\\[":"\\]"};
+function splitMath(text){
+  const parts=[];let plain="";
+  const closeAt=(from,close)=>{let depth=0;for(let i=from;i<text.length;i++){if(depth<=0&&text.startsWith(close,i))return i;if(text[i]==="\\")i++;else if(text[i]==="{")depth++;else if(text[i]==="}")depth--}return-1};
+  for(let i=0;i<text.length;){
+    if(text.startsWith("\\$",i)){plain+="$";i+=2;continue}
+    const open=["$$","$","\\(","\\["].find(mark=>text.startsWith(mark,i)),from=i+(open?.length||0),end=open?closeAt(from,MATH_CLOSE[open]):-1;
+    const tex=end<0?"":text.slice(from,end),spaced=/^\s/.test(tex)&&/\s$/.test(tex);
+    const math=open==="$"?(spaced?/[\\^_]/.test(tex):!/^\s|\s$/.test(tex)&&!/\d/.test(text[end+1]||"")):true;
+    if(!open||!tex.trim()||!math){plain+=text[i++];continue}
+    if(plain)parts.push(plain);
+    plain="";i=end+MATH_CLOSE[open].length;parts.push({tex,display:open==="$$"||open==="\\["});
+  }
+  if(plain)parts.push(plain);
+  return parts;
+}
+/* An equation may leave the delimiters out: a LaTeX command tells it from a plain-text equation, and so does a script such as
+   x_t or mc^2 when no word stands beside it (loss_total = task_loss + 1 stays text). */
+function equationSource(value){
+  const text=String(value??"").trim();
+  const bare=/[\w)\]}][\^_][\w{(+-]/.test(text)&&!/[A-Za-z]{3}/.test(text);
+  return !/^<[a-z!]/i.test(text)&&(bare||/\\[a-zA-Z]+/.test(text))&&splitMath(text).every(part=>typeof part==="string")?`$$${text}$$`:text;
+}
+const mathReady=()=>typeof katex!=="undefined"&&typeof katex.render==="function";
+const MATH_SKIP=".katex,.scene-stage,script,style,textarea,pre,code,svg";
 function renderMath(container){
-  if(typeof renderMathInElement==='function'){
-    renderMathInElement(container,{
-      delimiters:[
-        {left:'$$',right:'$$',display:true},
-        {left:'$',right:'$',display:false},
-        {left:'\\(',right:'\\)',display:false},
-        {left:'\\[',right:'\\]',display:true}
-      ],
-      ignoredClasses:['scene-stage'],
-      throwOnError:false
+  if(!mathReady())return;
+  const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT),found=[];
+  while(walker.nextNode())if(/\$|\\[([]/.test(walker.currentNode.nodeValue)&&!walker.currentNode.parentElement?.closest(MATH_SKIP))found.push(walker.currentNode);
+  for(const node of found){
+    const pieces=splitMath(node.nodeValue).map(part=>{
+      if(typeof part==="string")return part;
+      const span=document.createElement("span");
+      katex.render(part.tex,span,{displayMode:part.display,throwOnError:false});
+      return span;
     });
+    node.replaceWith(...pieces);
   }
 }
 function fitRenderedSlide(container){
@@ -3350,7 +3477,7 @@ function fitSlideAtRest(slideEl){
 /* Layout check shared by fitting, the Guide, and the browser audit: the stage and every box inside it must hold
    their content. Text clipped by a column or spilling into a neighbour counts the same as text leaving the stage. */
 const FIT_CLASSES=["density-compact","density-tight","fit-wide-text"];
-const FIT_SKIP=".katex,.katex *,svg *,.scene-stage>svg,[data-audit-ignore],[data-audit-ignore] *,[data-focus-zoom]";
+const FIT_SKIP=".katex,.katex *,.katex-display,svg *,.scene-stage>svg,[data-audit-ignore],[data-audit-ignore] *,[data-focus-zoom]";
 /* Text runs are measured by their line boxes: glyph ascent/descent past a tight line-height is not overflow. */
 function lineRects(node,lineHeight,scale){
   const range=document.createRange();range.selectNodeContents(node);
@@ -3414,6 +3541,8 @@ function updateDeckChrome(s){
   const buildCount=getRevealOrder(s).length;
   const builds=!buildCount?"":buildCount<=8?`<span class="build-dots" aria-hidden="true">${Array.from({length:buildCount},(_,i)=>`<i${i<state.currentBuild?' class="on"':""}></i>`).join("")}</span>`:`<span>${state.currentBuild}/${buildCount}</span>`;
   counter.innerHTML=`<span><strong>${state.currentSlide+1}</strong> / ${slides.length}</span>${builds}${buildCount?`<span class="mo-sr">, step ${state.currentBuild} of ${buildCount}</span>`:""}`;
+  const said=`Slide ${state.currentSlide+1} of ${slides.length}: ${slides[state.currentSlide]?.title||""}${buildCount?`, step ${state.currentBuild} of ${buildCount}`:""}`,live=document.getElementById("deck-live");
+  if(live.textContent!==said)live.textContent=said;
   const atStart=state.currentSlide===0&&state.currentBuild===0,atEnd=state.currentSlide===slides.length-1&&state.currentBuild>=buildCount;
   for(const [id,off] of [["home",atStart],["prev",atStart],["next",atEnd]]){const el=document.getElementById(id);if(el)el.disabled=off}
   progressBar.style.width=`${((state.currentSlide+1)/slides.length)*100}%`;
@@ -3465,13 +3594,15 @@ applyStartLocation();applyTheme();render({entrance:true,force:true});
 /* ── Math readiness hook (KaTeX race condition fix) ── */
 /* Web fonts (KaTeX, theme fonts) change text metrics after the first fit; refit once they arrive. */
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!state.editMode)fitRenderedSlide(root)});
+/* A browser loads a font when it is first shown. Loaded ahead, every equation is fitted and printed with its own glyphs. */
+function loadMathFonts(){if(slides.some(slideNeedsMath))for(const face of document.fonts||[])if(/KaTeX_(Main|Math|AMS|Size|Caligraphic)/.test(face.family))face.load().catch(()=>{})}
 (function waitForMath(){
-  if(typeof renderMathInElement==='function'){renderMath(root);fitRenderedSlide(root);return}
+  if(mathReady()){loadMathFonts();renderMath(root);fitRenderedSlide(root);return}
   let attempts=0;
   const poll=setInterval(()=>{
     attempts++;
-    if(typeof renderMathInElement==='function'){
-      clearInterval(poll);
+    if(mathReady()){
+      clearInterval(poll);loadMathFonts();
       if(slideNeedsMath(slides[state.currentSlide]))render();// re-render with math; math-free slides keep their entrance
     }
     if(attempts>50)clearInterval(poll);// give up after ~5s
@@ -3513,7 +3644,8 @@ window.addEventListener("keydown",e=>{
   if(galleryOverlay.classList.contains('show')&&galleryKey(e))return;
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
-  const nav=k===" "?(e.shiftKey?-1:1):k==="arrowright"||k==="arrowdown"||k==="pagedown"?1:k==="arrowleft"||k==="arrowup"||k==="pageup"?-1:0;
+  if((k===" "||k==="enter")&&e.target.closest?.('button,a[href]')?.matches(':focus-visible'))return;/* a control reached with Tab answers itself */
+  const nav=k===" "?(e.shiftKey?-1:1):k==="arrowright"||k==="arrowdown"||k==="pagedown"||k==="enter"?1:k==="arrowleft"||k==="arrowup"||k==="pageup"||k==="backspace"?-1:0;
   if(nav){e.preventDefault();if(deckBlackout)setBlackout(null);if(nav>0)advance();else retreat();return}
   if(k==="home"){goTo(0);return}
   if(k==="end"){goTo(slides.length-1);return}
@@ -3523,6 +3655,15 @@ window.addEventListener("keydown",e=>{
   if(action){e.preventDefault();action();return}
   if(/^[0-9]$/.test(k))digitJump(Number(k));
 });
+
+/* ── Pointer rest: once the talk starts, the toolbar and the pointer hide 2.6 s after the last move; moving or Tab brings them back ── */
+{
+  const root=document.documentElement;let timer=0;
+  const settle=()=>{clearTimeout(timer);timer=setTimeout(()=>{root.dataset.pointer="rest"},2600)};
+  const wake=()=>{delete root.dataset.pointer;settle()};
+  for(const type of["pointermove","pointerdown"])window.addEventListener(type,wake,{passive:true});
+  window.addEventListener("keydown",e=>{if(e.key==="Tab")wake();else if(!root.dataset.pointer)settle()});
+}
 
 /* ── Beat-aware wheel and touch navigation ── */
 let wheelAccum=0,wheelLastAt=0,wheelNavigatedAt=0,touchStart=null;
@@ -3541,11 +3682,11 @@ wrapperEl.addEventListener("wheel",e=>{
 },{passive:false});
 wrapperEl.addEventListener("touchstart",e=>{
   if(state.editMode||e.touches.length!==1||ignoresDeckGesture(e.target)){touchStart=null;return}
-  const t=e.touches[0];touchStart={x:t.clientX,y:t.clientY,at:performance.now()};
+  const t=e.touches[0];touchStart={x:t.clientX,y:t.clientY,at:e.timeStamp};/* the finger's time, not the page's: a busy phone handles events late */
 },{passive:true});
 wrapperEl.addEventListener("touchend",e=>{
   const start=touchStart;touchStart=null;if(!start)return;
-  const t=e.changedTouches[0];if(!t||performance.now()-start.at>600)return;
+  const t=e.changedTouches[0];if(!t||e.timeStamp-start.at>600)return;
   const dx=t.clientX-start.x,dy=t.clientY-start.y;
   if(Math.abs(dx)<50||Math.abs(dx)<=Math.abs(dy))return;
   if(dx<0)advance();else retreat();
@@ -3555,9 +3696,10 @@ wrapperEl.addEventListener("touchend",e=>{
 /* ── Scale (unified: same 1200×675 stage, just different scale factor) ── */
 function scaleDeck(){
   const isFS=isAnyFullscreen();
-  const viewW=isFS?window.innerWidth:window.innerWidth-48;
-  const viewH=isFS?window.innerHeight:window.innerHeight-48;
-  const s=Math.min(viewW/1200,viewH/675);
+  const {clientWidth:w,clientHeight:h}=document.documentElement;/* on a phone, innerWidth grows with whatever sticks out of the page */
+  const gutter=isFS||Math.min(w,h)<600?0:24;/* a phone has no room to spare */
+  const s=Math.min((w-2*gutter)/1200,(h-2*gutter)/675);
+  if(!document.body.classList.contains("fs-active"))document.body.style.padding=gutter+"px";
   deckEl.style.width='1200px';
   deckEl.style.height='675px';
   deckEl.style.transform=`scale(${s})`;
@@ -5234,15 +5376,15 @@ const paletteGridEl=document.getElementById('palette-grid');
 const customColorsEl=document.getElementById('custom-colors');
 
 const PALETTES=[
-  {name:'Zinc Editorial',bg:'#f5f5f4',frame:'#fff',text:'#1a1a2e',muted:'#4a4a6a',accent:'#2563eb',border:'#e2e8f0',positive:'#059669',negative:'#dc2626'},
-  {name:'Deep Navy',bg:'#f8fafc',frame:'#fff',text:'#0a2540',muted:'#4b5563',accent:'#1d4ed8',border:'#dbe3ea',positive:'#059669',negative:'#b91c1c',toolbar:'dark'},
+  {name:'Zinc Editorial',bg:'#f5f5f4',frame:'#fff',text:'#1a1a2e',muted:'#4a4a6a',accent:'#2563eb',border:'#e2e8f0',positive:'#047857',negative:'#dc2626'},
+  {name:'Deep Navy',bg:'#f8fafc',frame:'#fff',text:'#0a2540',muted:'#4b5563',accent:'#1d4ed8',border:'#dbe3ea',positive:'#047857',negative:'#b91c1c',toolbar:'dark'},
   {name:'Warm Coral',bg:'#fef7f0',frame:'#fff',text:'#1c1917',muted:'#78716c',accent:'#ea580c',border:'#e7e5e4',positive:'#16a34a',negative:'#dc2626'},
-  {name:'Forest Green',bg:'#f0fdf4',frame:'#fff',text:'#14532d',muted:'#4b5563',accent:'#15803d',border:'#d1d5db',positive:'#059669',negative:'#dc2626'},
-  {name:'Royal Purple',bg:'#faf5ff',frame:'#fff',text:'#1e1b4b',muted:'#6b7280',accent:'#7c3aed',border:'#e5e7eb',positive:'#059669',negative:'#e11d48'},
-  {name:'Sunset Gold',bg:'#fffbeb',frame:'#fff',text:'#1c1917',muted:'#71717a',accent:'#d97706',border:'#e5e7eb',positive:'#059669',negative:'#dc2626'},
-  {name:'Ocean Teal',bg:'#f0fdfa',frame:'#fff',text:'#134e4a',muted:'#4b5563',accent:'#0d9488',border:'#d1d5db',positive:'#059669',negative:'#dc2626'},
-  {name:'Slate Minimal',bg:'#f8fafc',frame:'#fff',text:'#0f172a',muted:'#64748b',accent:'#475569',border:'#e2e8f0',positive:'#059669',negative:'#dc2626'},
-  {name:'Rose Academic',bg:'#fff1f2',frame:'#fff',text:'#1c1917',muted:'#6b7280',accent:'#e11d48',border:'#e5e7eb',positive:'#059669',negative:'#dc2626'},
+  {name:'Forest Green',bg:'#f0fdf4',frame:'#fff',text:'#14532d',muted:'#4b5563',accent:'#15803d',border:'#d1d5db',positive:'#047857',negative:'#dc2626'},
+  {name:'Royal Purple',bg:'#faf5ff',frame:'#fff',text:'#1e1b4b',muted:'#6b7280',accent:'#7c3aed',border:'#e5e7eb',positive:'#047857',negative:'#e11d48'},
+  {name:'Sunset Gold',bg:'#fffbeb',frame:'#fff',text:'#1c1917',muted:'#71717a',accent:'#d97706',border:'#e5e7eb',positive:'#047857',negative:'#dc2626'},
+  {name:'Ocean Teal',bg:'#f0fdfa',frame:'#fff',text:'#134e4a',muted:'#4b5563',accent:'#0d9488',border:'#d1d5db',positive:'#047857',negative:'#dc2626'},
+  {name:'Slate Minimal',bg:'#f8fafc',frame:'#fff',text:'#0f172a',muted:'#64748b',accent:'#475569',border:'#e2e8f0',positive:'#047857',negative:'#dc2626'},
+  {name:'Rose Academic',bg:'#fff1f2',frame:'#fff',text:'#1c1917',muted:'#6b7280',accent:'#e11d48',border:'#e5e7eb',positive:'#047857',negative:'#dc2626'},
   {name:'Midnight Dark',bg:'#0f172a',frame:'#1e293b',text:'#f1f5f9',muted:'#94a3b8',accent:'#38bdf8',border:'#334155',positive:'#34d399',negative:'#f87171',toolbar:'dark'},
 ];
 
@@ -5265,7 +5407,7 @@ function getCurrentColors(){
     muted:r.getPropertyValue('--muted').trim()||'#4a4a6a',
     accent:r.getPropertyValue('--accent').trim()||'#2563eb',
     border:r.getPropertyValue('--border').trim()||'#e2e8f0',
-    positive:r.getPropertyValue('--positive').trim()||'#059669',
+    positive:r.getPropertyValue('--positive').trim()||'#047857',
     negative:r.getPropertyValue('--negative').trim()||'#dc2626',
     neutral:r.getPropertyValue('--neutral').trim()||'#6b7280',
     panel:r.getPropertyValue('--panel').trim()||'#fafafa',
@@ -5607,7 +5749,7 @@ function attachPresenter(win){
   doc.addEventListener("keydown",e=>{
     if(e.metaKey||e.ctrlKey||e.altKey)return;
     const k=e.key.toLowerCase();
-    const nav=k===" "?(e.shiftKey?-1:1):k==="arrowright"||k==="arrowdown"||k==="pagedown"?1:k==="arrowleft"||k==="arrowup"||k==="pageup"?-1:0;
+    const nav=k===" "?(e.shiftKey?-1:1):k==="arrowright"||k==="arrowdown"||k==="pagedown"||k==="enter"?1:k==="arrowleft"||k==="arrowup"||k==="pageup"||k==="backspace"?-1:0;
     if(nav){e.preventDefault();if(deckBlackout)setBlackout(null);if(nav>0)advance();else retreat()}
     else if(k==="home")goTo(0);
     else if(k==="end")goTo(slides.length-1);
@@ -6397,11 +6539,22 @@ function acceptFollower(conn){
 }
 
 /* ── Slides as text: the accessible version of a slide, used by the audience view and the handout. ── */
+/* The Latin-script language whose small words the text uses most. English unless another one clearly wins. */
+function latinLanguage(text){
+  const SMALL_WORDS={en:"the of and to in is we for with are that on not from by as",de:"der die das und ist nicht ein eine einen für mit wir von den auf sind wird werden im zu",fr:"le la les des est une et nous pour dans avec du sur que pas sont ce qui au",es:"el los las una es y que para con del se en son lo más no por un",pt:"o os uma é não para com do da em que são mais por um as dos",it:"il gli una è non per con del della che sono di più nel un la"};
+  const words=text.toLowerCase().match(/\p{L}+/gu)||[],hits=tag=>{const small=new Set(SMALL_WORDS[tag].split(" "));return words.filter(word=>small.has(word)).length};
+  const best=Object.keys(SMALL_WORDS).filter(tag=>tag!=="en").map(tag=>[hits(tag),tag]).sort((a,b)=>b[0]-a[0])[0];
+  return best[0]>=4&&best[0]>words.length*.08&&best[0]>hits("en")*1.5?best[1]:"en";
+}
 function deckLanguage(){
   const set=String(deckBrief&&deckBrief.language||"").trim();
-  if(set)return/中文|zh/i.test(set)?"zh-Hant":/日本|ja/i.test(set)?"ja":/^[a-z]{2}(-[A-Za-z]+)?$/.test(set)?set:"en";
-  const text=slides.map(slide=>`${slide.title||""} ${slide.keyMessage||""}`).join(" ");
-  return(text.match(/[\u3400-\u9fff]/g)||[]).length>text.length*.15?"zh-Hant":"en";
+  const text=slides.map(slide=>`${slide.title||""} ${slide.keyMessage||""} ${(slide.bullets||[]).filter(item=>typeof item==="string").join(" ")} ${(slide.contentBlocks||[]).map(block=>typeof block.content==="string"?block.content:"").join(" ")}`).join(" ");
+  const count=pattern=>(text.match(pattern)||[]).length;
+  const han=()=>count(/[们这为对学习训练数据实验结论问题时间图网络层变换优势现进处将来动态么说应该]/g)-count(/[訓練習數據驗結論問題時間圖網絡層變換優勢現進處將來動態們這為對學實麼說應該]/g)>0?"zh-Hans":"zh-Hant";
+  if(set)return/简|zh-?(cn|sg|hans)/i.test(set)?"zh-Hans":/繁|正體|zh-?(tw|hk|mo|hant)/i.test(set)?"zh-Hant":/中文|^zh|chinese/i.test(set)?han():/日本|^ja|japanese/i.test(set)?"ja":/한국|^ko|korean/i.test(set)?"ko":/^[a-z]{2,3}(-[A-Za-z]+)?$/.test(set)?set:"en";
+  const cjk=count(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g);
+  if(cjk<=text.length*.12)return latinLanguage(text);
+  return count(/[\uac00-\ud7af]/g)>cjk*.4?"ko":count(/[\u3040-\u30ff]/g)>cjk*.15?"ja":han();
 }
 function textFigure(src,alt,caption){
   const desc=String(alt||"").trim(),cap=String(caption||"").trim();
@@ -6451,8 +6604,8 @@ function slideTextHTML(slide,level=2,heading=""){
 
 /* KaTeX loads with defer, after this script; text views built during page load render their math once it is ready. */
 function renderMathWhenReady(container){
-  if(typeof renderMathInElement==="function"){renderMath(container);return}
-  let tries=0;const poll=setInterval(()=>{if(typeof renderMathInElement==="function"||++tries>50){clearInterval(poll);renderMath(container)}},100);
+  if(mathReady()){renderMath(container);return}
+  let tries=0;const poll=setInterval(()=>{if(mathReady()||++tries>50){clearInterval(poll);renderMath(container)}},100);
 }
 /* ── Audience view (?follow=<id>): renders from this copy of the deck; the presenter only sends the position. ── */
 const audienceView={peer:null,conn:null,host:null,live:{index:0,build:0},index:0,build:0,following:true,retries:0,timer:null,full:false,textIndex:null};
@@ -6775,6 +6928,9 @@ window.addEventListener('resize',()=>{if(state.editMode){scaleEditDeck();layoutT
 
 /* ── Edit button in the present-mode controls (static markup, so exports do not duplicate it) ── */
 document.getElementById('edit-mode-btn').addEventListener('click',()=>toggleRequestMode());
+
+/* Browsers pick the right CJK font, line breaks, and reading voice from the language. */
+document.documentElement.lang=deckLanguage();
 
 </script>
 </body>
