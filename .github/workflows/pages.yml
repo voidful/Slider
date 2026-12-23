@@ -39,7 +39,7 @@ jobs:
         run: |
           # A custom domain can report http:// when GitHub does not enforce HTTPS; previews should use https.
           python3 examples/build_showcase.py --output site/index.html --site-url "${PAGES_URL/#http:/https:}/"
-          cp assets/readme/social-preview.png site/
+          cp assets/readme/social-preview.png assets/readme/motion-demo.mp4 site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

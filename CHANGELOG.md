@@ -13,6 +13,7 @@
 - **Request changes** and comments name the part you clicked inside a scene or chart (`#keys`, “MoE”) instead of the whole slide. The full editor lays slides out at the same height as the stage, so figures and centered slides look the same in both.
 - The opening line of a scene shows on the phone, in the presenter window, and in the notes drawer. `?handout=notes` lists the line for every step. The audience copy removes them.
 - Short equations on objective slides are set larger, and their size follows the printed symbols instead of the LaTeX source.
+- Both READMEs open with a one-minute animated preview of the showcase that links to the full video, which the live-demo site serves.
 - The showcase deck is rebuilt around four scenes and two charts: a paper that becomes a talk, one attention step with real arithmetic, a cue list that runs itself, a phone that controls a screen, BLEU on two language pairs, and the warmup schedule.
 
 ### Audience follow-along and accessible handout

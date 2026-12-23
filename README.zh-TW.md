@@ -8,6 +8,12 @@ Slider 是給 Codex、Claude Code、Gemini CLI 與 ChatGPT 使用的 agent skill
 
 ![投影幕上的 Slider 投影片，旁邊是手機遙控器顯示講者備註、計時與下一張投影片](assets/readme/hero.jpg)
 
+## 看投影片怎麼動
+
+[![一分鐘預覽：論文裡的圖、方程式和表格飛進投影片；逐列算完一步 attention；Transformer 的 BLEU 長條超過先前的結果；一份指令清單依序描線、打亮並放大一個網路](assets/readme/motion-preview.gif)](https://voidful.github.io/Slider/motion-demo.mp4)
+
+每一格都由簡報即時畫出，按一次播一拍。點預覽可以看 [109 秒完整影片](https://voidful.github.io/Slider/motion-demo.mp4)，也可以在[線上試玩](https://voidful.github.io/Slider/)裡自己按。
+
 ## 一分鐘試用
 
 用筆電開啟[線上試玩](https://voidful.github.io/Slider/)，按 `R`，再用手機掃畫面上的 QR code。也可以在本機跑示範簡報，只需要 Python 3：
@@ -47,8 +53,6 @@ python3 scripts/serve_deck.py
 - **用動態講解**：投影片可以帶著聽眾看圖：每按一次，就放大下一個區塊，或把下一列、下一個數字打亮，其他地方變暗；手機上同時顯示這一步要講的那句話。跳頁、列印和總覽永遠顯示完整的投影片。
 
 ## 讓 agent 幫你做動畫圖
-
-![在投影片上算完一步 attention：query 逐一和四個 key 計分，分數變成權重，加權後的 value 組成輸出](assets/readme/attention-scene.gif)
 
 直接說你想看到什麼動作，例如「演示一個 query 怎麼找到對應的 key」、「先讓 baseline 的長條長出來，再加上我們的」。agent 會把動畫寫成投影片資料，數字改了也不用重錄影片。
 

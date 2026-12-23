@@ -8,6 +8,12 @@ Slider is an agent skill for Codex, Claude Code, Gemini CLI, and ChatGPT. Give y
 
 ![A Slider slide on the projector and the phone remote showing speaker notes, the talk timer, and the next slide](assets/readme/hero.jpg)
 
+## Watch a talk move
+
+[![A one-minute preview: a paper's figure, equation, and table fly into slides; one attention step is computed row by row; the Transformer's BLEU bar passes the earlier results; a list of cues draws, lights, and zooms into a network](assets/readme/motion-preview.gif)](https://voidful.github.io/Slider/motion-demo.mp4)
+
+Every frame is drawn live by the deck, one press at a time. Click the preview for the [full 109-second video](https://voidful.github.io/Slider/motion-demo.mp4), or press the keys yourself in the [live demo](https://voidful.github.io/Slider/).
+
 ## Try it in one minute
 
 Open the [live demo](https://voidful.github.io/Slider/) on a laptop, press `R`, and scan the code with your phone. Or run the demo deck from a checkout; Python 3 is all it needs:
@@ -47,8 +53,6 @@ Press `U` and the projected QR code lets everyone follow on their own phone: the
 - **Motion that explains.** A slide can walk through a figure: each press zooms into the next panel or spotlights the next row or number while the rest dims, and your phone shows the line to say for that step. Jumps, print, and overviews always show the whole slide.
 
 ## Figures the agent animates for you
-
-![One attention step computed on a slide: a query is scored against four keys, the scores become weights, and the weighted values form the output](assets/readme/attention-scene.gif)
 
 Ask for the motion you have in mind: “show how one query finds its key”, “let the bars race, then add ours”. The agent writes it as slide data, so there is no video to re-record when a number changes.
 
