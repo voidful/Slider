@@ -1549,7 +1549,7 @@ const Motion = (() => {
     host.className = "mo-vector";
     host.setAttribute("aria-hidden", "true");
     parent.classList.add("mo-host");
-    Object.assign(host.style, { left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px` });
+    Object.assign(host.style, { left: `${img.offsetLeft}px`, top: `${img.offsetTop}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px`, background: getComputedStyle(img).backgroundColor });
     host.attachShadow({ mode: "open" }).appendChild(svg);
     parent.appendChild(host);
     const drop = () => {

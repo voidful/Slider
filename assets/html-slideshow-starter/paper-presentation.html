@@ -88,6 +88,7 @@ body.fs-active{background:#000!important;padding:0!important;margin:0!important}
 /* Objective shell — full-height equation layout */
 .objective-shell{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;gap:16px;justify-content:flex-start;padding-top:24px;min-height:0;overflow:hidden}
 .objective-shell .equation-block{margin:auto 0;max-width:90%}
+.objective-shell .equation-block:where(:not(.equation-compact,.equation-tight)){font-size:2.2rem;padding:28px 40px}
 .objective-shell .objective-body{max-width:56ch}
 .objective-shell .bullets{width:fit-content;max-width:100%;text-align:left}
 .build-block[data-place="full"]>*,.build-block[data-place="center"]>*{grid-column:1/-1}
@@ -462,6 +463,7 @@ body.mobile-presenting{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .mo-plane{box-shadow:0 34px 90px rgba(15,23,42,.28);backface-visibility:hidden}
 .mo-wait{opacity:0!important}
 .mo-host{position:relative}
+.mo-leaving :is(.text-col,.visual-col,.region-left,.region-right,.objective-shell){overflow:visible}
 .mo-vector{all:initial;position:absolute;display:block;pointer-events:none}
 .evidence-media .mo-tile,.visual-frame .mo-tile{position:absolute;max-width:none;max-height:none;pointer-events:none}
 .mo-roll{position:relative;clip-path:inset(0 -.12em);-webkit-text-fill-color:transparent}
@@ -1991,7 +1993,7 @@ function drawVectorImage(img,t,ctx){
   parent.classList.add("mo-host");
   const host=document.createElement("div");
   host.className="mo-vector";host.setAttribute("aria-hidden","true");
-  Object.assign(host.style,{left:`${img.offsetLeft}px`,top:`${img.offsetTop}px`,width:`${img.offsetWidth}px`,height:`${img.offsetHeight}px`});
+  Object.assign(host.style,{left:`${img.offsetLeft}px`,top:`${img.offsetTop}px`,width:`${img.offsetWidth}px`,height:`${img.offsetHeight}px`,background:getComputedStyle(img).backgroundColor});
   host.attachShadow({mode:"open"}).appendChild(svg);parent.appendChild(host);
   const drop=()=>{host.remove();parent.classList.remove("mo-host")},end=drawVector(svg,t,ctx);
   if(!end){drop();return 0}
@@ -2303,6 +2305,8 @@ function buildScene(content){
     return{markup:svg.outerHTML,view,beats,states,units,fold};
   }finally{host.remove()}
 }
+/* Type size follows what is printed: \\mathrm{Attention} counts as nine letters, not eighteen. */
+function equationSize(tex){const n=String(tex||"").replace(/\\(?:mathrm|mathbf|mathcal|mathbb|mathit|text|textbf|operatorname|left|right|d?frac|sqrt|[,;:!])(?![a-zA-Z])/g,"").replace(/\\[a-zA-Z]+/g,"x").replace(/[\s{}$^_\\]/g,"").length;return n>90?" equation-tight":n>46?" equation-compact":""}
 function renderScene(block,idx){
   const scene=compileScene(block),c=block.content||{},base=`contentBlocks.${idx}.content`;
   if(!scene)return`<div class="placeholder">${block.type==="chart"?"Chart needs a kind and data":"Scene needs an SVG with a viewBox"}</div>`;
@@ -2659,7 +2663,7 @@ function compileSeries(c,W,H){
     if(Array.isArray(opts.ticks))ticks=opts.ticks.map(Number).filter(Number.isFinite);
     return{place:v=>from+(f(v)-a)/((b-a)||1)*(to-from),ticks:ticks.filter(v=>f(v)>=a-1e-9&&f(v)<=b+1e-9),a,b};
   };
-  const unit=v=>String(v||"").trim()==="%"?"%":"",tick=(v,scale)=>tickText(v,Math.max(...scale.ticks.map(Math.abs))),endRoom=line?Math.min(W*.3,Math.max(0,...series.map(s=>chartWidth(s.name,17,s.highlight?700:500)))+18):12,legend=!line&&series.length>1,top=(Y.label?28:8)+(legend?28:0),bottom=H-(X.label?58:32);
+  const unit=v=>String(v||"").trim()==="%"?"%":"",tick=(v,scale)=>tickText(v,Math.max(...scale.ticks.map(Math.abs))),pinned=s=>line&&s.points.some(p=>p[2]),endRoom=line?Math.min(W*.3,Math.max(18,...series.map(s=>pinned(s)?0:chartWidth(s.name,17,s.highlight?700:500)+18))):12,legend=!line&&series.length>1,top=(Y.label?28:8)+(legend?28:0),bottom=H-(X.label?58:32);
   const probe=scale(Y,ys,4,bottom,top+12),left=Math.max(...probe.ticks.map(v=>chartWidth(tick(v,probe)+unit(Y.unit),14)))+16,right=W-endRoom-6,y=probe,x=scale(X,xs,W<800?4:6,left+(line?0:10),right-(line?0:10)),parts=[];
   for(const v of y.ticks)parts.push(`<g class="grid"><line x1="${left}" x2="${right}" y1="${y.place(v).toFixed(1)}" y2="${y.place(v).toFixed(1)}" stroke="var(--border)"/>${chartText(left-10,y.place(v)+5,tick(v,y)+unit(Y.unit),{size:14,fill:"var(--muted)",anchor:"end"})}</g>`);
   for(const v of x.ticks)parts.push(`<g class="grid">${chartText(x.place(v),bottom+22,tick(v,x)+unit(X.unit),{size:14,fill:"var(--muted)",anchor:"middle"})}</g>`);
@@ -2668,14 +2672,16 @@ function compileSeries(c,W,H){
   if(X.label)parts.push(`<g class="axis">${chartText((left+right)/2,H-8,X.label,{size:15,weight:600,fill:"var(--muted)",anchor:"middle"})}</g>`);
   const color=s=>hasOurs?(s.highlight?"var(--accent)":"color-mix(in srgb,var(--muted) 55%,var(--frame))"):CHART_COLORS[s.i%CHART_COLORS.length];
   /* End labels keep a line's height apart and stay beside their line. */
-  const ends=series.map(s=>({s,y:y.place(s.points[s.points.length-1][1].value)})).sort((a,b)=>a.y-b.y);
+  const ends=series.filter(s=>!pinned(s)).map(s=>({s,y:y.place(s.points[s.points.length-1][1].value)})).sort((a,b)=>a.y-b.y);
   for(let pass=0;pass<8;pass++)for(let i=1;i<ends.length;i++){const gap=ends[i].y-ends[i-1].y;if(gap<20){ends[i-1].y-=(20-gap)/2;ends[i].y+=(20-gap)/2}}
   let legendX=0;
   for(const s of [...series].sort((a,b)=>a.highlight-b.highlight)){
     const pts=s.points.map(p=>[x.place(p[0].value),y.place(p[1].value)]);
     if(line)parts.push(`<path id="p${s.i}" d="M${pts.map(p=>p.map(v=>v.toFixed(1)).join(" ")).join("L")}" fill="none" stroke="${color(s)}" stroke-width="${s.highlight||!hasOurs?3.5:2.5}" stroke-linejoin="round" stroke-linecap="round"><title>${esc(s.name)}</title></path>`);
     if(!line||pts.length<=12)parts.push(`<g id="m${s.i}">${pts.map((p,k)=>`<circle id="m${s.i}-${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${line?(s.highlight?5.5:4):6}" fill="${color(s)}" stroke="var(--frame)" stroke-width="2"><title>${esc([s.name,s.points[k][2]].filter(Boolean).join(" · "))}: ${esc(s.points[k][0].text)}, ${esc(s.points[k][1].text)}</title></circle>`).join("")}</g>`);
-    if(line&&s.name)parts.push(chartText(right+12,ends.find(e=>e.s===s).y+6,s.name,{id:`e${s.i}`,size:17,weight:s.highlight?700:500,fill:s.highlight||!hasOurs?"var(--text)":"var(--muted)"}));
+    /* A labeled point names its line there, for lines that meet at the end. The text sits on the side the line leaves free. */
+    if(pinned(s))parts.push(`<g id="e${s.i}">${s.points.map((p,k)=>{if(!p[2])return"";const climbs=pts[k+1]&&pts[k+1][1]<pts[k][1];return chartText(pts[k][0]+(climbs?-12:12),pts[k][1]-8,String(p[2]),{size:17,weight:s.highlight?700:500,anchor:climbs?"end":"start",fill:s.highlight||!hasOurs?"var(--text)":"var(--muted)"})}).join("")}</g>`);
+    else if(line&&s.name)parts.push(chartText(right+12,ends.find(e=>e.s===s).y+6,s.name,{id:`e${s.i}`,size:17,weight:s.highlight?700:500,fill:s.highlight||!hasOurs?"var(--text)":"var(--muted)"}));
     if(legend){parts.push(`<g id="e${s.i}"><circle cx="${legendX+8}" cy="${top-16}" r="6" fill="${color(s)}"/>${chartText(legendX+22,top-11,s.name,{size:16,weight:s.highlight?700:500})}</g>`);legendX+=chartWidth(s.name,16,600)+52}
   }
   const base=series.filter(s=>!hasOurs||!s.highlight),ours=series.filter(s=>hasOurs&&s.highlight),notes=[].concat(c.notes||[]);
@@ -2684,7 +2690,7 @@ function compileSeries(c,W,H){
   const reach=s=>{const pts=s.points.map(p=>[x.place(p[0].value),y.place(p[1].value)]);let sum=0;const at=pts.map((p,k)=>sum+=k?Math.hypot(p[0]-pts[k-1][0],p[1]-pts[k-1][1]):0);return line?at.map(v=>v/(sum||1)):pts.map((_p,k)=>k/Math.max(1,pts.length-1))};
   const play=(list,from)=>list.flatMap((s,k)=>{
     const at=from+k*260,ms=span(s);
-    return[...(line?[{target:`#p${s.i}`,effect:"draw",at,dur:ms}]:[]),...(marks(s)?reach(s).map((share,k)=>({target:`#m${s.i}-${k}`,effect:"pop",at:line?at+ms*curveDraw.when(share)-60*(k>0):at+ms*share,dur:360})):[]),...(s.name&&(line||legend)?[{target:`#e${s.i}`,effect:"rise",at:line?at+ms*.7:at}]:[])];
+    return[...(line?[{target:`#p${s.i}`,effect:"draw",at,dur:ms}]:[]),...(marks(s)?reach(s).map((share,k)=>({target:`#m${s.i}-${k}`,effect:"pop",at:line?at+ms*curveDraw.when(share)-60*(k>0):at+ms*share,dur:360})):[]),...(pinned(s)||s.name&&(line||legend)?[{target:`#e${s.i}`,effect:"rise",at:!line?at:pinned(s)?at+ms*curveDraw.when(reach(s)[s.points.findIndex(p=>p[2])]):at+ms*.7}]:[])];
   });
   const beats=[{note:notes[0]||"",cues:[{target:".grid",effect:"fade",at:0,stagger:25},{target:".axis",effect:"rise",at:80},...play(base,260),...(c.pace==="once"?play(ours,560+base.length*260):[])]}];
   if(ours.length&&c.pace!=="once")beats.push({note:notes[1]||"",cues:play(ours,0)});
@@ -2969,7 +2975,7 @@ const MOTION_TRANSITION_FX={
     const d=c.dir,backdrop=document.createElement("div");
     c.over.appendChild(c.ghost);
     backdrop.className="mo-backdrop";backdrop.style.background=getComputedStyle(c.ghost).background;
-    c.under.appendChild(backdrop);c.ghost.style.background="transparent";
+    c.under.appendChild(backdrop);c.ghost.style.background="transparent";c.ghost.classList.add("mo-leaving");
     const pairs=morphPairs(c.ghost,c.incoming,false),shared=pairs.map(([a])=>a);
     const leaving=collectMotionTargets(c.ghost).filter(el=>!shared.some(a=>a.contains(el)||el.contains(a)));
     flyMorph(c,pairs,720);
@@ -3210,7 +3216,7 @@ function renderBlock(block,idx){
     case"metric":{const c=block.content||{};const dc=c.delta==="positive"?" positive":c.delta==="negative"?" negative":"";const sz=block.emphasis==="dramatic"?" hero-number":"metric-value";return`<div class="metric-card${e}"><div class="metric-label"${dataBind(`${base}.content.label`)}>${esc(c.label||"")}</div><div class="${sz}${dc}"${dataBind(`${base}.content.value`)}>${esc(String(c.value||""))}</div><div class="metric-detail"${dataBind(`${base}.content.detail`)}>${esc(c.detail||"")}</div></div>`}
     case"metric-grid":{const items=(block.content||[]).map((m,j)=>{const dc=m.delta==="positive"?" positive":m.delta==="negative"?" negative":"";return`<div class="metric-card"><div class="metric-label"${dataBind(`${base}.content.${j}.label`)}>${esc(m.label||"")}</div><div class="metric-value${dc}"${dataBind(`${base}.content.${j}.value`)}>${esc(String(m.value||""))}</div><div class="metric-detail"${dataBind(`${base}.content.${j}.detail`)}>${esc(m.detail||"")}</div></div>`}).join("");return`<div class="metric-grid${e}">${items}</div>`}
     case"table":{const c=block.content||{};const hdrs=(c.headers||[]).map((h,j)=>`<th${dataBind(`${base}.content.headers.${j}`)}>${esc(h)}</th>`).join("");const rows=(c.rows||[]).map((r,ri)=>{const cls=r.highlight?" class=\"highlight\"":r.best?" class=\"best\"":"";const cells=(r.cells||[]).map((cell,ci)=>`<td${typeof cell==="number"||/^[\d.+%-]+$/.test(String(cell))?" class=\"num\"":""}${dataBind(`${base}.content.rows.${ri}.cells.${ci}`)}>${esc(String(cell))}</td>`).join("");return`<tr${cls}>${cells}</tr>`}).join("");return`<div class="data-table${e}"><table class="result-table"><thead><tr>${hdrs}</tr></thead><tbody>${rows}</tbody></table>${c.caption?`<div class="table-caption"${dataBind(`${base}.content.caption`)}>${esc(c.caption)}</div>`:""}</div>`}
-    case"equation":{const cLen=(block.content||"").length;const eqCls=cLen>120?" equation-tight":cLen>60?" equation-compact":"";return`<div class="equation-block${eqCls}${e}">${mathSource(block.content)}</div>${block.explanation?`<div class="equation-explain">${esc(block.explanation)}</div>`:""}`}
+    case"equation":{return`<div class="equation-block${equationSize(block.content)}${e}">${mathSource(block.content)}</div>${block.explanation?`<div class="equation-explain">${esc(block.explanation)}</div>`:""}`}
     case"callout":return`<div class="callout-box${s?" "+s:""}${e}"${dataBind(`${base}.content`)}>${esc(block.content)}</div>`;
     case"quote":return`<blockquote class="quote-block${e}"><span${dataBind(`${base}.content`)}>${esc(block.content)}</span>${block.attribution?`<div class="quote-attr"${dataBind(`${base}.attribution`)}>— ${esc(block.attribution)}</div>`:""}</blockquote>`;
     case"comparison":{const c=block.content||{};return`<div class="comparison-panel${e}"><div><div class="comparison-label comparison-label-accent"${dataBind(`${base}.content.leftLabel`)}>${esc(c.leftLabel||"Ours")}</div><div${dataBind(`${base}.content.left`)}>${esc(c.left||"")}</div></div><div><div class="comparison-label comparison-label-neutral"${dataBind(`${base}.content.rightLabel`)}>${esc(c.rightLabel||"Baseline")}</div><div${dataBind(`${base}.content.right`)}>${esc(c.right||"")}</div></div></div>`}
@@ -3255,7 +3261,7 @@ function renderClassicSlide(slide){
 
   if(slide.layout==="metrics"){const mcs=metricCards();return`<section class="slide stack"><div><div class="label label-positive">Result</div>${title}${body}<div class="metric-grid">${mcs}</div>${evidNote}</div></section>`}
 
-  if(slide.layout==="objective"){const eq=slide.equation||"";const eqLen=eq.length;const eqClass=eqLen>120?"equation-tight":eqLen>60?"equation-compact":"";return`<section class="slide"><div class="objective-shell"><div class="label">Objective</div>${title}${eq?`<div class="equation-block${eqClass?" "+eqClass:""}">${mathSource(eq)}</div>`:""}<p class="body-text objective-body"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>${renderBullets(slide.bullets,"bullets")}${evidNote}</div></section>`}
+  if(slide.layout==="objective"){const eq=slide.equation||"";const eqClass=equationSize(eq).trim();return`<section class="slide"><div class="objective-shell"><div class="label">Objective</div>${title}${eq?`<div class="equation-block${eqClass?" "+eqClass:""}">${mathSource(eq)}</div>`:""}<p class="body-text objective-body"${buildAttr("keyMessage")}${dataBind("keyMessage")}>${esc(slide.keyMessage||"")}</p>${renderBullets(slide.bullets,"bullets")}${evidNote}</div></section>`}
 
   if(slide.layout==="qualitative-evidence")return`<section class="slide split"><div class="text-col qualitative-text-col"><div class="label">Qualitative</div>${title}${body}${evidNote}</div><div class="visual-col qualitative-visual-col">${renderVisual(slide)}</div></section>`;
 

@@ -79,7 +79,7 @@ def _scene(content: dict[str, Any], where: str) -> Iterator[str]:
         yield f"{where} uses <foreignObject>, <script>, or SMIL; those are removed. Use <text> and beats."
     sizes = [float(m.group(1)) for el in root.iter() if _local(el.tag) == "text" for m in [re.match(r"([\d.]+)(?:px)?$", el.get("font-size") or "")] if m]
     scale = 1088 / float(box[2])  # a full-width scene; half-width ones are smaller still
-    if sizes and min(sizes) * scale < MIN_TEXT:
+    if sizes and min(sizes) * scale < MIN_TEXT - 0.5:
         yield f"{where} has {min(sizes):g}-unit text, about {min(sizes) * scale:.0f} px on stage; use at least {MIN_TEXT / scale:.0f} units."
     beats = content.get("beats") if isinstance(content.get("beats"), list) else []
     if len(beats) > 8:

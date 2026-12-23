@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the Slider showcase deck: a short talk about Slider itself, used as the live demo.
 
-Every number in it is a fact about this repository, not a benchmark. Speaker notes are written
-for the phone remote, which shows them during the demo.
+Numbers about Slider are facts about this repository. The charts and scenes use one real paper as the
+example (Vaswani et al. 2017) and cite the table, equation, or figure; toy arithmetic is computed in
+showcase_scenes.py and labeled. Speaker notes are written for the phone remote, which shows them during the demo.
 
     python3 examples/build_showcase.py --output site/index.html
 """
@@ -15,9 +16,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "examples")]
 
 from render_slideshow_artifact import render_html  # noqa: E402
+from showcase_scenes import attention, bleu_chart, cue_storyboard, paper_to_talk, two_screens, warmup_chart  # noqa: E402
 
 PHONE_SHOT = ROOT / "assets" / "readme" / "phone-present.jpg"
 INK, MUTED, ACCENT, LINE, PAPER = "#1a1a2e", "#4a4a6a", "#2563eb", "#cbd5e1", "#f8fafc"
@@ -40,7 +42,7 @@ def pipeline_figure() -> str:
         sub = "#dbeafe" if i == 3 else MUTED
         parts.append(f'<rect x="{x}" y="150" width="300" height="200" rx="22" fill="{fill}" stroke="{ACCENT if i == 3 else LINE}" stroke-width="3"/>'
                      f'<text x="{x + 150}" y="240" text-anchor="middle" font-size="44" font-weight="700" fill="{ink}">{title}</text>'
-                     f'<text x="{x + 150}" y="292" text-anchor="middle" font-size="26" fill="{sub}">{detail}</text>')
+                     f'<text x="{x + 150}" y="292" text-anchor="middle" font-size="23" fill="{sub}">{detail}</text>')
         if i < 3:
             parts.append(f'<path d="M{x + 312} 250 h52" stroke="{MUTED}" stroke-width="5" fill="none"/>'
                          f'<path d="M{x + 360} 236 l18 14 -18 14z" fill="{MUTED}"/>')
@@ -66,28 +68,47 @@ def showcase_slides() -> list[dict]:
          "keyMessage": "Press → or Space to advance. Press R to control this deck from your phone, or U to let the room follow along on theirs.",
          "speakerNote": "This is a live demo. If you scanned the code, you are reading these notes on your phone.\n\n"
                         "Swipe left on the notes, or tap **Next**, to move on."},
-        {"layout": "split", "title": "A paper is evidence; a talk is an argument",
-         "keyMessage": "Slider asks the agent to build the argument and keep every piece of evidence traceable.",
-         "bullets": ["Figures, tables, and equations come from the paper, with their source.",
-                     "Each slide makes one claim the audience can repeat.",
-                     "Limitations stay in the talk instead of being cut for time."],
-         # Explanatory motion: the figure zooms into one step at a time, each with its own line for the speaker.
-         "revealOrder": ["bullets.0",
-                         {"focus": "visual", "region": [0.012, 0.24, 0.215, 0.48], "note": "Start from the paper itself: a PDF, an arXiv page, or extracted text."},
+        {"title": "A paper is evidence; a talk is an argument", "contentBlocks": [
+            {"type": "label", "content": "The idea"},
+            {"type": "heading", "content": "A paper is evidence; a talk is an argument"},
+            paper_to_talk()],
+         "speakerNote": "Each press plays one beat of the drawing. The line above these notes is what to say for that beat."},
+        {"layout": "split", "title": "Four steps, each one checkable",
+         "keyMessage": "Ask for one step and Slider stops there: an outline, a wording fix, or an audit.",
+         "bullets": ["Figures, tables, and equations keep their source.",
+                     "Each slide makes one claim the audience can repeat."],
+         # A still figure gets a camera too: it draws itself, then each focus step travels to the next region.
+         "revealOrder": [{"focus": "visual", "region": [0.012, 0.24, 0.215, 0.48], "note": "Start from the paper itself: a PDF, an arXiv page, or extracted text."},
                          {"focus": "visual", "region": [0.255, 0.24, 0.215, 0.48], "note": "Pick the evidence the claim rests on: figures, tables, exact numbers."},
-                         {"focus": "visual", "region": [0.744, 0.24, 0.215, 0.48], "note": "The deck is one HTML file, and every slide keeps where its evidence came from."},
-                         "bullets.1", "bullets.2"],
+                         {"focus": "visual", "region": [0.744, 0.24, 0.215, 0.48], "note": "The deck is one HTML file, and every slide keeps where its evidence came from."}],
          "visual": {"src": pipeline_figure(), "alt": "Paper, evidence, argument, deck",
                     "caption": "From paper to deck: what each step keeps"},
-         "speakerNote": "Each press shows one thing: a bullet, or a zoom into one step of the figure. The line above these notes is what to say for that step.\n\n"
+         "speakerNote": "This figure is a plain SVG image. The deck traced it on arrival, and the focus steps move a camera over it.\n\n"
                         "- Evidence first: nothing on a slide that the paper does not support.\n- One claim per slide."},
-        {"title": "How a talk gets built", "contentBlocks": [
-            {"type": "label", "content": "Workflow"},
-            {"type": "heading", "content": "Five steps, each one checkable"},
-            {"type": "timeline", "content": ["Read the paper", "Pick the evidence", "Plan the argument",
-                                             "Render one HTML file", "Audit it in a browser"]},
-            {"type": "text", "content": "Ask for one step and Slider stops there: an outline, a wording fix, or an audit."}],
-         "speakerNote": "The agent can stop at any step. A wording fix reuses the plan; an audit changes nothing."},
+        {"layout": "objective", "title": "Math is written, not pasted", "motion": {"media": "draw"},
+         "equation": r"$$\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V$$",
+         "keyMessage": "The equation arrives term by term, at the pace you would write it on a board.",
+         "speakerNote": "LaTeX in the slide data renders with KaTeX. A long equation shrinks to fit instead of being cut.\n\nThe next slide runs this equation on numbers."},
+        {"title": "One query, step by step", "contentBlocks": [
+            {"type": "label", "content": "A mechanism"},
+            {"type": "heading", "content": "Attention lets “it” look up “animal”"},
+            attention()],
+         "speakerNote": "Every number on this slide is computed from the vectors it shows, so anyone in the room can check it."},
+        {"title": "Transformer against earlier results", "accent": True, "contentBlocks": [
+            {"type": "label", "content": "A result"},
+            {"type": "heading", "content": "One Transformer beats every earlier ensemble"},
+            bleu_chart()],
+         "speakerNote": "Give the chart the numbers and it plays the argument: earlier results first, then the new one passes them and the gap is measured."},
+        {"title": "The learning rate schedule", "contentBlocks": [
+            {"type": "label", "content": "A curve"},
+            {"type": "heading", "content": "Warm up for 4,000 steps, then decay"},
+            warmup_chart()],
+         "speakerNote": "The curves come from the published formula, so there is nothing to digitize from a figure."},
+        {"title": "How the agent directs a figure", "contentBlocks": [
+            {"type": "label", "content": "Under the hood"},
+            {"type": "heading", "content": "The agent directs the figure, one cue at a time"},
+            cue_storyboard()],
+         "speakerNote": "No video, no timeline editor, no animation library. The agent writes an SVG and a list of cues; the deck does the rest."},
         {"layout": "metrics", "title": "What you get", "keyMessage": "Numbers about this project, not about a paper.",
          "metrics": [{"label": "File to present", "value": "1", "detail": "HTML; opens in any browser"},
                      {"label": "Render targets", "value": "3", "detail": "HTML deck, React component, React project"},
@@ -96,16 +117,10 @@ def showcase_slides() -> list[dict]:
          "revealOrder": [{"focus": "metrics.2", "note": "27 slides built to break layouts: long CJK titles, tall figures, 8-row tables, display math."},
                          {"focus": "metrics.3", "note": "The same deck at 1024×640 and 1440×900 must lay out identically, so a small projector shows what you rehearsed."}],
          "speakerNote": "The layout audit renders 27 deliberately overloaded slides and fails on anything clipped, cut off, or overlapping."},
-        {"layout": "objective", "title": "Math stays math",
-         "equation": r"$$\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V$$",
-         "keyMessage": "LaTeX in the slide data renders with KaTeX; a long equation shrinks to fit instead of being cut.",
-         "speakerNote": "Equations are inserted as text, so a symbol like < in y_{<t} cannot break the page."},
         {"title": "Two screens, two jobs", "contentBlocks": [
             {"type": "label", "content": "Presenting"},
             {"type": "heading", "content": "The audience sees the claim; you hold the notes"},
-            {"type": "comparison", "content": {
-                "leftLabel": "Your phone", "left": "Speaker notes in large type, the talk timer against your time slot, the next slide, Back and Next, and a black screen.",
-                "rightLabel": "The room", "right": "One claim, its evidence, and nothing else. Builds reveal one point at a time."}}],
+            two_screens()],
          "speakerNote": "The timer started when you first pressed Next. It turns amber when you fall behind and red when you run over."},
     ]
     slides.append({"title": "Change it by asking", "contentBlocks": [
@@ -156,7 +171,7 @@ def main() -> None:
     parser.add_argument("--site-url", default="https://voidful.github.io/Slider/", help="Public URL, for link previews")
     args = parser.parse_args()
     slides = showcase_slides()
-    brief = {"minutes": 5, "audience": "Researchers who give paper talks", "takeaway": "Slider turns a paper into a traceable talk you can present from your phone."}
+    brief = {"minutes": 8, "audience": "Researchers who give paper talks", "takeaway": "Slider turns a paper into a traceable talk you can present from your phone."}
     html = render_html(slides, theme="zinc-editorial", venue="Live demo", title="Slider · live demo", brief=brief)
     html = html.replace("</title>", "</title>\n" + link_preview(args.site_url), 1)
     args.output.parent.mkdir(parents=True, exist_ok=True)
