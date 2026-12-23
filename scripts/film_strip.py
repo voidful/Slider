@@ -155,10 +155,10 @@ def film_strip(deck: Path, output: Path, slide: int, steps: int | None = None, s
             flags = ["--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={folder}/profile"]
             probe = json.dumps({"slide": slide - 1, "count": True}, separators=(",", ":")).replace('"', "%22")
             dom = subprocess.run([browser, *flags, "--virtual-time-budget=5000", "--dump-dom", f"{copy.as_uri()}#{probe}"], capture_output=True, text=True, timeout=60, check=False).stdout
-            found = re.search(r'<html[^>]*data-steps="(\d+)"', dom)
-            if not found:
+            found, total = re.search(r'<html[^>]*data-steps="(\d+)"', dom), re.search(r'<html[^>]*data-slides="(\d+)"', dom)
+            if not found or not total:
                 raise SystemExit("The deck did not load in the browser.")
-            presses, count = int(found.group(1)), int(re.search(r'data-slides="(\d+)"', dom).group(1))
+            presses, count = int(found.group(1)), int(total.group(1))
             if slide > count:
                 raise SystemExit(f"The deck has {count} slides; --slide {slide} does not exist.")
             if steps is None and step > presses:

@@ -182,6 +182,7 @@ def plan(who: dict[str, Any]) -> list[dict[str, Any]]:
             {"title": fill(w["result"]), "layout": "result-table", "table": {"columns": [w["model"], w["acc"]], "rows": [{w["model"]: name, w["acc"]: number()} for name in methods]}, "metrics": {w["acc"]: number(), w["cost"]: 0}},
             {"title": fill(w["method"]), "content_blocks": [{"type": "text", "text": w["key"][2]}, {"type": "timeline", "steps": [{"label": step} for step in w["steps"]]}, {"type": "quote", "content": {"text": w["key"][0], "author": w["sub"]}}, {"type": "table", "headers": ["A", "B"], "rows": [[1, 2]]}]},
             {"title": fill(w["method"]), "layout": "timeline", "timeline_steps": w["steps"], "equation": {"latex": EQUATIONS[1]}},
+            {"title": f"**{fill(w['result'])}**", "bullets": [f"- **{w['acc']}**: {w['key'][1]}", f"- `{w['steps'][0]}` → *{w['steps'][1]}*", "- 2 * 3 = 6"]},
         ]
     if "limitations" in has or who["id"] % 3 == 0:
         add("limitations", w["limits"], keyMessage=w["key"][2], bullets=some(2))

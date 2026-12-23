@@ -12,7 +12,7 @@ Slider is an agent skill for Codex, Claude Code, Gemini CLI, and ChatGPT. Give y
 
 [![A one-minute preview: a paper's figure, equation, and table fly into slides; one attention step is computed row by row; the Transformer's BLEU bar passes the earlier results; a list of cues draws, lights, and zooms into a network](assets/readme/motion-preview.gif)](https://voidful.github.io/Slider/motion-demo.mp4)
 
-Every frame is drawn live by the deck, one press at a time. Click the preview for the [full 109-second video](https://voidful.github.io/Slider/motion-demo.mp4), or press the keys yourself in the [live demo](https://voidful.github.io/Slider/).
+Every frame is drawn live by the deck, one press at a time. Click the preview for the [full 110-second video](https://voidful.github.io/Slider/motion-demo.mp4), or press the keys yourself in the [live demo](https://voidful.github.io/Slider/).
 
 ## Try it in one minute
 

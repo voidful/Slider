@@ -214,6 +214,37 @@ def _block(block: Any) -> Any:
     return block
 
 
+MATH = re.compile(r"(\$\$.+?\$\$|(?<!\\)\$[^$\n]+\$|\\\(.+?\\\)|\\\[.+?\\\])", re.S)
+MARKDOWN = (
+    re.compile(r"(?<![A-Za-z0-9*])\*{3}(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*{3}(?![A-Za-z0-9*])"),
+    re.compile(r"(?<![A-Za-z0-9*])\*\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*\*(?![A-Za-z0-9*])"),
+    re.compile(r"(?<![\w*])\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?![\w*])"),
+    re.compile(r"(?<!`)`(?!`)([^`\n]+)`(?!`)"),
+)
+NOT_TEXT = {"id", "src", "svg", "equation", "tex", "latex", "customCSS", "gridTemplate", "revealOrder", "motion", "morph", "transition", "mood", "layout", "type", "atmosphere"}
+
+
+def _without_markdown(value: Any, key: str = "") -> Any:
+    """Slides are plain text, so **bold**, *italic*, and `code` would show their markers. The words stay, and math is left alone."""
+    if key in NOT_TEXT:
+        return value
+    if isinstance(value, str):
+        if "*" not in value and "`" not in value:
+            return value
+        parts = MATH.split(value)
+        for number in range(0, len(parts), 2):
+            for pattern in MARKDOWN:
+                parts[number] = pattern.sub(r"\1", parts[number])
+        return "".join(parts)
+    if isinstance(value, list):
+        return [_without_markdown(item) for item in value]
+    if isinstance(value, dict):
+        if value.get("type") in ("equation", "custom-html", "scene"):
+            return value
+        return {name: _without_markdown(item, name) for name, item in value.items()}
+    return value
+
+
 def normalize_plan(slides: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Read the common ways to write a field and give every deck the one it knows. Nothing is dropped."""
     result = []
@@ -230,6 +261,8 @@ def normalize_plan(slides: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 slide[key] = "" if slide[key] is None else str(_text(slide[key]))
         if "bullets" in slide:
             slide["bullets"] = _bullets(slide["bullets"])
+            if slide["bullets"] and all(re.match(r"[-*•]\s+\S", str(item)) for item in slide["bullets"]):
+                slide["bullets"] = [re.sub(r"^[-*•]\s+", "", item) for item in slide["bullets"]]  # the slide draws its own bullets
         if isinstance(slide.get("metrics"), dict):
             slide["metrics"] = [{"label": key, "value": value} for key, value in slide["metrics"].items()] if "value" not in slide["metrics"] else [slide["metrics"]]
         if "metrics" in slide:
@@ -248,7 +281,7 @@ def normalize_plan(slides: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if key in slide and (not isinstance(slide[key], dict) or not isinstance(slide[key].get("items", []), list)):
                 side = slide[key] if isinstance(slide[key], dict) else {"items": slide[key]}
                 slide[key] = {**side, "items": [_text(item) for item in _items(side.get("items"))]}
-        result.append(slide)
+        result.append(_without_markdown(slide))
     return result
 
 

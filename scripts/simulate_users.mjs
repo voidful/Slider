@@ -28,7 +28,7 @@ function inspectSlide([expected, page]) {
   const problems = [];
   const stage = root.closest(".deck, .print-page, .deck-frame, .deck-container") ?? root;
   const box = stage.getBoundingClientRect(), scale = box.width / (stage.offsetWidth || 1200);
-  const plain = (text) => text.normalize("NFKC").toLowerCase().replace(/[\s*`]+/g, "");
+  const plain = (text) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
   const copy = root.cloneNode(true);
   copy.querySelectorAll(".katex-mathml, script, style, .motion-layer").forEach((el) => el.remove());
   const seen = plain(copy.textContent);
@@ -37,6 +37,7 @@ function inspectSlide([expected, page]) {
   const raw = copy.textContent;
   if (/\\(?:frac|sum|mathcal|mathrm|sqrt|alpha|beta|theta|left|log|to|underbrace|lVert)\b|\$\$/.test(raw)) problems.push(`raw LaTeX "${raw.match(/.{0,20}(?:\\[a-z]+|\$\$).{0,20}/i)?.[0]}"`);
   for (const el of copy.querySelectorAll(".equation-block")) if (/[\w)]\^[\w{(]/.test(el.textContent)) problems.push(`raw script in the equation "${el.textContent.trim().slice(0, 28)}"`);
+  if (/\*\*|`/.test(raw)) problems.push(`Markdown markers "${raw.match(/.{0,16}(?:\*\*|`).{0,16}/)?.[0]}"`);
   if (/\[object |undefined|\bNaN\b/.test(raw)) problems.push(`broken value "${raw.match(/.{0,20}(?:\[object |undefined|NaN).{0,20}/)?.[0]}"`);
   if (root.closest("[data-overflow], [data-overflow-fail]")) problems.push("the slide does not fit even at tight density");
   if (root.querySelector(".katex-error")) problems.push("KaTeX reports an error");

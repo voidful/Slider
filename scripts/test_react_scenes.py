@@ -9,7 +9,8 @@ Three checks keep the three engines from drifting apart:
    states, and every beat must start the same animations and end on the same picture. The slide labels and the rule that
    tells math from text must agree as well.
 3. --build renders a test deck with both React targets, type-checks and builds them with npm, then presses through every
-   step in Chromium, forward and back. Each step must end on the same picture as the deck with motion off.
+   step in Chromium, forward and back. Each step must end on the same picture as the deck with motion off. film_strip.py
+   must be able to film both.
 """
 from __future__ import annotations
 
@@ -297,7 +298,7 @@ def build_target(kind: str, folder: Path, modules: Path | None) -> None:
         for name in ("package.json", "package-lock.json", "tsconfig.json", "vite.config.ts", "src/vite-env.d.ts"):
             if (PROJECT / name).exists():
                 shutil.copy(PROJECT / name, folder / name)
-        (folder / "index.html").write_text('<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>', encoding="utf-8")
+        (folder / "index.html").write_text('<!doctype html><html><head><meta charset="utf-8"></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>', encoding="utf-8")
         (folder / "src" / "main.tsx").write_text('import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport katex from "katex";\nimport "katex/dist/katex.min.css";\nimport Deck from "./App";\nObject.assign(window, { katex });\ncreateRoot(document.getElementById("root")!).render(<StrictMode><Deck /></StrictMode>);\n', encoding="utf-8")
         (folder / "src" / "App.tsx").write_text(render_react(react_deck(), "zinc-editorial", "iclr", motion), encoding="utf-8")
     if modules:
@@ -323,8 +324,12 @@ def press_through(browser: str, kind: str, modules: Path | None) -> dict:
             file = dist / ("index.html" if path == "/deck.html" else path.lstrip("/"))
             return (file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream") if file.is_file() else None
 
+        strip = Path(root) / "strip.png"
+        film = subprocess.run([sys.executable, str(SCRIPTS_DIR / "film_strip.py"), str(folder), "--slide", "2", "--step", "1", "--frames", "4", "--output", str(strip)], capture_output=True, text=True, encoding="utf-8")
         report = browse(browser, serve, 240)
-    return {"cases": report["cases"], "failures": [f"{kind}: {failure}" for failure in report["failures"]]}
+    if film.returncode:
+        report["failures"].append(f"film_strip.py cannot film it: {(film.stderr or film.stdout).strip()[-300:]}")
+    return {"cases": report["cases"] + 1, "failures": [f"{kind}: {failure}" for failure in report["failures"]]}
 
 
 def run(build: bool = False, modules: Path | None = None) -> dict:

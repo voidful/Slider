@@ -88,6 +88,7 @@ Each item in `contentBlocks[]`:
 - **Nothing you write is dropped.** A field the layout has no place for, such as `metrics` on a `bullets` slide, is set below the content. `evidenceNote` is the exception: it stays off the slide on purpose. An unknown layout, block type, or presenter step gets a warning that names the closest match.
 - **Shapes.** The plan may be an array, or an object with `slideData` or `slides`. Bullets may be strings or `{text}` objects. Table rows may be arrays or `{cells, highlight, best}`. A number keeps the decimals you wrote: `92.0` stays `92.0`.
 - **Math.** Text may hold LaTeX between `$…$`, `$$…$$`, `\(…\)`, or `\[…\]`, in titles, bullets, tables, and captions as well. An amount such as `$5M to $10M` stays text, and `\$` is always a plain dollar sign (in JSON, write each backslash twice). A short equation without delimiters, such as `E = mc^2`, is typeset when no whole word stands in it.
+- **Markdown.** Slides are plain text. The markers of `**bold**`, `*italic*`, and `` `code` `` are removed and the words stay. Use `emphasis` or a `callout` to stress something.
 - **Images.** A path next to the plan is embedded in the deck. A missing file gets a warning.
 - **Language.** The eyebrow labels follow the language of the slides (English, Chinese, Japanese, Korean, German, French, Spanish, Portuguese, or Italian). Set `meta.brief.language` to choose it, or `label` on a slide to write your own. Korean titles break between words and Japanese titles between phrases.
 
