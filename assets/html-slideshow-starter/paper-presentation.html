@@ -1526,6 +1526,13 @@ function revealSteps(slide){
 function getRevealOrder(slide){return revealSteps(slide).map(step=>step.key)}
 /* The step the slide is showing after `revealed` steps, for notes and focus. */
 function currentStep(slide,revealed){return revealed>0?revealSteps(slide)[revealed-1]||null:null}
+/* What to say now. Before the first step that is the opening beat of a scene the slide starts with. */
+function openingNote(slide){
+  const later=new Set(revealSteps(slide).filter(step=>step.kind==="reveal").map(step=>step.target)),blocks=slide?.contentBlocks||[];
+  const index=blocks.findIndex((block,i)=>isSceneBlock(block)&&!later.has(`contentBlocks.${i}`)&&compileScene(block)?.beats[0]?.note);
+  return index<0?"":compileScene(blocks[index]).beats[0].note;
+}
+function currentNote(slide,revealed){return revealed>0?currentStep(slide,revealed)?.note||"":openingNote(slide)}
 let morphSource=null;// slide.morph of the slide renderSlide() is drawing: {buildTarget: morphId}
 function buildAttr(target){const id=morphSource&&morphSource[target];return` data-build-target="${esc(target)}"${typeof id==="string"&&id?` data-morph="${esc(id)}"`:""}`}
 function buildBlock(html,target,attrs=""){return`<div class="build-block"${buildAttr(target)}${attrs}>${html}</div>`}
@@ -1558,10 +1565,11 @@ function focusElements(slideEl,target){
 const imageSizes=new Map();
 document.addEventListener("load",e=>{const img=e.target;if(img instanceof HTMLImageElement&&img.naturalWidth)imageSizes.set(img.src,[img.naturalWidth,img.naturalHeight])},true);
 /* Draw the spotlight and figure zoom for the slide's focus step. Runs after fitting, since it reads final geometry. */
+function clearFocusZoom(slideEl){slideEl.querySelectorAll("img[data-focus-zoom]").forEach(img=>{img.style.transform="";img.removeAttribute("data-focus-zoom")})}
 function layoutFocus(container){
   const slideEl=container&&container.querySelector(".slide");
   if(!slideEl)return;
-  slideEl.querySelectorAll("img[data-focus-zoom]").forEach(img=>{img.style.transform="";img.removeAttribute("data-focus-zoom")});
+  clearFocusZoom(slideEl);
   let spot=slideEl.querySelector(":scope>.focus-spot");
   let focus=null;try{focus=slideEl.dataset.focus?JSON.parse(slideEl.dataset.focus):null}catch(_e){}
   const els=focus?focusElements(slideEl,focus.target):[];
@@ -2223,7 +2231,12 @@ function buildScene(content){
   const [vx,vy,W,H]=view,cam=svgNode("g",{class:"scene-cam"}),hud=[];
   flattenSvgStyles(svg);
   for(const node of [...svg.children]){if(node.matches(SVG_SKIP))continue;if(node.hasAttribute("data-hud"))hud.push(node);else cam.appendChild(node)}
-  svg.append(cam,...hud);
+  if(hud.length){
+    /* A zoomed drawing must not show in the margin beside a fixed panel. */
+    const clip=svgNode("clipPath",{id:"scene-view"}),frame=svgNode("g",{"clip-path":"url(#scene-view)"});
+    clip.appendChild(svgNode("rect",{x:vx,y:vy,width:W,height:H}));frame.appendChild(cam);svg.append(clip,frame,...hud);
+  }
+  else svg.append(cam);
   const host=document.createElement("div");
   host.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px;height:${H}px;visibility:hidden`;
   host.appendChild(svg);document.body.appendChild(host);
@@ -3306,14 +3319,16 @@ function fitRenderedSlide(container){
     img.addEventListener('load',()=>fitRenderedSlide(container),{once:true});
     img.addEventListener('error',()=>fitRenderedSlide(container),{once:true});
   }
+  /* A zoomed figure is not overflow: text must keep its size when the camera moves in. */
   if(container===root&&motionActive())fitSlideAtRest(slideEl);
-  else fitSlideElement(slideEl);
+  else{clearFocusZoom(slideEl);fitSlideElement(slideEl)}
   layoutFocus(container);
 }
 /* Mid-animation transforms would read as overflow, so measure a resting clone instead. */
 function fitSlideAtRest(slideEl){
   const probe=motionLayer(slideEl.closest(".deck")||deckEl,"motion-probe"),clone=slideEl.cloneNode(true);
   /* The copy must be the resting slide: split text back to plain text (its screen-reader twin would read as clipped), no overlays. */
+  clearFocusZoom(clone);
   clone.querySelectorAll(".mo-vector,.mo-tile").forEach(node=>node.remove());
   clone.querySelectorAll(".mo-sr").forEach(sr=>{sr.parentElement.textContent=sr.textContent});
   probe.replaceChildren(clone);
@@ -3709,7 +3724,7 @@ function remotePayload(){
   const slide=slides[state.currentSlide]||{};
   const next=nextBeat();
   return{type:"state",index:state.currentSlide,count:slides.length,build:state.currentBuild,buildCount:getRevealOrder(slide).length,title:slide.title||"",speakerNote:slide.speakerNote||"",
-    stepNote:currentStep(slide,state.currentBuild)?.note||"",
+    stepNote:currentNote(slide,state.currentBuild),
     clock:{elapsed:Math.round(clockElapsed()),running:talkClock.running},minutes:briefMinutes(),blackout:deckBlackout,
     next:next?{index:next.index,build:next.build,label:next.label,title:slides[next.index]?.title||""}:null,remoteNote:slide.remoteNote||"",notes:getSlideNotes(),collaborators:collaboratorList(),playing:state.playing,inkCount:getCurrentStrokes().length,strokes:getCurrentStrokes().map(s=>({color:s.color,width:s.width,tool:s.tool,points:s.points}))};
 }
@@ -5463,7 +5478,7 @@ function syncNotesDrawer(){
   const drawer=document.getElementById("notes-drawer"),open=Boolean(notesDrawerOpen)&&!state.editMode&&slides.length>0;
   if(!drawer)return;
   drawer.classList.toggle("show",open);
-  if(open)drawer.innerHTML=`<div class="notes-head">Speaker notes · slide ${state.currentSlide+1} · shown on this screen · N hides</div><div class="notes-md">${stepNoteHTML(currentStep(slides[state.currentSlide],state.currentBuild)?.note)}${notesHTML(slides[state.currentSlide].speakerNote)}</div>`;
+  if(open)drawer.innerHTML=`<div class="notes-head">Speaker notes · slide ${state.currentSlide+1} · shown on this screen · N hides</div><div class="notes-md">${stepNoteHTML(currentNote(slides[state.currentSlide],state.currentBuild))}${notesHTML(slides[state.currentSlide].speakerNote)}</div>`;
 }
 function setBlackout(mode){
   deckBlackout=mode&&deckBlackout!==mode?mode:null;
@@ -5635,7 +5650,7 @@ function syncPresenter(){
   doc.getElementById("pv-now").innerHTML=presenterStageHTML(state.currentSlide,state.currentBuild);
   doc.getElementById("pv-next-label").textContent=next?next.label:"Next";
   doc.getElementById("pv-next").innerHTML=next?presenterStageHTML(next.index,next.build):'<div class="pv-end">End of deck</div>';
-  doc.getElementById("pv-notes").innerHTML=stepNoteHTML(currentStep(slide,state.currentBuild)?.note)+notesHTML(slide.speakerNote);
+  doc.getElementById("pv-notes").innerHTML=stepNoteHTML(currentNote(slide,state.currentBuild))+notesHTML(slide.speakerNote);
   doc.getElementById("pv-progress").style.width=`${((state.currentSlide+1)/slides.length)*100}%`;
   layoutPresenter();tickPresenter();
 }
@@ -6491,6 +6506,11 @@ function initAudienceView(hostId){
 }
 
 /* ── Accessible handout (?handout, or ?handout=notes to include the speaker notes as a transcript) ── */
+function handoutNotes(slide){
+  const steps=[openingNote(slide),...revealSteps(slide).map(step=>step.note)].filter(Boolean);
+  if(!steps.length&&!slide.speakerNote)return"";
+  return`<div class="ho-notes"><h3>Speaker notes</h3>${steps.length?`<ol>${steps.map(note=>`<li>${esc(note)}</li>`).join("")}</ol>`:""}${slide.speakerNote?notesHTML(slide.speakerNote):""}</div>`;
+}
 function initHandout(withNotes){
   document.body.classList.add("handout-mode");
   document.documentElement.lang=deckLanguage();
@@ -6501,7 +6521,7 @@ function initHandout(withNotes){
     ${brief.takeaway?`<p class="st-lead"><strong>Takeaway:</strong> ${esc(brief.takeaway)}</p>`:""}
     <p>${slides.length} slides as text, with descriptions of every figure.${withNotes?" Each slide includes the speaker's notes.":""}</p>
     <nav aria-label="Contents"><h2>Contents</h2><ol>${slides.map((slide,i)=>`<li><a href="#slide-${i+1}">${esc(slide.title||"Untitled")}</a></li>`).join("")}</ol></nav>
-    ${slides.map((slide,i)=>`<section id="slide-${i+1}" aria-label="Slide ${i+1}">${slideTextHTML(slide,2,`Slide ${i+1}: ${slide.title||"Untitled"}`)}${withNotes&&slide.speakerNote?`<div class="ho-notes"><h3>Speaker notes</h3>${notesHTML(slide.speakerNote)}</div>`:""}</section>`).join("")}`;
+    ${slides.map((slide,i)=>`<section id="slide-${i+1}" aria-label="Slide ${i+1}">${slideTextHTML(slide,2,`Slide ${i+1}: ${slide.title||"Untitled"}`)}${withNotes?handoutNotes(slide):""}</section>`).join("")}`;
   document.body.prepend(main);
   renderMathWhenReady(main);
 }
@@ -6511,6 +6531,10 @@ function audienceSlides(){
   return JSON.parse(JSON.stringify(slides)).map(slide=>{
     drop.forEach(key=>delete slide[key]);
     if(Array.isArray(slide.revealOrder))slide.revealOrder=slide.revealOrder.map(step=>step&&typeof step==="object"?Object.fromEntries(Object.entries(step).filter(([key])=>key!=="note")):step);
+    for(const block of slide.contentBlocks||[])if(isSceneBlock(block)&&block.content){
+      delete block.content.notes;
+      if(Array.isArray(block.content.beats))block.content.beats.forEach(beat=>{if(beat&&typeof beat==="object")delete beat.note});
+    }
     return slide;
   });
 }

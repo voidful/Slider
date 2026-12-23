@@ -87,7 +87,7 @@ def showcase_slides() -> list[dict]:
                         "- Evidence first: nothing on a slide that the paper does not support.\n- One claim per slide."},
         {"layout": "objective", "title": "Math is written, not pasted", "motion": {"media": "draw"},
          "equation": r"$$\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V$$",
-         "keyMessage": "The equation arrives term by term, at the pace you would write it on a board.",
+         "keyMessage": "The equation arrives term by term, at the pace of a board talk.",
          "speakerNote": "LaTeX in the slide data renders with KaTeX. A long equation shrinks to fit instead of being cut.\n\nThe next slide runs this equation on numbers."},
         {"title": "One query, step by step", "contentBlocks": [
             {"type": "label", "content": "A mechanism"},

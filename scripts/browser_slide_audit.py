@@ -193,6 +193,7 @@ PROBE_SCRIPT = f"""
     if(slide.hasAttribute('data-overflow-fail'))boxes.push({{kind:'fit-failed',selector:selectorFor(slide),amount:0}});
     [slide,...slide.querySelectorAll('*')].forEach(el=>{{
       if(skipped(el)||el.matches('.katex'))return;
+      if(el.matches('.scene-stage>svg')&&el.querySelector('.scene-cam')?.style.transform)return;// a scene camera frames one region on purpose
       const style=visibleStyle(el);
       if(!style||style.display==='inline'||style.display==='contents')return;
       if(!el.clientWidth&&!el.clientHeight)return;

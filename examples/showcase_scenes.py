@@ -168,7 +168,7 @@ def attention() -> dict:
 def cue_storyboard() -> dict:
     lines = [("pop", "#layers"), ("draw", "#edges"), ("flow", "#edges"), ("to", "#path {fill}"), ("spotlight", "#head"), ("camera", "#head")]
     code = "".join(text(60, 88 + 52 * i, f'<tspan font-weight="700">{word}</tspan><tspan dx="12" fill="var(--muted)">{target}</tspan>', 20, "var(--text)", "start", MONO) for i, (word, target) in enumerate(lines))
-    panel = group("panel", rect(-80, -80, 426, 600, 0, "var(--frame)", "none", 0), rect(16, 34, 316, 350, 14, "var(--panel)", "var(--border)", 2.5), more="data-hud=\"1\"")
+    panel = group("panel", rect(-2, 0, 348, 458, 0, "var(--frame)", "none", 0), rect(16, 34, 316, 350, 14, "var(--panel)", "var(--border)", 2.5), more="data-hud=\"1\"")
     cursor = group("cursor", rect(28, 58, 292, 44, 9, "color-mix(in srgb,var(--accent) 16%,var(--frame))", "var(--accent)", 2.5), more="data-hud=\"1\"")
     cols = [(470, [92, 209, 326]), (680, [60, 159, 258, 358]), (890, [140, 278])]
     edges, nodes = [], []
@@ -193,7 +193,7 @@ def cue_storyboard() -> dict:
         step(4, {"target": ".lit,.hot,#head", "effect": "spotlight", "at": 160}, note="Everything else steps back, so the room looks where you point."),
         step(5, {"effect": "camera", "region": [640, 60, 450, 180], "at": 160}, note="The camera moves in, then returns before the slide ends."),
     ]
-    return scene(body, beats, "Six cue lines (pop, draw, flow, to, spotlight, camera) next to a small network that performs each one.", "The list on the left is the whole animation. Press Back: every step also runs in reverse.")
+    return scene(body, beats, "Six cue lines (pop, draw, flow, to, spotlight, camera) next to a small network that performs each one.", "The list on the left is the whole animation. Press Back: every step also runs in reverse.", size=(1100, 458))
 
 
 # ── 4. Two screens ──
