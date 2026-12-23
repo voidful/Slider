@@ -2320,10 +2320,15 @@ function buildScene(content){
 }
 /* Type size follows what is printed: \\mathrm{Attention} counts as nine letters, not eighteen. */
 function equationSize(tex){const n=String(tex||"").replace(/\\(?:mathrm|mathbf|mathcal|mathbb|mathit|text|textbf|operatorname|left|right|d?frac|sqrt|[,;:!])(?![a-zA-Z])/g,"").replace(/\\[a-zA-Z]+/g,"x").replace(/[\s{}$^_\\]/g,"").length;return n>90?" equation-tight":n>46?" equation-compact":""}
+function sourceLine(c){
+  if(!c.source)return"";
+  const cap=String(c.caption||"").trim(),zh=/[\u3400-\u9fff]/.test(cap||c.source);
+  return`${!cap?"":/[.!?。！？]$/.test(cap)?(zh?"":" "):zh?"。":". "}${zh?"來源：":"Source: "}${c.source}`;
+}
 function renderScene(block,idx){
   const scene=compileScene(block),c=block.content||{},base=`contentBlocks.${idx}.content`;
   if(!scene)return`<div class="placeholder">${block.type==="chart"?"Chart needs a kind and data":"Scene needs an SVG with a viewBox"}</div>`;
-  const alt=c.alt||(block.type==="chart"?chartSummary(c):c.caption)||"Animated figure",source=c.source?`<span class="scene-source">${c.caption?" ":""}Source: ${esc(c.source)}</span>`:"";
+  const alt=c.alt||(block.type==="chart"?chartSummary(c):c.caption)||"Animated figure",source=c.source?`<span class="scene-source">${esc(sourceLine(c))}</span>`:"";
   return`<figure class="scene-frame${block.emphasis?` emphasis-${esc(block.emphasis)}`:""}"><div class="scene-stage" data-scene="${idx}" role="img" aria-label="${esc(alt).replace(/"/g,"&quot;")}" style="--scene-ratio:${scene.view[2]}/${scene.view[3]}">${scene.markup.replaceAll(SCENE_ID,`sc${++sceneSerial}-`)}</div>${c.caption||source?`<figcaption class="scene-caption">${c.caption?`<span${dataBind(`${base}.caption`)}>${esc(c.caption)}</span>`:""}${source}</figcaption>`:""}</figure>`;
 }
 function sceneBeatAt(slide,index,revealed){return revealSteps(slide).slice(0,revealed).filter(step=>step.kind==="beat"&&step.block===index).length}
@@ -2408,6 +2413,7 @@ function playSceneBeat(stage,scene,b,t,ctx){
   if(!beat||!svg)return t;
   const tracks=new Map(),segment=(el,key,from,seg)=>{if(!tracks.has(el))tracks.set(el,{});const own=tracks.get(el);(own[key]=own[key]||{from,list:[]}).list.push(seg)};
   let now=scene.states[b],start=t,end=t,last=t;
+  const ready=new Map();// when each part has arrived: dots and pulses wait for the line or shape they belong to
   beat.cues.forEach((cue,c)=>{
     const next=scene.fold(now,cue),at=cue.at,relative=typeof at==="string"?/^([+<])\s*(-?\d+(?:\.\d+)?)?$/.exec(at.trim()):null;
     start=relative?(relative[1]==="+"?end:start)+(Number(relative[2])||0):at!=null&&Number.isFinite(Number(at))?t+Number(at):c?start+140:t;
@@ -2421,7 +2427,7 @@ function playSceneBeat(stage,scene,b,t,ctx){
     }
     else if(["dim","undim","spotlight","out"].includes(cue.effect))(cue.effect==="out"?cue.units:next.u.map((_u,n)=>n)).forEach((n,i)=>fade(n,start+(cue.effect==="out"?i*step:0),ms));
     else cue.units.forEach((n,i)=>{
-      const wrap=wraps.get(n),inner=wrap&&unitInner(wrap),s=start+i*step,a=now.u[n],z=next.u[n],rest=scene.states[b].u[n];
+      const wrap=wraps.get(n),inner=wrap&&unitInner(wrap),s=["flow","pulse"].includes(cue.effect)?Math.max(start+i*step,ready.get(n)||0):start+i*step,a=now.u[n],z=next.u[n],rest=scene.states[b].u[n];
       if(!inner)return;
       if(SCENE_ENTER.includes(cue.effect)){
         if(!a.on)segment(wrap,"opacity",sceneOpacity(rest),{t0:s,t1:s,to:sceneOpacity(z)});
@@ -2437,7 +2443,7 @@ function playSceneBeat(stage,scene,b,t,ctx){
         }
         else if(cue.effect==="auto")done=drawVector(svg,s,ctx,wrap)||s+vectorEnter(inner,"fade",s,ctx);
         else done=s+vectorEnter(inner,cue.effect,s,ctx,{dur:cue.dur,ease:cue.ease});
-        end=Math.max(end,done);
+        ready.set(n,done);end=Math.max(end,done);
       }
       else if(cue.effect==="to"){
         const seg={t0:s,t1:s+ms,ease:ease||SCENE_TRAVEL},place=u=>`${u.x}px ${u.y}px`,arc=Number(cue.to.arc)||0;
@@ -2567,7 +2573,7 @@ function compileRows(c,W,H){
   if(kind==="dot"){const pad=(hi-lo||Math.abs(hi)||1)*.14;lo=c.min??lo-pad;hi=c.max??hi+pad}else{lo=Math.min(0,lo);hi=Math.max(0,hi)}
   const axis=chartTicks(lo,hi,vertical?4:5);
   if(kind==="dot"){axis.ticks=axis.ticks.filter(v=>v>=axis.lo&&v<=axis.hi)}
-  const valueText=v=>v.ok?v.text+unit:"n/a",size=Math.max(15,Math.min(20,(vertical?W/n/7:H/n/2.2))),small=Math.max(14,size-3),top=named?46:vertical?16:10;
+  const valueText=v=>v.ok?v.text+unit:vertical?"n/a":"not reported",size=Math.max(15,Math.min(20,(vertical?W/n/7:H/n/2.2))),small=Math.max(14,size-3),top=named?46:vertical?16:10;
   const parts=[],base=[],ours=[],grid=[];
   /* The best earlier result per frame, and the gap to it: this is what the slide is about. */
   const gaps=frames.map((_name,f)=>{
@@ -6406,7 +6412,7 @@ function textBlock(block,level){
     case"quote":return`<blockquote class="st-quote"><p>${esc(c)}</p>${block.attribution?`<p>— ${esc(block.attribution)}</p>`:""}</blockquote>`;
     case"comparison":return`<h${level+1}>${esc(c?.leftLabel||"Ours")}</h${level+1}><p>${esc(c?.left||"")}</p><h${level+1}>${esc(c?.rightLabel||"Baseline")}</h${level+1}><p>${esc(c?.right||"")}</p>`;
     case"timeline":return`<ol>${(c||[]).map(step=>`<li>${esc(step)}</li>`).join("")}</ol>`;
-    case"scene":case"chart":{const scene=compileScene(block);if(!scene)return"";const alt=String(c.alt||"").trim(),cap=[c.caption,c.source&&`Source: ${c.source}`].filter(Boolean).join(" ");return`<figure class="st-scene">${sceneSnapshot(block,scene)}${cap||alt?`<figcaption>${esc(cap)}${alt?`<span class="st-desc">Description: ${esc(alt)}</span>`:""}</figcaption>`:""}</figure>${block.type==="chart"?`<div class="st-table" role="region" tabindex="0" aria-label="Chart data">${chartTable(c)}</div>`:""}`}
+    case"scene":case"chart":{const scene=compileScene(block);if(!scene)return"";const alt=String(c.alt||"").trim(),cap=`${c.caption||""}${sourceLine(c)}`;return`<figure class="st-scene">${sceneSnapshot(block,scene)}${cap||alt?`<figcaption>${esc(cap)}${alt?`<span class="st-desc">Description: ${esc(alt)}</span>`:""}</figcaption>`:""}</figure>${block.type==="chart"?`<div class="st-table" role="region" tabindex="0" aria-label="Chart data">${chartTable(c)}</div>`:""}`}
     case"spacer":case"custom-html":return"";
     default:return c?`<p>${esc(typeof c==="string"?c:JSON.stringify(c))}</p>`:"";
   }

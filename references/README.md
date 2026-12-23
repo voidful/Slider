@@ -47,6 +47,7 @@ Use this index to locate a resource for the current task. Do not read it or ever
 - presenter UX: [references/presenter-ux.md](presenter-ux.md)
 - progressive builds: [references/progressive-builds.md](progressive-builds.md)
 - motion graphics (transitions, text and figure entrances): [references/motion-graphics.md](motion-graphics.md)
+- scenes and charts (directed SVG animation, animated charts, film strips): [references/scenes-and-charts.md](scenes-and-charts.md)
 - dual-screen speaker view: [references/dual-screen-speaker-view.md](dual-screen-speaker-view.md)
 - live tweaks protocol: [references/live-tweaks-protocol.md](live-tweaks-protocol.md)
 - HTML engine rules: [references/html-engine-template.md](html-engine-template.md)

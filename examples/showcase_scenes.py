@@ -87,9 +87,9 @@ def paper_to_talk() -> dict:
         {"note": "Look at one: a claim you can say out loud, the evidence, and where it came from.",
          "cues": [{"effect": "camera", "region": [838, 46, 242, 180]}, {"target": "#frame2,#pick2,#claim2,#tag2", "effect": "spotlight", "at": 0}, {"target": "#pick2", "effect": "pulse", "at": "+0"}]},
         {"note": "The whole talk is one HTML file. The phone is the remote; it holds these notes.",
-         "cues": [{"effect": "camera"}, {"target": "#window", "effect": "draw", "at": "<760", "dur": 1000}, {"target": "#winname", "effect": "fade", "at": "<700"},
+         "cues": [{"effect": "camera"}, {"effect": "undim", "at": 0}, {"target": "#window", "effect": "draw", "at": "<760", "dur": 1000}, {"target": "#winname", "effect": "fade", "at": "<700"},
                   {"target": "#phone", "effect": "rise", "at": "<120", "dur": 720}, {"target": "#link", "effect": "draw", "at": "<320"}, {"target": "#words", "effect": "rise", "at": "<120"},
-                  {"effect": "undim", "at": 0}, {"target": "#link", "effect": "flow", "at": "<500", "count": 3, "repeat": 2}]},
+                  {"target": "#link", "effect": "flow", "count": 3, "repeat": 1}]},
     ]
     return scene(body, beats, "A paper page; its figure, equation, and results table each move to a slide under one claim; the three slides become one HTML file that a phone controls.",
                  "Drawn live from one SVG and a list of beats.", f"{VASWANI}: Figure 1, Eq. 1, Table 2")

@@ -4,6 +4,8 @@ Slider decks can animate slide transitions and the entrance of text, figures, ca
 
 Motion shapes how content appears; it does not change what the slide says. Build the static slide first, then pick a preset.
 
+Presets animate what is already on the slide. To author an animation, a drawing that computes, moves, or zooms with the speaker, use a [scene or chart block](scenes-and-charts.md).
+
 ## Engine contract
 
 - **The final frame is the static layout.** No transform, filter, clip, mask, or split span remains after an effect ends.
@@ -11,6 +13,7 @@ Motion shapes how content appears; it does not change what the slide says. Build
 - **Navigation wins.** Next, previous, jump, and build inputs finish running motion before acting. Presses less than 220 ms apart cut without motion.
 - **Back navigation** plays the reversed transition and shows the previous slide complete. Forward moves and direct jumps replay the entrance; direct jumps show the final build state.
 - **Builds** animate only the newly revealed target, with that target's channel effect.
+- **Attention moves on one camera path.** A focus step pulls back while it travels and moves in as it lands, so the audience keeps its place. Text never changes size while the camera is on a figure.
 - **Static surfaces:** thumbnails, overview, presenter and phone previews, printing (`beforeprint`), and React PDF export (`?motion=none`).
 - **Reduced motion:** `prefers-reduced-motion: reduce` gives instant cuts and no entrance motion.
 
@@ -20,9 +23,9 @@ Motion shapes how content appears; it does not change what the slide says. Build
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|
 | `none` | none | none | none | none | none | none | none | Static decks, recordings that need cuts |
 | `subtle` | fade | rise | fade-up | fade-up | fade-up | fade-up | none | Equation-dense or formal talks |
-| `editorial` (default) | push | curtain | rise | spread | soft | mask | count | Most conference talks |
-| `kinetic` | wipe | circle | blur | merge | lines | clip | count | Keynotes, demos, energetic openers |
-| `cinematic` | zoom | doors | spread | blur | soft | zoom | count | Visual or qualitative papers |
+| `editorial` (default) | flow | swell | rise | rise | soft | draw | roll | Most conference talks |
+| `kinetic` | wipe | circle | blur | merge | lines | draw | roll | Keynotes, demos, energetic openers |
+| `cinematic` | depth | doors | spread | spread | soft | zoom | count | Visual or qualitative papers |
 | `digital` | glitch | pixel | scramble | scramble | blur | clip | scramble | Short informal or systems talks |
 
 Labels, cards/rows, and callouts also have channels (`kicker`, `group`, `emphasis`); see the catalog.
@@ -39,14 +42,17 @@ Transitions (`transition`, `accent`):
 |:---|:---|:---|
 | `none` | Instant cut | — |
 | `fade` | Crossfade | — |
+| `flow` | Elements move, not slides: shared ones travel to their new place, the rest leave in reading order, and the new ones arrive on the same current | Slider |
 | `rise` | Old slide lifts away, new slide rises in | Gentle Fade Up |
 | `push` | New slide pushes in with an edge shadow; old slide slides 30% and dims | Push Navigation |
 | `wipe` | Diagonal reveal led by an accent edge | Split Invert |
+| `swell` | Two curved accent bands rise ahead of the new slide | Slider |
 | `curtain` | Three accent panels drop, then retract | Curtain Page Transition |
 | `circle` | Circular reveal from the center with an accent ring | Circle Reveal Transition |
 | `doors` | Old slide splits into two doors that slide apart | Split Doors Reveal |
 | `slices` | Old slide leaves as six alternating vertical strips | Slice Transition |
 | `zoom` | Camera flies through the old slide into the new one | Text Zoom Through |
+| `depth` | The old slide swings past the camera, and the new one comes up from behind it | Slider |
 | `glitch` | Horizontal slices jitter with RGB split | Glitch Slices |
 | `pixel` | Random grid cells cover, then uncover | Pixel Dissolve |
 | `morph` | Elements on both slides fly from their old box to the new one; the rest crossfades. Falls back to `fade` when nothing pairs | Keynote Magic Move, open-slide MorphElement |
@@ -65,7 +71,20 @@ Text effects (`kicker`, `title`, `hero`, `text`):
 | `lines` | Lines rise from masks with a slight tilt | Line Reveal |
 | `soft` | Lines sharpen from blur at reading pace | Soft Line Fade |
 
-Other channels: `media` (figures, placeholders, equations): `fade-up`, `clip` (Image Clip Reveal), `mask` (Soft Mask Reveal), `zoom`. `data` (metric values, hero numbers): `count` (Number Counter; keeps prefix, suffix, decimals, and thousands separators), `scramble`. `group` (metric cards, comparison panels, timeline steps, table rows): `fade-up`, `stagger` (Staggered Card Reveal). `emphasis` (callouts, limitation blocks): `sweep` (Highlight Text).
+Other channels: `media` (figures, placeholders, equations): `fade-up`, `clip` (Image Clip Reveal), `mask` (Soft Mask Reveal), `zoom`, `draw` (below). `data` (metric values, hero numbers): `count` (Number Counter; keeps prefix, suffix, decimals, and thousands separators), `roll` (each digit turns on its own reel and stops left to right), `scramble`. `group` (metric cards, comparison panels, timeline steps, table rows): `fade-up`, `stagger` (Staggered Card Reveal). `emphasis` (callouts, limitation blocks): `sweep` (Highlight Text).
+
+### Figures that draw themselves
+
+`draw` reads the figure and picks the motion its content calls for. The original image is untouched and takes over when the drawing ends.
+
+| Figure | Motion |
+|:---|:---|
+| SVG diagram or plot | Boxes pop, arrows and curves are traced, bars grow from their axis, text rises, in the order the SVG lists them |
+| Bitmap with white gutters | Panels assemble one by one along the gutters |
+| Other bitmaps, and SVGs with too many parts | A reveal from left to right |
+| Equation (HTML deck) | Terms are written in reading order, with the fraction bar before its parts |
+
+An SVG figure can steer its own drawing. `data-motion` on an element sets `draw`, `pop`, `grow-up`, `grow-right`, `wipe`, `fade`, or `none`, and `data-motion-order` sets its place in line. Prefer SVG for redraws: it stays sharp under a focus zoom, and it can draw itself.
 
 ## Slide-plan fields
 
@@ -98,9 +117,11 @@ The deck preset is a baseline, not the whole plan. Once the static slides read w
 | Slide content | Set | Why |
 |:---|:---|:---|
 | Opener, main result, limitations turn, close | Nothing; the accent rule plays the stronger transition | Strong motion marks the talk's turns |
-| One headline number | Keep the preset's number effect (`count` in `editorial`, `kinetic`, and `cinematic`) | The count ends on the exact reported value and draws the eye |
+| One headline number | Keep the preset's number effect (`roll` in `editorial` and `kinetic`, `count` in `cinematic`) | The number ends on the exact reported value and draws the eye |
+| One result against its baselines | A [`chart` block](scenes-and-charts.md#charts) | Baselines first, then the result passes them and the gap is measured |
+| A mechanism, a data flow, or a state that changes | A [`scene` block](scenes-and-charts.md) with one beat per sentence | The change itself is the explanation |
 | Five or more numbers, or a table of six or more rows | `"motion": "subtle"` or `{"data": "none"}` | Values must read at once, not tick or trickle in |
-| The figure that carries the claim | The preset's `media` reveal; `{"media": "zoom"}` for a photo-like qualitative result | The reveal directs attention without moving the data |
+| The figure that carries the claim | The preset's `media` reveal (an SVG draws itself); `{"media": "zoom"}` for a photo-like qualitative result | The reveal directs attention without moving the data |
 | The same figure on consecutive slides (overview, then detail) | `"transition": "morph"`, with `morph` ids when the crop differs | The audience keeps their place in the figure |
 | Same title, next part ("continued") | `"transition": "morph"` | Only the new content seems to change |
 | Method pipeline, timeline, numbered steps | `revealOrder` for pacing and `{"group": "stagger"}` | Appearance order mirrors the method's order |
@@ -123,6 +144,8 @@ Entrances and transitions decide how things appear. Explanation needs a differen
 | Walking through a multi-panel figure or a method diagram | One `{"focus": "visual", "region": …}` per panel, in reading order | What this panel shows and why it matters, one sentence each |
 | Comparing a row of a results table against the baseline | `{"focus": "contentBlocks.N.content.rows.R"}` for the baseline row, then ours | The number to say out loud and what it is compared with |
 | Landing one headline number among several | `{"focus": "metrics.N"}` | The number, its unit, and the comparison target |
+| Explaining how something works | A [`scene`](scenes-and-charts.md), one beat per sentence | What changes in this beat, and why |
+| Showing how far a result is ahead | A [`chart`](scenes-and-charts.md#charts) with one `highlight` | The baseline to beat, then the gap |
 | Defining a term the rest of the slide depends on | `{"focus": "keyMessage"}` or the definition block | The definition in plain words |
 
 Rules:
@@ -143,16 +166,18 @@ Rules:
 
 - Pick the deck preset from the venue and audience. Use `editorial` for most talks and `subtle` or `none` for formal or equation-heavy talks. Reserve `digital` and `kinetic` for briefs that ask for energy. Then tune individual slides with the content map above.
 - Use `morph` where consecutive slides share an object: zooming from an overview figure into one panel, a metric that carries over, or a title that stays while the content changes. Give the shared element a `morph` id when automatic pairing would miss it.
-- Builds (`revealOrder`) control pacing. Motion controls only how revealed content appears. An entrance settles in about 1–1.5 s at 1×, and an early press finishes it immediately.
+- Builds (`revealOrder`) control pacing. Motion controls only how revealed content appears. Text is readable within the first second. A figure that draws itself settles in about 2–2.5 s including the transition, and an early press finishes it immediately.
 - Avoid stacking strong transitions. The accent rule already highlights the opener, main result, limitation turn, and close.
 
 ## Verification
 
 - Call `finishMotion()` before measuring a rendered HTML deck. `browser_slide_audit.py` does this in every settle step and therefore audits the final layout.
+- `film_strip.py deck.html --slide N` turns an entrance or a press into a strip of frames; look at it before you call a slide done ([how to read one](scenes-and-charts.md#look-before-you-ship)).
+- `test_motion.py` plays every effect, scene beat, chart frame, and focus step in a real browser, to the end and interrupted, forward and backward, and compares the result with motion off. `check_skill_health.py` runs it.
 - Use `?motion=none` for static captures. React `npm run export:pdf` already does.
 - `check_skill_health.py` verifies that the Python catalog matches all three engines and that the motion hooks remain.
 - Check motion itself in a visible browser window. Hidden or background tabs pause the animation timeline until they become visible.
 
 ## Maintenance
 
-The engines live in the HTML template's `MOTION GRAPHICS` section, in `assets/react-project-starter/src/lib/motion.ts` with `src/components/MotionStage.tsx`, and in `assets/react-slideshow-starter/App.tsx` (a `Motion` IIFE with `MotionStage` and `MotionPanel`; it mirrors `motion.ts` with that file's selectors). The renderer's catalog is in `scripts/render_slideshow_artifact.py`. To add an effect, implement it in all three engines, add the id to every catalog, and document it here. The single-file `MotionStage` also copies the deck's mood variables onto the outgoing clone so it keeps its palette while the deck switches. `MotionStage` clones the outgoing slide in `getSnapshotBeforeUpdate`, before React mutates the DOM, and finishes motion there so split text is restored before reconciliation. Keep effects compositor-friendly: transform, opacity, filter, clip-path, and mask.
+The engines live in the HTML template's `MOTION GRAPHICS` section, in `assets/react-project-starter/src/lib/motion.ts` with `src/components/MotionStage.tsx`, and in `assets/react-slideshow-starter/App.tsx` (a `Motion` IIFE with `MotionStage` and `MotionPanel`; it mirrors `motion.ts` with that file's selectors). The renderer's catalog is in `scripts/render_slideshow_artifact.py`. To add an effect, implement it in all three engines, add the id to every catalog, and document it here. Scenes, charts, focus steps, and term-by-term equations exist only in the HTML deck; `scripts/check_scenes.py` mirrors their effect names and chart kinds. The single-file `MotionStage` also copies the deck's mood variables onto the outgoing clone so it keeps its palette while the deck switches. `MotionStage` clones the outgoing slide in `getSnapshotBeforeUpdate`, before React mutates the DOM, and finishes motion there so split text is restored before reconciliation. Keep effects compositor-friendly: transform, opacity, filter, clip-path, and mask.

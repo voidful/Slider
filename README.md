@@ -46,6 +46,19 @@ Press `U` and the projected QR code lets everyone follow on their own phone: the
 - **Point, then prompt.** Press `E` in a deck, click whatever should change, and write what you want. Slider collects the requests and copies them as one prompt with the slide, the field, and its current text, ready for your agent. Double-click text to fix a typo on screen; the fix goes into the prompt too, so the agent's copy stays in sync. (The full layout editor is still in the command menu.)
 - **Motion that explains.** A slide can walk through a figure: each press zooms into the next panel or spotlights the next row or number while the rest dims, and your phone shows the line to say for that step. Jumps, print, and overviews always show the whole slide.
 
+## Figures the agent animates for you
+
+![One attention step computed on a slide: a query is scored against four keys, the scores become weights, and the weighted values form the output](assets/readme/attention-scene.gif)
+
+Ask for the motion you have in mind: “show how one query finds its key”, “let the bars race, then add ours”. The agent writes it as slide data, so there is no video to re-record when a number changes.
+
+- **Scenes.** The agent draws one SVG and directs it beat by beat: parts are traced, moved, recolored, counted, spotlighted, and followed by a camera. Each press plays one beat and shows you the line to say.
+- **Charts that argue.** Give the numbers and the source. The baselines arrive first, then your result passes the best of them and the gap is measured. Bars, dots, lines, and scatter plots.
+- **Figures that draw themselves.** An SVG figure is traced in reading order, a multi-panel image assembles panel by panel, and an equation is written term by term.
+- **The agent can watch its own work.** `scripts/film_strip.py` turns any press into a strip of frames, so the agent sees an overlap or a jump and fixes it before you do.
+
+The [live demo](https://voidful.github.io/Slider/) is built this way: one attention step computed on screen, BLEU scores on two language pairs, and the cue list behind an animation, running next to it. How to write one: [scenes and charts](references/scenes-and-charts.md).
+
 ## Install and use
 
 For Codex, install the complete folder in your project's skill directory:
@@ -173,7 +186,9 @@ If a paper, figure, runtime, or browser is unavailable, Slider should identify t
 | Repository health | `python3 scripts/check_skill_health.py` | Syntax, references, and synthetic pipeline/artifact integration |
 | Evidence heuristics | `python3 scripts/audit_research_slides.py --slide-data slide-plan.json --paper-type architecture-heavy` | Potential source/visual/density issues; use the paper's actual type |
 | Browser geometry | `python3 scripts/browser_slide_audit.py deck.html` | Every slide fits the stage with nothing clipped, cut off, or overlapping, and lays out the same at two window sizes |
-| Worst-case layouts | `python3 scripts/test_layout_stress.py` | A 27-slide deck of long, CJK, figure-heavy content passes that audit |
+| Worst-case layouts | `python3 scripts/test_layout_stress.py` | A 31-slide deck of long, CJK, figure-heavy content passes that audit |
+| Motion | `python3 scripts/test_motion.py` | Every effect, scene beat, chart frame, and focus step ends exactly on its static slide, played out or interrupted, forward or back |
+| Motion by eye | `python3 scripts/film_strip.py deck.html --slide 5 --all` | One picture with a row of frames per press, for a person or an agent to read |
 
 The HTML renderer already attempts static and browser checks. Reuse its results instead of repeating the same check on unchanged output. Scientific fidelity still requires reviewing the paper; simulated fullscreen does not establish native fullscreen, projector readability, or real phone pairing.
 

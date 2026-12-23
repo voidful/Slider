@@ -50,6 +50,7 @@ These are representative requests and outcomes to inspect, not text-matching ass
 | “方法那幾張很跳，幫我講清楚。” | Explain clearly: problem, obvious attempt, where it breaks, 怎麼辦, the idea, evidence; thread check written out; numbers unchanged |
 | “用李宏毅老師上課的方式寫講稿。” | Teaching voice in `speakerNote` only; slide faces stay claim titles; notes pass the copy rules; no claim to be him |
 | “Make the motion fit the slides.” | Static deck first, then per-slide overrides from the content map: calm tables and equations, `morph` for a figure that carries over, strong transitions only on accent slides; no override that delays evidence |
+| “Animate how the method works.” | A `scene` with one sentence per beat, drawn as a complete still first; checked with `check_scenes.py` and read as a film strip before handoff; no invented numbers |
 | “No animation, please.” | Preset `none` and no per-slide overrides |
 | “Clean up the wording on these slides.” | Copy rules: protect numbers, names, and citations; fix the biggest problem first; report `audit only` or `delivery pass / validation not run` honestly |
 | “Apply the comments in slide-comments.json.” | Edit each commented field, resolve it, re-render, and list any comment left unapplied with the reason |

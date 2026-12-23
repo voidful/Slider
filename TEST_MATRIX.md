@@ -35,7 +35,7 @@ The roundtrip uses synthetic paper text and images; it verifies integration, not
 ## Layout Stress
 
 - `python3 scripts/test_layout_stress.py` (also run by the health check)
-  - Renders a 27-slide worst-case deck through the HTML template: every classic layout and content block, long English and zh-TW titles and bullets, unbroken URLs and model names, wide 4:1, tall 2:5, and square figures, five to six metrics with long labels, an 8-row table, display math containing `<`, named grid areas, and grid `placement`.
+  - Renders a 31-slide worst-case deck through the HTML template: every classic layout and content block, long English and zh-TW titles and bullets, unbroken URLs and model names, wide 4:1, tall 2:5, and square figures, five to six metrics with long labels, an 8-row table, display math containing `<`, named grid areas, and grid `placement`.
   - Every slide must pass the browser audit above. `--keep DIR` writes the deck for inspection.
 - After changing slide CSS or fitting, also look at the stress deck: `?motion=none&chrome=0#/N` opens slide N without chrome for screenshots.
 
@@ -62,7 +62,7 @@ The roundtrip uses synthetic paper text and images; it verifies integration, not
 ## Request Changes and Focus Steps (HTML deck)
 
 - Press `E`, click a bullet, add a request; double-click the title, change a word, and press Enter. The panel lists both, the button tip shows the count, and **Copy prompt** gives one numbered prompt with slide, field, current text, and the on-screen change. Reload: both requests return and the fixed title stays fixed. **Download deck with my fixes** exports HTML without the open panel.
-- `python3 examples/build_showcase.py --output /tmp/showcase.html`, open slide 2, and press Right: each focus step zooms the figure into the next box and dims the rest, the phone and presenter view show the step's "Now" line, and the step after the last focus clears it. `#/2` (a direct jump) and print show the slide undimmed.
+- `python3 examples/build_showcase.py --output /tmp/showcase.html`, open slide 3, and press Right: each focus step zooms the figure into the next box and dims the rest, the phone and presenter view show the step's "Now" line, and the step after the last focus clears it. The text beside the figure keeps its size. `#/3` (a direct jump) and print show the slide undimmed.
 
 ## Guide and Comments (HTML editor)
 
@@ -86,6 +86,9 @@ The roundtrip uses synthetic paper text and images; it verifies integration, not
 ## Motion Graphics
 
 - `python3 scripts/check_skill_health.py` checks that the Python catalog matches the HTML, React project, and single-file React engines, and that the render marker, `finishMotion()`, audit hook, `MotionStage` snapshot, and PDF `?motion=none` capture remain.
+- `python3 scripts/test_motion.py` (also run by the health check, about 25 seconds) plays every transition, channel effect, scene beat, chart frame, and focus step in Chromium: to the end and interrupted, forward and backward. Each must end identical to motion off, with nothing left behind, and reduced motion must play nothing.
+- `python3 examples/build_showcase.py --output /tmp/showcase.html`, then `python3 scripts/film_strip.py /tmp/showcase.html --slide 5 --all --output /tmp/strip.png`: read each row left to right. One thing moves at a time, nothing overlaps, and every row ends on a complete frame. Repeat for slides 2, 6, 7, 8, and 10 after changing scenes or charts.
+- Scene and chart slides in print, overview, `?handout=notes`, and the presenter window show the finished drawing (the presenter shows the current beat), and Download audience copy removes the notes on beats.
 - Browser smoke test in a visible window; hidden tabs pause the animation timeline.
   - In the HTML deck, press `M`, try each preset, and use Replay on a cover, a split slide with builds, and a metrics slide. In the React project, use Tweaks (`T`). Mount the single-file component in a host app, press `M`, and confirm an outgoing slide keeps its own mood colors.
   - Confirm the next press during a transition finishes it, Left shows the previous slide complete, and each build animates only its target.
