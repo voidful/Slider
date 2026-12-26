@@ -13,6 +13,11 @@ Select checks for the changed behavior. This is a capability matrix, not a comma
 - Use the host skill validator when available for frontmatter and naming.
 - Inspect changed Markdown links and the behavioral scenarios in [skill-maintenance.md](references/skill-maintenance.md). These scenarios are review cases, not a completed independent model benchmark.
 
+## Phone practice and source checks
+
+- `python3 scripts/test_phone_sources.py` runs local Chromium at 320 × 568, 390 × 844 and 740 × 350. It checks touch targets, steps and slides, citation links, table precision, and audience copies.
+- The two-page remote check uses the real message handlers and an in-memory connection. Test actual device pairing and venue connectivity separately.
+
 ## Core Health
 
 - `python3 scripts/check_skill_health.py`

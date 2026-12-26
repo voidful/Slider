@@ -25,6 +25,21 @@ python3 scripts/serve_deck.py
 
 The helper serves the deck at this computer's Wi-Fi address, so the QR code works on a phone on the same network. Serve your own deck the same way: `python3 scripts/serve_deck.py deck.html`. Only the deck and the files it references are shared.
 
+### Rehearse slide 6 on one device
+
+Open the [practice view](https://voidful.github.io/Slider/?practice&ui=en#/6/0) on a phone or in a narrow browser window. Tap **Next** twice, then **Back**. The timer, notes, and previews follow each step on this device. Practice opens without pairing and does not control a projector. To try your own HTML deck, add `?practice` to its URL.
+
+Open **Check sources** above the notes. On the desktop, press `N` for the same panel. The [text handout](https://voidful.github.io/Slider/?handout#slide-6) also links to the paper.
+
+The example uses selected rows from [Vaswani et al., arXiv v7, Table 2, p. 8](https://arxiv.org/pdf/1706.03762v7#page=8). Compare Transformer (big) with the ConvS2S ensemble on WMT 2014. Higher BLEU is better.
+
+| Translation | Transformer (big) | ConvS2S ensemble | Difference in BLEU |
+| --- | ---: | ---: | ---: |
+| English → German | 28.4 | 26.36 | +2.04 |
+| English → French | 41.8 | 41.29 | +0.51 |
+
+For French, $6.1 on that page and [the conference paper's Table 2](https://papers.nips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=8) give 41.0 instead, changing the difference to −0.29. Cite the version and the table you used. The video above predates this clarification.
+
 ## Present from your phone
 
 <img src="assets/readme/phone-present.jpg" alt="Phone remote: notes, timer, previews, and Back and Next" width="260" align="right">

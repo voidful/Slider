@@ -25,6 +25,21 @@ python3 scripts/serve_deck.py
 
 這個指令會用電腦在 Wi-Fi 上的位址開啟簡報，同一個網路裡的手機掃 QR code 就能連上。自己的簡報也一樣：`python3 scripts/serve_deck.py deck.html`。它只會分享簡報本身和簡報引用到的檔案。
 
+### 先用一台裝置練習第 6 張
+
+手機或電腦都能開啟[單機練習](https://voidful.github.io/Slider/?practice&ui=zh-Hant#/6/0)。按兩次「下一步」再按「上一步」，觀察數字、講稿和下一拍預覽。練習時無需配對，只控制本頁。自己的 HTML 簡報也能在網址後加 `?practice`。
+
+展開講稿上方的「核對出處」就能看到比較條件及論文連結。電腦上按 `N` 也能找到，聽眾可用[文字講義](https://voidful.github.io/Slider/?handout#slide-6)核對。
+
+示範取自 [Vaswani 等人的 arXiv 第 7 版第 8 頁表 2](https://arxiv.org/pdf/1706.03762v7#page=8)，選列 WMT 2014 的結果，BLEU 越高越好。
+
+| 翻譯方向 | Transformer (big) | ConvS2S ensemble | 相差幾個 BLEU 點 |
+| --- | ---: | ---: | ---: |
+| 英翻德 | 28.4 | 26.36 | +2.04 |
+| 英翻法 | 41.8 | 41.29 | +0.51 |
+
+同頁第 6.1 節與[會議論文表 2](https://papers.nips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=8)的英翻法數值是 41.0，差距會變成 −0.29。引用時請註明版本與表號。上方預覽影片錄製於這項註記加入之前。
+
 ## 用手機上台
 
 <img src="assets/readme/phone-present.jpg" alt="手機遙控器：講者備註、計時、投影片預覽與上一步、下一步按鈕" width="260" align="right">

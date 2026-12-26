@@ -96,9 +96,9 @@ def showcase_slides() -> list[dict]:
          "speakerNote": "Every number on this slide is computed from the vectors it shows, so anyone in the room can check it."},
         {"title": "Transformer against earlier results", "accent": True, "contentBlocks": [
             {"type": "label", "content": "A result"},
-            {"type": "heading", "content": "One Transformer beats every earlier ensemble"},
+            {"type": "heading", "content": "The BLEU gap changes with the language pair"},
             bleu_chart()],
-         "speakerNote": "Give the chart the numbers and it plays the argument: earlier results first, then the new one passes them and the gap is measured."},
+         "speakerNote": "Compare Transformer (big) with the ConvS2S ensemble. For French, the sign of the gap depends on the version. Open the source before quoting it."},
         {"title": "The learning rate schedule", "contentBlocks": [
             {"type": "label", "content": "A curve"},
             {"type": "heading", "content": "Warm up for 4,000 steps, then decay"},

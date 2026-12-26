@@ -2708,7 +2708,7 @@ function createScenes<C extends { S: (ms: number) => number }>(kit: SceneKit<C>)
       const a = old.cells[f];
       const b = best.cells[f];
       const diff = b.value - a.value;
-      const measured = `${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff).toFixed(Math.min(a.decimals, b.decimals))}${percent ? " pts" : unit}`;
+      const measured = `${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff).toFixed(Math.min(100, Math.max(a.decimals, b.decimals)))}${percent ? " pts" : unit}`;
       return { old, best, a: a.value, b: b.value, text: typeof c.delta === "string" && f === frames.length - 1 ? c.delta : measured };
     });
     const gapWidth = (text: string) => widthOf(text, size + 2, 800) + 22;

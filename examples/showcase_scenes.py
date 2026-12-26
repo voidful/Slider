@@ -236,9 +236,13 @@ def bleu_chart() -> dict:
     printed = {26.30: "26.30"}
     frame = lambda col: [{"label": row[0], "value": printed.get(row[col], str(row[col])), "highlight": row[0].startswith("Transformer")} for row in rows if row[col] is not None]
     return {"type": "chart", "content": {
-        "kind": "hbar", "x": {"label": "BLEU on newstest2014 (higher is better)"}, "frames": [{"name": "English → German", "data": frame(1)}, {"name": "English → French", "data": frame(2)}],
-        "source": f"{VASWANI}, Table 2",
-        "notes": ["Everything before the Transformer first. The best is an ensemble, at 26.36.", "One Transformer, not an ensemble, reaches 28.4.", "The same rows on English–French: the order holds, the gap is smaller, and ByteNet reported no score."]}}
+        "kind": "hbar", "x": {"label": "BLEU on newstest2014 (higher is better)"}, "frames": [{"name": "English → German", "data": frame(1)}, {"name": "English → French · Table 2 reports 41.8, §6.1 reports 41.0", "data": frame(2)}],
+        "source": "arXiv:1706.03762v7 · Table 2, p. 8",
+        "sourceUrl": "https://arxiv.org/pdf/1706.03762v7#page=8",
+        "sourceNote": "Vaswani et al. Selected WMT 2014 results in BLEU, higher is better. Transformer (big) vs ConvS2S ensemble. "
+                      "EN–DE 28.4 − 26.36 = +2.04. EN–FR 41.8 − 41.29 = +0.51 in this table. "
+                      "Section 6.1 and the NeurIPS 2017 table give 41.0, a gap of −0.29 instead.",
+        "notes": ["Everything before the Transformer first. The best is an ensemble, at 26.36.", "One Transformer, not an ensemble, reaches 28.4.", "Read EN–FR from arXiv v7 Table 2. Its prose and the conference table disagree. ByteNet reports no EN–FR result."]}}
 
 
 def warmup_chart() -> dict:

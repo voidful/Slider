@@ -80,12 +80,16 @@ An element that enters in any beat is hidden until then. Everything else is visi
 
 ```json
 {"type": "chart", "content": {
-  "kind": "hbar", "source": "Vaswani et al. 2017, Table 2", "delta": true,
+  "kind": "hbar", "source": "Vaswani et al., arXiv v7, Table 2, p. 8", "delta": true,
+  "sourceUrl": "https://arxiv.org/pdf/1706.03762v7#page=8",
+  "sourceNote": "WMT 2014 BLEU. The EN–FR table value is 41.8, while section 6.1 and the conference paper give 41.0.",
   "frames": [
     {"name": "English → German", "data": [{"label": "ConvS2S ensemble", "value": 26.36}, {"label": "Transformer (big)", "value": 28.4, "highlight": true}]},
     {"name": "English → French", "data": [{"label": "ConvS2S ensemble", "value": 41.29}, {"label": "Transformer (big)", "value": 41.8, "highlight": true}]}
   ]}}
 ```
+
+The [arXiv v7 table](https://arxiv.org/pdf/1706.03762v7#page=8) gives gaps of +2.04 and +0.51 BLEU. The [conference table](https://papers.nips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=8) would give −0.29 for English–French. Name which one you used.
 
 The order of motion is the argument. The baselines arrive first, a dashed line marks the best of them, and the next press sends the highlighted row past it and measures the gap. Another frame changes every bar to the next metric on the same axis.
 
@@ -101,9 +105,10 @@ The order of motion is the argument. The baselines arrive first, a dashed line m
 | `pace` | `"once"` plays everything on arrival instead of holding the highlight for the next press |
 | `notes` | The line to say at each press, in order |
 | `source`, `caption`, `alt` | `source` is required. Without `alt`, the description lists the values |
+| `sourceUrl`, `sourceNote` | Optional for HTML charts and scenes. Use an absolute HTTPS link and a short public note with the dataset, comparator or caveat. Both appear in the phone and presenter source panel and in the text handout. Keep private cues in `speakerNote`. |
 | `size`, `height` | `"half"` for a column (automatic with `placement` left or right); height in chart units |
 
-Highlight the row the title is about, and only that one. The gap badge is computed from the values you pass and keeps their decimals, so check it against the paper's own claim. Keep at most 10 rows or 5 series, and leave the rest to the paper.
+Highlight the row the title is about, and only that one. The gap badge is computed from the values you pass and keeps the greater number of decimal places in the two printed values, so check it against the paper's own claim. Keep at most 10 rows or 5 series, and leave the rest to the paper.
 
 ## In the React targets
 

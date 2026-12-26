@@ -86,6 +86,7 @@ def blocks() -> list[dict]:
                                                                {"cues": [{"effect": "camera", "region": [0, 0, 200, 100]}, {"target": "#t", "effect": "dim"}]}]}},
         {"type": "scene", "content": {"svg": "<svg><rect/></svg>", "beats": ["rect"]}},
         chart(kind="hbar", unit="%", pace="once", lowerIsBetter=True, delta="half", data=[row("一個很長的中文標籤用來測試斷行的行為", "12.50"), row("Ours", "6.25", highlight=True), row("Missing", None)]),
+        chart(kind="hbar", data=[row("A", "26.36"), row("B", "28.4", highlight=True)]),
         chart(kind="bar", data=[row("Loss", -3), row("Gain with a long label", 4), row("Even", 0)]),
         chart(kind="dot", min=50, max=100, frames=[{"name": "A", "data": [row("Old", 60), row("New", 88, highlight=True)]}, {"name": "B", "data": [row("Old", 71), row("Late", 75), row("New", 90, highlight=True)]}]),
         chart(kind="line", pace="once", x={"scale": "log", "label": "tokens"}, y={"label": "loss", "unit": "%"}, series=[{"name": "s1", "points": [[10, 3], [100, 2], [1000, 1.5]]}, {"name": "s2", "points": [[10, 3.2], [100, 2.1], [1000, 1.52]]}]),
@@ -175,7 +176,8 @@ TEXTS = ["$5M to $10M", "$x_t$ and $y$", "costs \\$5", "$$a+b$$ tail", "\\(p < 0
 
 def compare_engines(browser: str) -> dict:
     """Run scene.ts inside the HTML deck and compare it with the engine it was ported from."""
-    source = "import{stripTypeScriptTypes}from'node:module';let s='';for await(const c of process.stdin)s+=c;process.stdout.write(stripTypeScriptTypes(s))"
+    # Decode the input as a single stream, even when a CJK character spans two pipe reads.
+    source = "import{stripTypeScriptTypes}from'node:module';import{readFileSync}from'node:fs';const s=readFileSync(0,'utf8');process.stdout.write(stripTypeScriptTypes(s))"
     node = shutil.which("node")
     math = region(SHARED["math"], "math").split("function hasMath")[0].replace("splitMath", "reactSplit").replace("equationSource", "reactEquation").replace("MATH_CLOSE", "REACT_CLOSE")
     labels = "\n".join(re.findall(r"^const (?:LAYOUT_LABELS|LABEL_WORDS).*?;$", region(SHARED["slide labels"], "slide labels"), re.S | re.M)).replace("const LAYOUT_LABELS", "const REACT_LABELS").replace("const LABEL_WORDS", "const REACT_WORDS")

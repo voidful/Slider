@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phone practice and traceable charts
+
+- Add `?practice` to rehearse an HTML deck on one device. Check sources in phone notes, the presenter window, the notes drawer or the text handout.
+- The live demo names the version behind its BLEU chart and shows where the table and prose disagree.
+- All three renderers preserve differences such as 28.4 − 26.36 = +2.04. Short landscape screens keep the navigation buttons above the bottom bar.
+- Compact layouts reduce cell padding on dense tables so all rows and captions fit.
+
 ### Controls in Chinese
 
 - **The controls of all three outputs now speak Traditional and Simplified Chinese** besides English: toolbars, panels, and the presenter window, and in the HTML deck also the editor, the Guide, and the phone remote. They follow the browser's language, and a Chinese deck opens with Chinese controls. Help (`?`) has a switch, the phone has one under More, and `?ui=zh-Hant`, `?ui=zh-Hans`, or `?ui=en` sets it in the address.
