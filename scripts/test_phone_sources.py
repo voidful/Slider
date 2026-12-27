@@ -62,6 +62,18 @@ PROBE = """<!doctype html><meta charset="utf-8"><body>
       id("mp-back").click();
       check(win.eval("state.currentSlide")===0&&id("practice-exit").href.endsWith("#/1"),"return to slide");
       check(!win.eval('sourceDetails({sourceUrl:"invalid"})'),"invalid source became a link");
+      const jump=id("practice-jump");
+      check(canTap(jump)&&jump.options[1].text.includes("Closing"),w+" slide picker");
+      jump.value="2";
+      jump.dispatchEvent(new win.Event("change"));
+      check(win.eval("state.currentSlide")===1&&id("practice-exit").href.endsWith("#/2"),"jump by title");
+      const key=k=>doc.body.dispatchEvent(new win.KeyboardEvent("keydown",{key:k,bubbles:true,cancelable:true}));
+      key("1");key("Escape");key("Enter");
+      check(win.eval("state.currentSlide")===1,w+" cancel jump");
+      key("1");key("Enter");
+      check(win.eval("state.currentSlide===0&&state.currentBuild===0")&&jump.value==="1","jump to first build");
+      key("9");key("Enter");
+      check(win.eval("state.currentSlide===0&&state.currentBuild===0"),"ignore missing page");
       win.frameElement.remove();
     }
     const desktop=await open("ui=en#/1/0",1200,675);

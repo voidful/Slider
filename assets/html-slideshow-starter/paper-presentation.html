@@ -308,7 +308,14 @@ button.active{background:rgba(220,38,38,.12);color:#dc2626}
 .remote-controller-mode .mobile-controller{display:flex;width:100%}
 .practice-bar{display:none}
 .phone-practice .practice-bar{position:fixed;inset:auto 0 0;z-index:41;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 14px calc(4px + env(safe-area-inset-bottom));background:#15223c;font-size:14px;color:#dbeafe}
+.practice-bar strong{font-size:13px;line-height:1.25}
 .practice-bar a{color:#fff;white-space:nowrap;line-height:44px;text-decoration:underline;text-underline-offset:3px}
+.practice-picker{position:relative;flex:none;display:grid;place-items:center;min-width:74px;min-height:44px;border-radius:10px;background:#334665;color:white;font-weight:650}
+.practice-picker select{position:absolute;inset:0;width:100%;height:100%;font-size:16px;opacity:0;cursor:pointer}
+.practice-picker:focus-within{outline:2px solid white;outline-offset:2px}
+.practice-picker [role=status]::after{content:" ▾"}
+.practice-picker [data-typing]::after{content:" ↵"}
+@media(max-width:360px){.phone-practice .practice-bar{padding-inline:10px}.practice-bar strong{font-size:12px}}
 .phone-practice .mobile-tabs,.phone-practice .mobile-bar,.phone-practice .mp-tools .mp-group:last-child{display:none}
 .mobile-controller button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer}
 /* the deck's own button styles (pill radius, hover and red active tint) do not belong in the remote */
@@ -1073,7 +1080,14 @@ body.edit-mode .progress{display:none}
     </header>
     <div class="mobile-conn-hint" id="mobile-conn-hint" role="status" aria-live="polite" hidden></div>
 
-    <div class="practice-bar"><strong>Practice only · no projector</strong><a id="practice-exit" href="?">Back to deck</a></div>
+    <div class="practice-bar">
+      <strong>Practice only · no projector</strong>
+      <label class="practice-picker">
+        <span role="status" id="practice-number">Jump</span>
+        <select id="practice-jump" aria-label="Jump to slide"></select>
+      </label>
+      <a id="practice-exit" href="?">Back to deck</a>
+    </div>
     <nav class="mobile-tabs" aria-label="Remote sections">
       <button type="button" class="mobile-tab active" data-mobile-tab="control"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Present</span></button>
       <button type="button" class="mobile-tab" data-mobile-tab="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg><span>Mark</span></button>
@@ -1515,6 +1529,8 @@ const UI_WORDS={
   "Check sources ({n})": ["核對出處（{n}）", "核对出处（{n}）"],
   "Open the cited page": ["開啟引用頁面", "打开引用页面"],
   "Practice on this device": ["在此裝置練習", "在此设备练习"],
+  "Jump": ["跳到", "跳到"],
+  "Jump to slide": ["跳到指定投影片", "跳到指定幻灯片"],
   "Practice only · no projector": ["單機練習 · 未連投影幕", "单机练习 · 未连投影幕"],
   "Back to deck": ["回到簡報", "返回演示文稿"],
   "Slide Remote": ["簡報遙控器", "演示文稿遥控器"],
@@ -4801,6 +4817,7 @@ function syncRemoteState(){
   if(document.body.classList.contains("phone-practice")){
     updateMobileUI(remotePayload());
     document.getElementById("practice-exit").href=practiceUrl(false);
+    document.getElementById("practice-jump").value=String(state.currentSlide+1);
     return;
   }
   if(!remoteState.connections.length)return;
@@ -7904,9 +7921,44 @@ if(phonePractice()&&slides.length){
   bindMobilePresent();
   document.getElementById("mp-back").addEventListener("click",()=>mobileNav(-1));
   document.getElementById("mp-forward").addEventListener("click",()=>mobileNav(1));
+
+  // Practice always opens the first build of the chosen slide. A native
+  // picker keeps long titles and touch/keyboard navigation in the browser.
+  const picker=document.getElementById("practice-jump"),hint=document.getElementById("practice-number");
+  slides.forEach((slide,i)=>picker.add(new Option(`${i+1}. ${slide.title||ui("Untitled")}`,String(i+1))));
+  let digits="",expiry;
+  function pending(value){
+    clearTimeout(expiry);
+    digits=value;
+    hint.toggleAttribute("data-typing",Boolean(value));
+    hint.textContent=value||ui("Jump");
+    if(value)expiry=setTimeout(()=>pending(""),4000);
+  }
+  function jump(n){
+    pending("");
+    if(n>=1&&n<=slides.length)goTo(n-1,"jump",0);
+    else{
+      hint.textContent=`1–${slides.length}`;
+      expiry=setTimeout(()=>pending(""),2000);
+    }
+  }
+  picker.addEventListener("change",()=>jump(Number(picker.value)));
+  window.addEventListener("pointerdown",()=>pending(""),true);
+  window.addEventListener("blur",()=>pending(""));
   window.addEventListener("keydown",event=>{
     if(event.metaKey||event.ctrlKey||event.altKey)return;
     event.stopImmediatePropagation();
+    if(event.isComposing||event.target.closest?.("input,select,textarea,[contenteditable]"))return;
+    if(/^[0-9]$/.test(event.key)){
+      event.preventDefault();
+      if(digits.length<=String(slides.length).length)pending((digits+event.key).replace(/^0+(?=\d)/,""));
+      return;
+    }
+    if(digits){
+      if(event.key==="Enter"){event.preventDefault();jump(Number(digits));return}
+      if(event.key==="Backspace"){event.preventDefault();pending(digits.slice(0,-1));return}
+      pending("");
+    }
     if(["ArrowLeft","ArrowRight","PageUp","PageDown"].includes(event.key)){
       event.preventDefault();
       mobileNav(["ArrowLeft","PageUp"].includes(event.key)?-1:1);

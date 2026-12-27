@@ -27,7 +27,7 @@ The helper serves the deck at this computer's Wi-Fi address, so the QR code work
 
 ### Rehearse slide 6 on one device
 
-Open the [practice view](https://voidful.github.io/Slider/?practice&ui=en#/6/0) on a phone or in a narrow browser window. Tap **Next** twice, then **Back**. The timer, notes, and previews follow each step on this device. Practice opens without pairing and does not control a projector. To try your own HTML deck, add `?practice` to its URL.
+Open the [practice view](https://voidful.github.io/Slider/?practice&ui=en#/6/0) on a phone or in a narrow browser window. Tap **Next** twice, then **Back**. To find another slide without stepping through every animation, tap **Jump** and choose its title. With a keyboard, type a slide number and press Enter to start at its first build. Press Esc to cancel. The timer, notes, and previews follow each step on this device. Practice opens without pairing and does not control a projector. To try your own HTML deck, add `?practice` to its URL.
 
 Open **Check sources** above the notes. On the desktop, press `N` for the same panel. The [text handout](https://voidful.github.io/Slider/?handout#slide-6) also links to the paper.
 

@@ -27,7 +27,7 @@ python3 scripts/serve_deck.py
 
 ### 先用一台裝置練習第 6 張
 
-手機或電腦都能開啟[單機練習](https://voidful.github.io/Slider/?practice&ui=zh-Hant#/6/0)。按兩次「下一步」再按「上一步」，觀察數字、講稿和下一拍預覽。練習時無需配對，只控制本頁。自己的 HTML 簡報也能在網址後加 `?practice`。
+手機或電腦都能開啟[單機練習](https://voidful.github.io/Slider/?practice&ui=zh-Hant#/6/0)。按兩次「下一步」再按「上一步」，觀察數字、講稿和下一拍預覽。想直接到某一張，按「跳到」依標題選擇，或用鍵盤輸入頁碼再按 Enter。會從該頁第一個動作前開始，輸入時按 Esc 可取消。練習時無需配對，只控制本頁。自己的 HTML 簡報也能在網址後加 `?practice`。
 
 展開講稿上方的「核對出處」就能看到比較條件及論文連結。電腦上按 `N` 也能找到，聽眾可用[文字講義](https://voidful.github.io/Slider/?handout#slide-6)核對。
 
