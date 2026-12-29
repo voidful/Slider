@@ -680,6 +680,18 @@ const slideData: Slide[] = [
 const animationCSS = `
 :root {
   --spring: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Motion discipline tokens; mirror MOTION_TOKENS below. */
+  --motion-stagger-item:65ms;
+  --motion-stagger-line:80ms;
+  --motion-overlap:320ms;
+  --motion-near-still:400ms;
+  --motion-hold-result:800ms;
+  --motion-exit-min:400ms;
+  --motion-travel-min:600ms;
+  --motion-ease-out:cubic-bezier(.22,1,.36,1);
+  --motion-ease-expo:cubic-bezier(.16,1,.3,1);
+  --motion-ease-in-out:cubic-bezier(.65,0,.35,1);
+  --motion-ease-in:cubic-bezier(.55,0,1,.45);
   --noise-url: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -3488,6 +3500,8 @@ const Motion = (() => {
     const at = (t: number) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + ((zeta * w) / wd) * Math.sin(wd * t));
     return `linear(${Array.from({ length: 33 }, (_, i) => (i === 32 ? 1 : +at(i / 32).toFixed(4))).join(",")})`;
   }
+  /* Motion discipline tokens (ms): one vocabulary across all three engines. Item/line staggers stay in 50-80ms; transitions overlap 200-500ms with no empty frame; a result holds 600-1000ms before the next move; exits take at least 400ms and a move across more than half the stage at least 600ms. See references/motion-graphics.md. */
+  const MOTION_TOKENS = { staggerItem: 65, staggerLine: 80, overlap: 320, nearStill: 400, holdResult: 800, holdReadBase: 500, exitMin: 400, travelMin: 600, springZeta: 0.82, popZeta: 0.6 };
   const EASE = { out: "cubic-bezier(.22,1,.36,1)", expo: "cubic-bezier(.16,1,.3,1)", inOut: "cubic-bezier(.65,0,.35,1)", in: "cubic-bezier(.55,0,1,.45)", soft: "cubic-bezier(.33,1,.68,1)", card: "cubic-bezier(.215,.61,.355,1)", spring: spring(0.82, "cubic-bezier(.22,1,.36,1)"), pop: spring(0.6, "cubic-bezier(.34,1.56,.64,1)") };
   const easeOf = (name?: string): string | undefined => (name ? (EASE as Record<string, string>)[name] : undefined);
   type PlayChannel = MotionChannel | "scene"; // a scene follows the media setting, but directs itself
@@ -3823,10 +3837,10 @@ const Motion = (() => {
   const fxSoft: Fx = (el, t, ctx) => {
     const split = splitLines(el);
     const lines = split ? split.lines : [el];
-    const make = () => lines.map((line, i) => animate(line, [{ opacity: 0, transform: "translateY(10px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: ctx.S(900), delay: ctx.S(t + i * 150), easing: EASE.out }));
+    const make = () => lines.map((line, i) => animate(line, [{ opacity: 0, transform: "translateY(10px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: ctx.S(900), delay: ctx.S(t + i * MOTION_TOKENS.staggerLine), easing: EASE.out }));
     if (split) trackSplit(split, make);
     else make();
-    return t + (lines.length - 1) * 150 + 900;
+    return t + (lines.length - 1) * MOTION_TOKENS.staggerLine + 900;
   };
   const fxRise: Fx = (el, t, ctx) => {
     const split = splitText(el, { mask: true });
@@ -3887,14 +3901,14 @@ const Motion = (() => {
         const bottom = top.cloneNode(true) as HTMLElement;
         bottom.className = "mo-half mo-bottom";
         line.append(top, bottom);
-        const timing = { duration: ctx.S(880), delay: ctx.S(t + i * 90), easing: EASE.expo };
+        const timing = { duration: ctx.S(880), delay: ctx.S(t + i * MOTION_TOKENS.staggerLine), easing: EASE.expo };
         return [
           animate(top, [{ opacity: 0, transform: "translateX(-26%)" }, { opacity: 1, transform: "none" }], timing),
           animate(bottom, [{ opacity: 0, transform: "translateX(26%)" }, { opacity: 1, transform: "none" }], timing),
         ];
       }),
     );
-    return t + (split.blocks.length - 1) * 90 + 880;
+    return t + (split.blocks.length - 1) * MOTION_TOKENS.staggerLine + 880;
   };
   const glyph = (ch: string) => {
     const pool = /\d/.test(ch) ? GLYPHS.digit : /[A-Za-z]/.test(ch) ? GLYPHS.latin : CJK.test(ch) ? GLYPHS.cjk : GLYPHS.other;
@@ -3954,8 +3968,8 @@ const Motion = (() => {
   const fxLines: Fx = (el, t, ctx) => {
     const split = splitLines(el, { mask: true });
     if (!split) return fxFadeUp(el, t, ctx);
-    trackSplit(split, () => split.lines.map((line, i) => animate(line, [{ transform: "translateY(118%) rotate(2.5deg)" }, { transform: "none" }], { duration: ctx.S(820), delay: ctx.S(t + i * 110), easing: EASE.expo })));
-    return t + (split.lines.length - 1) * 110 + 820;
+    trackSplit(split, () => split.lines.map((line, i) => animate(line, [{ transform: "translateY(118%) rotate(2.5deg)" }, { transform: "none" }], { duration: ctx.S(820), delay: ctx.S(t + i * MOTION_TOKENS.staggerLine), easing: EASE.expo })));
+    return t + (split.lines.length - 1) * MOTION_TOKENS.staggerLine + 820;
   };
   const TEXT_FX: Record<string, Fx> = { "fade-up": fxFadeUp, rise: fxRise, blur: fxBlur, spread: fxSpread, merge: fxMerge, scramble: fxScramble, typewriter: fxTypewriter, lines: fxLines, soft: fxSoft };
 
@@ -4922,7 +4936,7 @@ const Motion = (() => {
         band.style.background = "var(--accent)";
         band.style.background = color;
         c.under.appendChild(band);
-        c.add(animate(band, frames, { duration: c.S(860), delay: c.S(i * 90), easing: "linear", fill: "both" }));
+        c.add(animate(band, frames, { duration: c.S(860), delay: c.S(i * MOTION_TOKENS.staggerLine), easing: "linear", fill: "both" }));
       });
       c.add(animate(c.incoming, frames, { duration: c.S(860), delay: c.S(190), easing: "linear" }));
       return 560;

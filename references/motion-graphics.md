@@ -17,6 +17,20 @@ Presets animate what is already on the slide. To author an animation, a drawing 
 - **Static surfaces:** thumbnails, overview, presenter and phone previews, printing (`beforeprint`), and React PDF export.
 - **Reduced motion:** `prefers-reduced-motion: reduce` gives instant cuts and no entrance motion.
 
+## Motion discipline
+
+Presets choose which effects play; this discipline decides whether they feel smooth. It is declared once as `MOTION_TOKENS` in all three engines (mirrored as `--motion-*` CSS variables) and checked by `scripts/check_motion_discipline.py`, which the health check runs. Change a token in every engine or not at all.
+
+**One vocabulary.** Entrances land on one spring curve (damping ratio 0.82, a small overshoot), cards, steps, and chart parts on one pop spring (0.6), exits on one ease-in, and a move through several poses on one continuous curve — never separately eased segments chained together, which stop dead at every join. Related parts share a curve. Item and line staggers step 50–80 ms (`staggerItem` 65, `staggerLine` 80); a slower step makes content trickle instead of arriving as one gesture. A move across more than half the stage takes at least 600 ms and an exit at least 400 ms; a few-frame whip reads as a stutter.
+
+**Rhythm and holds.** Builds set the pacing, and pacing is mostly stillness. After a reveal settles, the line stays readable for about 0.5 s + CJK characters ÷ 4.5, or 0.5 s + English words ÷ 3 (12 CJK characters ≈ 3.2 s, 9 English words ≈ 3.5 s) before the speaker is expected to move on; write speaker notes and build steps to that dwell, and cut copy rather than the hold. After a result lands — a number stops, a bar reaches its value, a check draws — hold 0.6–1.0 s (`holdResult`) before the next move, and keep a near-still of 0.3–0.5 s (`nearStill`) before a reveal and before the moment it lands. One slide, one lead action: everything else waits or supports it. To fit a talk length, change holds and slide count, never speed an action up; `speed` above 1 is for rehearsal, not for cramming. `check_motion_discipline.py --slide-data plan.json` reports each slide's minimum dwell and flags slides too dense to hold.
+
+**Continuity at every cut.** Hand something over: the object a slide ends on is what the next starts from. Carry a shared figure, metric, or title with `morph`; let `flow` move shared elements to their new place; or author the handoff (a title underline extends into the chart axis, the headline number becomes the next slide's subject). Incoming motion starts 0.2–0.5 s (`overlap`) before the outgoing exit ends, so no frame is bare background, and every in-between frame is clean: the old layout is gone, or plainly fading under the new one, before new type rises — no half-grown word over a ghost. A break (hard cut, `wipe`, `curtain`, `zoom`, `glitch`, `pixel`) reads as a break only at a section turn or an accent slide; stacked breaks, or a break hiding a jump between unrelated layouts, read as noise.
+
+**Stillness and weight.** While the audience reads, nothing drifts, bobs, breathes, or slowly zooms; ambient motion belongs to at most one or two accent slides and is named as such. Every motion has a visible cause (a press, a line arriving, a beat) and settles completely. Weight follows material: rigid type, logos, and numbers take at most the spring's small overshoot and never squash; soft shapes may squash around their contact point; a trailing part (an arrow, a ribbon, a highlight sweep) settles after the body it follows. Add a small anticipation or an arc instead of a straight path only where it makes the action easier to follow.
+
+**One camera.** The deck has one stage path, not a fresh push-in per slide. Focus steps travel it: the camera starts moving just before the action it serves, is still while the speaker clicks and while the audience reads, and pulls back as it travels so the audience keeps its place. Cards and figures move locally; they do not each bring their own camera.
+
 ## Presets
 
 | Preset | Transition | Accent transition | Titles | Hero titles | Body | Figures | Numbers | Use for |
@@ -176,11 +190,12 @@ Rules:
 - `test_motion.py` plays every effect, scene beat, chart frame, and focus step in a real browser, to the end and interrupted, forward and backward, and compares the result with motion off. `check_skill_health.py` runs it.
 - Use `?motion=none` for static captures. Printing and React `npm run export:pdf` show every slide at its last step without it.
 - `check_skill_health.py` verifies that the Python catalog matches all three engines and that the motion hooks remain.
+- `check_motion_discipline.py` verifies that `MOTION_TOKENS` and the `--motion-*` variables agree across the three engines, staggers stay within 50–80 ms, and no endless ambient loop or `transition: all` returns. With `--slide-data` it audits a plan's reading dwell and break transitions.
 - Check motion itself in a visible browser window. Hidden or background tabs pause the animation timeline until they become visible.
 
 ## Maintenance
 
-The engines live in the HTML template's `MOTION GRAPHICS` section, in `assets/react-project-starter/src/lib/motion.ts` with `src/components/MotionStage.tsx`, and in `assets/react-slideshow-starter/App.tsx` (a `Motion` IIFE with `MotionStage` and `MotionPanel`; it mirrors `motion.ts` with that file's selectors). The renderer's catalog is in `scripts/render_slideshow_artifact.py`. To add an effect, implement it in all three engines, add the id to every catalog, and document it here. Focus steps have a second engine in `src/lib/focus.ts` for both React targets.
+The engines live in the HTML template's `MOTION GRAPHICS` section, in `assets/react-project-starter/src/lib/motion.ts` with `src/components/MotionStage.tsx`, and in `assets/react-slideshow-starter/App.tsx` (a `Motion` IIFE with `MotionStage` and `MotionPanel`; it mirrors `motion.ts` with that file's selectors). The renderer's catalog is in `scripts/render_slideshow_artifact.py`. To add an effect, implement it in all three engines, add the id to every catalog, and document it here. To change timing feel, edit `MOTION_TOKENS` and the `--motion-*` variables in all three engines together; `check_motion_discipline.py` fails when they drift. Focus steps have a second engine in `src/lib/focus.ts` for both React targets.
 
 Scenes and charts have two engines: the HTML template, and `assets/react-project-starter/src/lib/scene.ts` for React. The code between the `start` and `end` markers in `scene.ts`, `focus.ts`, `math.tsx`, `labels.ts`, `interfaceLanguage.tsx`, `deckLocation.ts`, `ContentBlocks.tsx`, and the block styles is repeated word for word in the single-file component. Edit it in the project, then run `python3 scripts/test_react_scenes.py --sync`: it copies every region and checks that both engines compile and play every block the same way. `scripts/check_scenes.py` mirrors the effect names and chart kinds.
 

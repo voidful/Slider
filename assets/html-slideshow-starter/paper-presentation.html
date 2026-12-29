@@ -10,7 +10,7 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
-:root{--bg:#f5f5f4;--frame:#fff;--text:#1a1a2e;--muted:#4a4a6a;--border:#e2e8f0;--accent:#2563eb;--accent-bg:rgba(37,99,235,.07);--positive:#047857;--positive-bg:rgba(5,150,105,.07);--negative:#dc2626;--negative-bg:rgba(220,38,38,.07);--neutral:#6b7280;--panel:#fafafa;--toolbar-bg:#fff;--toolbar-text:#111;--toolbar-muted:#52525b;--toolbar-border:rgba(17,17,17,.16);--toolbar-hover:rgba(17,17,17,.08);--toolbar-active:#dc2626;--toolbar-active-bg:rgba(220,38,38,.16);--toolbar-shadow:0 12px 30px rgba(0,0,0,.14);--slide-w:1200;--slide-h:675;--col-size:40%}
+:root{--bg:#f5f5f4;--frame:#fff;--text:#1a1a2e;--muted:#4a4a6a;--border:#e2e8f0;--accent:#2563eb;--accent-bg:rgba(37,99,235,.07);--positive:#047857;--positive-bg:rgba(5,150,105,.07);--negative:#dc2626;--negative-bg:rgba(220,38,38,.07);--neutral:#6b7280;--panel:#fafafa;--toolbar-bg:#fff;--toolbar-text:#111;--toolbar-muted:#52525b;--toolbar-border:rgba(17,17,17,.16);--toolbar-hover:rgba(17,17,17,.08);--toolbar-active:#dc2626;--toolbar-active-bg:rgba(220,38,38,.16);--toolbar-shadow:0 12px 30px rgba(0,0,0,.14);--slide-w:1200;--slide-h:675;--col-size:40%;--motion-stagger-item:65ms;--motion-stagger-line:80ms;--motion-overlap:320ms;--motion-near-still:400ms;--motion-hold-result:800ms;--motion-exit-min:400ms;--motion-travel-min:600ms;--motion-ease-out:cubic-bezier(.22,1,.36,1);--motion-ease-expo:cubic-bezier(.16,1,.3,1);--motion-ease-in-out:cubic-bezier(.65,0,.35,1);--motion-ease-in:cubic-bezier(.55,0,1,.45)}
 *{box-sizing:border-box;margin:0}
 /* The stage is a fixed 1200×675 canvas scaled as a whole; a browser's default font size must not reflow it. */
 html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -2565,6 +2565,8 @@ function motionSpring(zeta,fallback){
 }
 MOTION_EASE.spring=motionSpring(.82,"cubic-bezier(.22,1,.36,1)");
 MOTION_EASE.pop=motionSpring(.6,"cubic-bezier(.34,1.56,.64,1)");
+/* Motion discipline tokens (ms): one vocabulary across all three engines. Item/line staggers stay in 50-80ms; transitions overlap 200-500ms with no empty frame; a result holds 600-1000ms before the next move; exits take at least 400ms and a move across more than half the stage at least 600ms. See references/motion-graphics.md. */
+const MOTION_TOKENS={ staggerItem: 65, staggerLine: 80, overlap: 320, nearStill: 400, holdResult: 800, holdReadBase: 500, exitMin: 400, travelMin: 600, springZeta: 0.82, popZeta: 0.6 };
 const MOTION_GAPS={kicker:70,title:120,hero:150,text:110,media:150,group:95,emphasis:110,scene:200};
 const MOTION_TARGETS=".label,.hero-text,.title,.body-text,.bullet,.quote-block,.callout-box,.limitation-block,.equation-block,.equation-explain,.table-caption,.evidence-frame,.placeholder,.visual-frame,.scene-frame,.metric-card,.metric,.comparison-panel>div,.timeline-step,.timeline-arrow,.result-table tr";
 const MOTION_OWNERS=".metric-card,.metric,.comparison-panel>div,.scene-frame,.evidence-frame,.placeholder,.visual-frame,.equation-block,.quote-block,.timeline-step,.callout-box";
@@ -2796,10 +2798,10 @@ function fxMerge(el,t,ctx){
     const top=document.createElement("span");top.className="mo-half mo-top";top.append(...line.childNodes);
     const bottom=top.cloneNode(true);bottom.className="mo-half mo-bottom";
     line.append(top,bottom);
-    const timing={duration:ctx.S(880),delay:ctx.S(t+i*90),easing:MOTION_EASE.expo};
+    const timing={duration:ctx.S(880),delay:ctx.S(t+i*MOTION_TOKENS.staggerLine),easing:MOTION_EASE.expo};
     return[motionAnimate(top,[{opacity:0,transform:"translateX(-26%)"},{opacity:1,transform:"none"}],timing),motionAnimate(bottom,[{opacity:0,transform:"translateX(26%)"},{opacity:1,transform:"none"}],timing)];
   }));
-  return t+(split.blocks.length-1)*90+880;
+  return t+(split.blocks.length-1)*MOTION_TOKENS.staggerLine+880;
 }
 function motionGlyph(ch){const pool=/\d/.test(ch)?MOTION_GLYPHS.digit:/[A-Za-z]/.test(ch)?MOTION_GLYPHS.latin:MOTION_CJK.test(ch)?MOTION_GLYPHS.cjk:MOTION_GLYPHS.other;return pool[Math.floor(Math.random()*pool.length)]}
 function fxScramble(el,t,ctx){
@@ -2834,14 +2836,14 @@ function fxTypewriter(el,t,ctx){
 function fxLines(el,t,ctx){
   const split=splitMotionLines(el,{mask:true});
   if(!split)return fxFadeUp(el,t,ctx);
-  trackSplit(split,()=>split.lines.map((line,i)=>motionAnimate(line,[{transform:"translateY(118%) rotate(2.5deg)"},{transform:"none"}],{duration:ctx.S(820),delay:ctx.S(t+i*110),easing:MOTION_EASE.expo})));
-  return t+(split.lines.length-1)*110+820;
+  trackSplit(split,()=>split.lines.map((line,i)=>motionAnimate(line,[{transform:"translateY(118%) rotate(2.5deg)"},{transform:"none"}],{duration:ctx.S(820),delay:ctx.S(t+i*MOTION_TOKENS.staggerLine),easing:MOTION_EASE.expo})));
+  return t+(split.lines.length-1)*MOTION_TOKENS.staggerLine+820;
 }
 function fxSoft(el,t,ctx){
   const split=splitMotionLines(el),lines=split?split.lines:[el];
-  const make=()=>lines.map((line,i)=>motionAnimate(line,[{opacity:0,transform:"translateY(10px)",filter:"blur(4px)"},{opacity:1,transform:"none",filter:"blur(0px)"}],{duration:ctx.S(900),delay:ctx.S(t+i*150),easing:MOTION_EASE.out}));
+  const make=()=>lines.map((line,i)=>motionAnimate(line,[{opacity:0,transform:"translateY(10px)",filter:"blur(4px)"},{opacity:1,transform:"none",filter:"blur(0px)"}],{duration:ctx.S(900),delay:ctx.S(t+i*MOTION_TOKENS.staggerLine),easing:MOTION_EASE.out}));
   if(split)trackSplit(split,make);else make();
-  return t+(lines.length-1)*150+900;
+  return t+(lines.length-1)*MOTION_TOKENS.staggerLine+900;
 }
 const MOTION_TEXT_FX={"fade-up":fxFadeUp,rise:fxRise,blur:fxBlur,spread:fxSpread,merge:fxMerge,scramble:fxScramble,typewriter:fxTypewriter,lines:fxLines,soft:fxSoft};
 
@@ -3987,7 +3989,7 @@ const MOTION_TRANSITION_FX={
     c.add(motionAnimate(c.ghost,[{transform:"none"},{transform:`translateY(${-90*d}px)`}],{duration:c.S(980),easing:MOTION_EASE.inOut,fill:"forwards"}));
     ["color-mix(in srgb,var(--accent) 26%,var(--frame,#fff))","var(--accent)"].forEach((color,i)=>{
       const band=document.createElement("div");band.className="mo-band";band.style.background="var(--accent)";band.style.background=color;c.under.appendChild(band);
-      c.add(motionAnimate(band,frames,{duration:c.S(860),delay:c.S(i*90),easing:"linear",fill:"both"}));
+      c.add(motionAnimate(band,frames,{duration:c.S(860),delay:c.S(i*MOTION_TOKENS.staggerLine),easing:"linear",fill:"both"}));
     });
     c.add(motionAnimate(c.incoming,frames,{duration:c.S(860),delay:c.S(190),easing:"linear"}));
     return 560;

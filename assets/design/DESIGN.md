@@ -321,6 +321,8 @@ contentBlocks: [
 - ≥ 16px between content blocks.
 - ≥ 12px padding inside cards, tables, and figure frames.
 - If a slide feels crowded, remove content — never reduce spacing.
+- Slides that do the same job (three results, four method steps) share one composition — same title position, same figure size, same card style; only the content changes, so the sequence reads as page turns of one layout.
+- Leave roughly a third of the stage empty on ordinary slides. Density is a signal: a full slide should mean the evidence is dense, not that the layout ran out of room.
 
 ---
 
@@ -351,6 +353,26 @@ contentBlocks: [
 - Always respect `prefers-reduced-motion: reduce`.
 - Never use `transition: all`.
 
+### Motion tokens and holds
+
+Timing feel is declared once, not re-typed per effect: `MOTION_TOKENS` in each engine, mirrored as `--motion-*` CSS variables, checked by `scripts/check_motion_discipline.py`. A custom renderer declares the same values:
+
+| Token | Value | Meaning |
+|:---|:---|:---|
+| `--motion-stagger-item` / `--motion-stagger-line` | 65ms / 80ms | Item and line stagger steps; keep every stagger within 50–80ms |
+| `--motion-overlap` | 320ms | Incoming motion starts this long before the outgoing exit ends; no empty frame |
+| `--motion-near-still` | 400ms | Near-still before a reveal and before its result lands |
+| `--motion-hold-result` | 800ms | Stillness after a number, bar, or check lands, before the next move |
+| `--motion-exit-min` / `--motion-travel-min` | 400ms / 600ms | Shortest exit; shortest move across more than half the stage |
+| `--motion-ease-out` / `--motion-ease-expo` | spring-like beziers | Entrances; cards and chart parts use the pop spring in the engines |
+| `--motion-ease-in` / `--motion-ease-in-out` | beziers | Exits; moves through several poses on one continuous curve |
+
+- One vocabulary: entrances on the spring, cards and chart parts on the pop spring, exits on ease-in, long moves on one curve through every pose. Chained separately-eased segments stop dead at each join.
+- Reading dwell: after a reveal settles, a line stays readable about 0.5s + CJK characters ÷ 4.5, or 0.5s + English words ÷ 3. Pace builds and speaker notes to that; cut copy, never the hold. Fit talk length with holds and slide count, not by speeding actions up.
+- Hand something over at every cut: a shared figure, metric, or title carries across (`morph` / `flow`), incoming motion overlaps the exit, and every in-between frame is clean — no new type over a ghost of the old layout. Break transitions (wipe, curtain, zoom, glitch) belong to section turns and accent slides only.
+- Stillness while reading: nothing drifts, bobs, breathes, or slowly zooms during a hold. Rigid type and numbers take at most a small overshoot and never squash; soft shapes may squash at their contact point; trailing parts settle after the body.
+- One camera path for the deck: focus moves start just before the action they serve and are still during clicks and reading holds; do not push in from the center again on every slide.
+
 ### Required animation keyframes
 
 The bundled renderers animate entrances with the motion engine. A custom renderer without it can use these keyframes:
@@ -369,7 +391,7 @@ The bundled renderers animate entrances with the motion engine. A custom rendere
 }
 
 /* Usage: Apply .slide-enter to slide container (400ms) */
-/* Apply .stagger-1 through .stagger-4 to successive elements (100ms–400ms delays) */
+/* Apply .stagger-1 through .stagger-4 to successive elements (65ms steps: 0/65/130/195ms delays) */
 ```
 
 ### Hover micro-animations
@@ -393,6 +415,7 @@ When navigating between slides with different moods, the background should trans
 - Do not make the audience wait for data. A slide's entrance should settle within about 1.5 s at 1×; a count-up must end on the exact reported value.
 - Do not animate layout, typography, or evidence scale as a substitute for better composition.
 - Do not use motion in place of progressive builds; builds set the pacing.
+- Do not chain separately-eased segments for one move, stack break transitions on ordinary slides, or let ambient drift run under text the audience is reading.
 
 ---
 

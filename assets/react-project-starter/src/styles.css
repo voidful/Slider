@@ -7,6 +7,18 @@
   font-family: "Avenir Next", "Segoe UI", "SF Pro Text", system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  /* Motion discipline tokens; mirror MOTION_TOKENS in lib/motion.ts. */
+  --motion-stagger-item:65ms;
+  --motion-stagger-line:80ms;
+  --motion-overlap:320ms;
+  --motion-near-still:400ms;
+  --motion-hold-result:800ms;
+  --motion-exit-min:400ms;
+  --motion-travel-min:600ms;
+  --motion-ease-out:cubic-bezier(.22,1,.36,1);
+  --motion-ease-expo:cubic-bezier(.16,1,.3,1);
+  --motion-ease-in-out:cubic-bezier(.65,0,.35,1);
+  --motion-ease-in:cubic-bezier(.55,0,1,.45);
 }
 
 html,

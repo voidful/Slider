@@ -117,7 +117,9 @@ def assert_motion_contract() -> list[str]:
         text = (ROOT / rel).read_text(encoding='utf-8'); effects = (ids(text, r'const SCENE_ENTER') or []) + (ids(text, r'const SCENE_EFFECTS') or []); kinds = ids(text, r'CHART_KINDS')
         if effects != list(check_scenes.SCENE_EFFECTS): failures.append(f'{label} scene effects {effects} differ from check_scenes.py {list(check_scenes.SCENE_EFFECTS)}')
         if kinds != list(check_scenes.CHART_KINDS): failures.append(f'{label} chart kinds {kinds} differ from check_scenes.py {list(check_scenes.CHART_KINDS)}')
-    missing = {rel: [t for t in needed if t not in (ROOT / rel).read_text(encoding='utf-8')] for rel, needed in tokens.items()}; return failures + [f'Motion contract is incomplete in {rel}: missing {m}' for rel, m in missing.items() if m]
+    missing = {rel: [t for t in needed if t not in (ROOT / rel).read_text(encoding='utf-8')] for rel, needed in tokens.items()}
+    import check_motion_discipline
+    return failures + check_motion_discipline.engine_failures() + [f'Motion contract is incomplete in {rel}: missing {m}' for rel, m in missing.items() if m]
 
 def validate_typescript_files(paths: list[Path]) -> tuple[list[str], list[str]]:
     node = shutil.which('node')
