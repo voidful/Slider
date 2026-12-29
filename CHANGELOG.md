@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Motion discipline: one vocabulary, holds, and handoffs
+
+- **Timing feel is declared once.** All three engines carry the same `MOTION_TOKENS` (mirrored as `--motion-*` CSS variables): item and line staggers of 65/80 ms, a 320 ms transition overlap, a 400 ms near-still before a reveal, an 800 ms result hold, and minimum exit/travel durations. Line, soft, merge, and swell-band staggers now use the token instead of 90–150 ms literals, so items arrive as one gesture instead of trickling in.
+- **The discipline is written down** in [motion graphics](references/motion-graphics.md) and [DESIGN.md](assets/design/DESIGN.md): one curve vocabulary (spring entrances, pop cards, ease-in exits, one continuous curve through several poses), reading dwell after each reveal (0.5 s + CJK characters ÷ 4.5 or English words ÷ 3), a result hold before the next move, a handed-over object at every cut with clean in-between frames, stillness while the audience reads, material weight (rigid type never squashes), one camera path, and break transitions reserved for section turns.
+- New **`scripts/check_motion_discipline.py`**, run by the health check: it fails when tokens or CSS variables drift between engines, a literal stagger exceeds 80 ms, or an endless ambient loop or `transition: all` returns. With `--slide-data` it audits a plan's per-slide reading dwell and break-transition placement.
+
 ### Phone practice and traceable charts
 
 - Add `?practice` to rehearse an HTML deck on one device. Check sources in phone notes, the presenter window, the notes drawer or the text handout.
