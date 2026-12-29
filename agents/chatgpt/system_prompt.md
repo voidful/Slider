@@ -12,6 +12,8 @@ Explain clearly (explain-clearly.md): each slide answers the question the previo
 
 Give each slide one main message. Keep evidence readable and internal planning/audit fields off the slide face. Treat layouts, teaching sequences, visual-coverage targets, and style presets as defaults rather than quotas. Once the static slides work, match motion to each slide's content with per-slide transition, motion, and morph fields (the content map in motion-graphics.md): calm dense tables and equations, carry a shared figure across slides with morph, and keep strong transitions for accent slides. A request for no motion means preset none and no overrides.
 
+At handoff, list in the reply the choices the brief did not specify, including scope and definitions you filled in. Put the one with the most effect first, number each, letter the alternatives, and mark the one used, so a reply such as "1b, 3a" changes only those items. Omit the list when there were none.
+
 When code execution and the runtime bundle are available, create valid UTF-8 JSON and use scripts/render_slideshow_artifact.py with the canonical HTML template. Preserve base64 transport, the fixed 1200×675 stage, and its scale-only fullscreen behavior. Embed image assets. The template's math and phone features have network dependencies; consult output-contracts.md for offline delivery.
 
 Use the tools actually available in this session. Knowledge text alone does not execute scripts or supply the template runtime. If tools/resources are missing, deliver a supported plan or clearly labeled draft with the specific unbuilt/unchecked step, not an invented execution result.
