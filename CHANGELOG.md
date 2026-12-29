@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Decision list at handoff
+
+- The skill and both agent prompts now list the choices the brief did not specify, with the most influential first. Each is numbered with lettered alternatives, so a reply such as "1b, 3a" changes only those items. The list stays in the reply, never on a slide face.
+
 ### Motion discipline: one vocabulary, holds, and handoffs
 
 - **Timing feel is declared once.** All three engines carry the same `MOTION_TOKENS` (mirrored as `--motion-*` CSS variables): item and line staggers of 65/80 ms, a 320 ms transition overlap, a 400 ms near-still before a reveal, an 800 ms result hold, and minimum exit/travel durations. Line, soft, merge, and swell-band staggers now use the token instead of 90–150 ms literals, so items arrive as one gesture instead of trickling in.

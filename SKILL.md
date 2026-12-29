@@ -83,6 +83,28 @@ A finished deck opens, renders its supported content, preserves claim-to-source 
 
 If a tool or input is unavailable, distinguish that limitation from a failed check. Preserve completed work and describe the specific missing step; do not repeatedly retry an unchanged blocker.
 
+## Decision list
+
+At handoff, and with an outline that needs approval, list the choices you made that
+the brief did not specify, so the user can check them before rehearsing.
+
+- Put the choice with the most effect on the result first. Number each decision,
+  letter the alternatives, and mark the one you used.
+- Include definitions, scope, and edge cases you filled in, not only matters of style.
+- When the user replies "1b, 3a", change those items and whatever depends on them.
+  Leave the rest as it is, and say what changed.
+- Skip choices that do not affect the result. If you decided nothing for the user,
+  leave the list out.
+
+Example:
+
+- `1. Talk thesis: a. the latency result (used) / b. the accuracy result`
+- `2. Main baseline on the slides: a. the strongest at equal latency (used) / b. the paper's first baseline`
+- `3. Slide count: a. 12 for 15 minutes (used) / b. 8, with the rest as backup`
+
+Keep the list in your reply, never on a slide face. In a guided build it comes with
+the outline and the finished deck, and each turn still asks one question.
+
 ## Further references
 
 Use the [reference index](references/README.md) to find specialized PDF/table processing, presenter controls, design, and platform resources. The index is a lookup aid, not a reading checklist.
